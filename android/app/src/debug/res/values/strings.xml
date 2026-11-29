@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Add by voice P0 speech test: the debug build shows its own name on the
+     home screen, so it is never mistaken for the real Stack'd. -->
+<resources>
+    <string name="app_name">Stack\'d Voice Test</string>
+    <string name="title_activity_main">Stack\'d Voice Test</string>
+</resources>

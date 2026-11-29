@@ -84,6 +84,10 @@ window.Components = {
               <div style="width: 44px; height: 44px; border-radius: 14px; background: var(--bg-surface-dim); color: var(--color-primary); display: flex; align-items: center; justify-content: center;"><i data-lucide="tag"></i></div>
               <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-primary);">${window.I18n.t('nav.addCategory')}</span>
             </a>
+            <button type="button" id="nav-voice-tile" class="menu-action-item" style="border: none; cursor: pointer; font: inherit; background: var(--bg-surface-sunken); padding: var(--space-4) var(--space-2); border-radius: 20px; grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: var(--space-3); transition: transform 0.2s ease;">
+              <div style="width: 32px; height: 32px; border-radius: 10px; background: var(--bg-surface-dim); color: var(--color-primary); display: flex; align-items: center; justify-content: center;"><i data-lucide="mic" style="width: 18px; height: 18px;"></i></div>
+              <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-primary);">Add by voice (test)</span>
+            </button>
             <a href="#settings" class="menu-action-item" style="text-decoration: none; background: var(--bg-surface-sunken); padding: var(--space-4) var(--space-2); border-radius: 20px; grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: var(--space-3); transition: transform 0.2s ease;">
               <div style="width: 32px; height: 32px; border-radius: 10px; background: var(--bg-surface-dim); color: var(--text-secondary); display: flex; align-items: center; justify-content: center;"><i data-lucide="more-horizontal" style="width: 18px; height: 18px;"></i></div>
               <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary);">${window.I18n.t('nav.othersSettings')}</span>
@@ -188,6 +192,8 @@ window.Components = {
         if (e.target.closest('.menu-action-item')) {
           this.closeMenu(container);
         }
+        // P0 speech test only (voice/p0-speech-lab branch)
+        if (e.target.closest('#nav-voice-tile') && window.VoiceLab) window.VoiceLab.open();
       };
       container.addEventListener('click', container._navClickHandler);
     }

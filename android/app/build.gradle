@@ -39,6 +39,11 @@ android {
         }
     }
     buildTypes {
+        // Add by voice P0 speech test: installs BESIDE the real app (own id,
+        // own data), so the Play install and its data are never touched.
+        debug {
+            applicationIdSuffix ".voicelab"
+        }
         release {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release

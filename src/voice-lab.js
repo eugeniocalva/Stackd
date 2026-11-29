@@ -1,0 +1,463 @@
+// Add by voice — P0 speech test (docs/voice-assistant-prd.md §10).
+// THROWAWAY: lives only on the voice/p0-speech-lab branch and is never merged.
+// It measures what the phone's on-device recognizer WRITES for the phrase-list
+// readings (docs/voice-assistant-corpus.md §15) — hearing only, no
+// understanding, nothing saved to the ledger. Every node is built with
+// textContent, so no stored or heard text ever reaches markup.
+window.VoiceLab = {
+  LANG: 'en-US',
+  RESULTS_KEY: 'stackd_voicelab_p0', // not stackd_v1_: outside the store and its mirror
+
+  PHRASES: [
+    ['X1', 'Add 12.50 groceries to Revolut'],
+    ['X2', 'Spent 40 on fuel yesterday from Checking'],
+    ['X4', 'Paid 3.20 for coffee with cash'],
+    ['X5', 'Add 12 for lunch, tag work'],
+    ['X9', 'Bought groceries for 54.30 at Lidl with Revolut'],
+    ['X23', 'Add 80 dinner with Anna, dining out, Revolut, tag ski'],
+    ['X26', 'Add 12 for holidays to Revolut'],
+    ['X29', 'Add 20 dollars coffee to Revolut'],
+    ['I1', 'Add salary 2,400 to Checking on the 27th'],
+    ['I2', 'Got 50 from mum into Cash'],
+    ['I12', 'Add salary of two thousand four hundred to Checking'],
+    ['S1', 'Add coffee 3 and lunch 12 to Revolut'],
+    ['S8', 'Add 12 groceries and delete the last expense'],
+    ['T1', 'Move 200 from Checking to Savings'],
+    ['T6', 'Withdraw 60 cash from Checking'],
+    ['C1', 'Add rent 900 every month from Checking'],
+    ['C10', 'Transfer 100 to Savings every month from the 1st from Checking'],
+    ['A1', 'Add account Savings Plus with 5,000'],
+    ['A3', 'Add a cash account called Wallet in dollars'],
+    ['D1', "Change yesterday's groceries to 45"],
+    ['D2', 'Move the 40 fuel expense to Revolut'],
+    ['L1', 'Delete the last expense'],
+    ['L2', 'Delete the 12.50 groceries from Monday'],
+    ['Q1', 'How much did I spend this month?'],
+    ['Q5', 'How much was groceries last month?'],
+    ['Q14', "What's my biggest category this month?"],
+    ['Q20', "What's my balance?"],
+    ['Q26', 'How much is left for groceries?']
+  ],
+
+  // ---- plugin -------------------------------------------------------------
+
+  plugin() {
+    const C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null;
+    if (C.Plugins && C.Plugins.SpeechLab) return C.Plugins.SpeechLab;
+    if (typeof C.registerPlugin === 'function') {
+      this._registered = this._registered || C.registerPlugin('SpeechLab');
+      return this._registered;
+    }
+    return null;
+  },
+
+  // ---- the user's own names (R11 test) --------------------------------------
+
+  ownNames() {
+    const S = window.Store;
+    const st = S && S.getState ? S.getState() : null;
+    if (!st) return [];
+    const out = [];
+    (st.accounts || []).forEach(a => { if (a && a.name) out.push({ kind: 'account', name: a.name, say: 'Add 10 to ' + a.name }); });
+    (st.categories || []).filter(c => c && !c.isDefault && c.name)
+      .forEach(c => out.push({ kind: 'category', name: c.name, say: 'Add 10 for ' + c.name }));
+    const tags = new Set();
+    Object.keys(st.tagLinks || {}).forEach(t => tags.add(t));
+    (st.transactions || []).forEach(t => (t.tags || []).forEach(x => tags.add(x)));
+    Array.from(tags).filter(Boolean).slice(0, 10)
+      .forEach(t => out.push({ kind: 'tag', name: t, say: 'Add 10, tag ' + t }));
+    return out;
+  },
+
+  // ---- results ------------------------------------------------------------
+
+  loadResults() {
+    try { return JSON.parse(localStorage.getItem(this.RESULTS_KEY) || '{}') || {}; } catch (e) { return {}; }
+  },
+  saveResults() {
+    try { localStorage.setItem(this.RESULTS_KEY, JSON.stringify(this.results)); } catch (e) { /* lab only */ }
+  },
+
+  _words(s) {
+    return String(s || '').toLowerCase()
+      .replace(/[’']/g, "'")
+      .replace(/[^a-z0-9.,' ]+/g, ' ') // currency signs are scored by _numbers, not as words
+      .split(/\s+/).map(w => w.replace(/^[.,]+|[.,]+$/g, '')).filter(Boolean);
+  },
+  _numbers(s) {
+    return (String(s || '').match(/\d[\d.,]*/g) || [])
+      .map(n => n.replace(/[.,]$/, ''))
+      .map(n => /,\d{2}$/.test(n) ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, ''))
+      .map(n => String(parseFloat(n)));
+  },
+  // Words of the expected phrase found in order in the heard text (LCS).
+  _wordScore(expected, heard) {
+    const a = this._words(expected), b = this._words(heard);
+    const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+      }
+    }
+    return { hit: dp[a.length][b.length], of: a.length };
+  },
+  _numbersMatch(expected, heard) {
+    const e = this._numbers(expected), h = this._numbers(heard);
+    if (!e.length) return null; // the phrase says its numbers in words
+    return e.every(n => h.includes(n));
+  },
+
+  // ---- UI -----------------------------------------------------------------
+
+  el(tag, style, text) {
+    const n = document.createElement(tag);
+    if (style) n.setAttribute('style', style);
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  },
+
+  btn(label, style) {
+    const b = this.el('button', 'border: none; border-radius: 14px; padding: 12px 16px; font-weight: 700; font-size: 0.95rem; cursor: pointer; ' + (style || 'background: var(--bg-surface-sunken); color: var(--text-primary);'), label);
+    b.type = 'button';
+    return b;
+  },
+
+  open() {
+    if (this.root) return;
+    this.results = this.loadResults();
+    this.names = this.ownNames();
+    this.items = this.PHRASES.map(([id, text]) => ({ id, text, kind: 'phrase' }))
+      .concat(this.names.map((n, i) => ({ id: 'N' + (i + 1), text: n.say, kind: n.kind, name: n.name })));
+    this.index = 0;
+    this.mode = 'ondevice';
+    this.includeNames = false;
+
+    const root = this.el('div', 'position: fixed; inset: 0; z-index: 10050; display: block; opacity: 1; background: var(--bg-body); color: var(--text-primary); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-top, 0px) + 16px) 16px calc(var(--safe-bottom, 0px) + 32px);');
+    root.className = 'modal-backdrop open voice-lab';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', 'Voice test');
+    this.root = root;
+
+    const head = this.el('div', 'display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;');
+    head.appendChild(this.el('h2', 'margin: 0; font-size: 1.4rem;', 'Voice test (P0)'));
+    const close = this.btn('Close');
+    close.setAttribute('data-back-dismiss', '');
+    close.addEventListener('click', () => this.close());
+    head.appendChild(close);
+    root.appendChild(head);
+
+    root.appendChild(this.el('p', 'margin: 0 0 12px; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.4;',
+      'Turn on airplane mode first. Read each phrase once, the way you would normally say it, then tap Next. ' +
+      'This only records what the phone writes; nothing is added to your data.'));
+
+    this.statusBox = this.el('div', 'background: var(--bg-surface); border-radius: 16px; padding: 12px 14px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 12px; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace;', 'Checking the phone…');
+    root.appendChild(this.statusBox);
+
+    this.modeRow = this.el('div', 'display: none; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;');
+    root.appendChild(this.modeRow);
+
+    // phrase card
+    const card = this.el('div', 'background: var(--bg-surface); border-radius: 20px; padding: 16px; margin-bottom: 12px;');
+    this.counter = this.el('div', 'font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 6px;');
+    this.phraseEl = this.el('div', 'font-size: 1.35rem; font-weight: 700; line-height: 1.3; margin-bottom: 14px;');
+    this.liveEl = this.el('div', 'min-height: 2.6em; font-size: 1rem; line-height: 1.4; color: var(--text-secondary); margin-bottom: 8px;');
+    this.finalEl = this.el('div', 'font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap; margin-bottom: 12px;');
+    card.appendChild(this.counter);
+    card.appendChild(this.phraseEl);
+    card.appendChild(this.liveEl);
+    card.appendChild(this.finalEl);
+
+    const row = this.el('div', 'display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;');
+    this.prevBtn = this.btn('‹ Back');
+    this.speakBtn = this.btn('Speak', 'background: var(--color-primary); color: var(--text-on-primary, #fff);');
+    this.nextBtn = this.btn('Next ›');
+    this.prevBtn.addEventListener('click', () => this.go(-1));
+    this.nextBtn.addEventListener('click', () => this.go(1));
+    this.speakBtn.addEventListener('click', () => this.toggle());
+    row.appendChild(this.prevBtn);
+    row.appendChild(this.speakBtn);
+    row.appendChild(this.nextBtn);
+    card.appendChild(row);
+
+    // typed fallback (web / no plugin): exercises the same recording path
+    this.typed = this.el('input', 'display: none; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--color-border, #ccc); background: var(--bg-surface-sunken); color: var(--text-primary); font-size: 1rem;');
+    this.typed.placeholder = 'No speech plugin here: type what was heard, then Enter';
+    this.typed.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && this.typed.value.trim()) {
+        this.record({ texts: [this.typed.value.trim()], ms: 0, mode: 'typed' });
+        this.typed.value = '';
+      }
+    });
+    card.appendChild(this.typed);
+    root.appendChild(card);
+
+    // share
+    const shareCard = this.el('div', 'background: var(--bg-surface); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px;');
+    this.summaryEl = this.el('div', 'font-size: 0.9rem; margin-bottom: 10px;');
+    shareCard.appendChild(this.summaryEl);
+    const lbl = this.el('label', 'display: flex; align-items: center; gap: 8px; font-size: 0.9rem; margin-bottom: 10px;');
+    const cb = this.el('input');
+    cb.type = 'checkbox';
+    cb.addEventListener('change', () => { this.includeNames = cb.checked; });
+    lbl.appendChild(cb);
+    lbl.appendChild(this.el('span', null, 'Include my own account, category and tag names in the shared results'));
+    shareCard.appendChild(lbl);
+    const shareRow = this.el('div', 'display: grid; grid-template-columns: 1fr 1fr; gap: 8px;');
+    const share = this.btn('Share results', 'background: var(--color-primary); color: var(--text-on-primary, #fff);');
+    share.addEventListener('click', () => this.share());
+    const clear = this.btn('Clear results');
+    clear.addEventListener('click', () => {
+      if (window.confirm('Clear every recorded reading on this phone?')) { this.results = {}; this.saveResults(); this.render(); }
+    });
+    shareRow.appendChild(share);
+    shareRow.appendChild(clear);
+    shareCard.appendChild(shareRow);
+    this.shareOut = this.el('textarea', 'display: none; width: 100%; box-sizing: border-box; height: 180px; margin-top: 10px; font-size: 0.75rem; font-family: ui-monospace, Menlo, monospace;');
+    this.shareOut.readOnly = true;
+    shareCard.appendChild(this.shareOut);
+    root.appendChild(shareCard);
+
+    document.body.appendChild(root);
+    this._onVisibility = () => { if (document.hidden) this.cancel(); };
+    document.addEventListener('visibilitychange', this._onVisibility);
+    this.attachPlugin();
+    this.render();
+  },
+
+  close() {
+    this.cancel();
+    if (this._onVisibility) document.removeEventListener('visibilitychange', this._onVisibility);
+    (this._handles || []).forEach(h => { try { h.remove(); } catch (e) { /* gone */ } });
+    this._handles = [];
+    if (this.root) this.root.remove();
+    this.root = null;
+  },
+
+  async attachPlugin() {
+    const p = this.plugin();
+    this.p = p;
+    if (!p) {
+      this.status = { platform: 'web', note: 'no native speech plugin (web build) — typed fallback only' };
+      this.typed.style.display = 'block';
+      this.renderStatus();
+      return;
+    }
+    this._handles = [];
+    const on = async (ev, fn) => { try { this._handles.push(await p.addListener(ev, fn)); } catch (e) { /* lab */ } };
+    await on('partial', d => this.onPartial(d && d.text));
+    await on('final', d => this.record(d || {}));
+    await on('error', d => this.onError(d || {}));
+    await on('state', d => this.onState(d && d.state));
+    try {
+      this.status = await p.status({ lang: this.LANG });
+    } catch (e) {
+      this.status = { error: String(e && e.message || e) };
+    }
+    if (this.status && this.status.platform === 'android') {
+      this.modeRow.style.display = 'flex';
+      [['ondevice', 'On-device recognizer'], ['default', 'Default recognizer (prefer offline)']].forEach(([m, label]) => {
+        const b = this.btn(label);
+        b.dataset.mode = m;
+        b.addEventListener('click', () => { this.mode = m; this.renderModes(); });
+        this.modeRow.appendChild(b);
+      });
+      if (!this.status.onDeviceAvailable) this.mode = 'default';
+      this.renderModes();
+    }
+    this.renderStatus();
+  },
+
+  renderModes() {
+    this.modeRow.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.mode === this.mode;
+      b.style.background = on ? 'var(--color-primary)' : 'var(--bg-surface-sunken)';
+      b.style.color = on ? 'var(--text-on-primary, #fff)' : 'var(--text-primary)';
+    });
+  },
+
+  renderStatus() {
+    const s = this.status || {};
+    const lines = [];
+    const add = (k, v) => { if (v !== undefined && v !== null && v !== '') lines.push(k + ': ' + (Array.isArray(v) ? (v.join(', ') || '—') : v)); };
+    add('phone', s.device);
+    add('system', (s.platform || '') + ' ' + (s.release || '') + (s.sdk ? ' (API ' + s.sdk + ')' : ''));
+    add('internet', navigator.onLine ? 'ON — turn on airplane mode for the test' : 'off');
+    add('recognizer available', s.recognitionAvailable);
+    add('on-device available', s.onDeviceAvailable);
+    add('recognition service', s.service);
+    add('on-device languages installed', s.installed);
+    add('on-device languages pending', s.pending);
+    add('on-device languages supported', s.supported && s.supported.length > 12 ? s.supported.length + ' languages' : s.supported);
+    add('support check', s.supportError);
+    add('microphone', s.permission);
+    add('speech permission', s.speechAuth);
+    add('note', s.note);
+    add('error', s.error);
+    this.statusBox.textContent = lines.join('\n');
+  },
+
+  current() { return this.items[this.index]; },
+
+  render() {
+    if (!this.root) return;
+    const it = this.current();
+    const total = this.items.length;
+    const isName = it.kind !== 'phrase';
+    this.counter.textContent = (this.index + 1) + ' of ' + total + ' · ' + (isName ? 'your ' + it.kind + ' name' : it.id);
+    this.phraseEl.textContent = it.text;
+    this.liveEl.textContent = '';
+    const r = this.results[this.key(it)];
+    this.finalEl.textContent = r ? this.describe(it, r) : '';
+    this.prevBtn.disabled = this.index === 0;
+    this.nextBtn.disabled = this.index === total - 1;
+    this.speakBtn.textContent = this.listening ? 'Stop' : (r ? 'Speak again' : 'Speak');
+    const done = this.items.filter(x => this.results[this.key(x)]).length;
+    this.summaryEl.textContent = done + ' of ' + total + ' read';
+  },
+
+  key(it) { return it.kind === 'phrase' ? it.id : it.kind + ':' + it.name; },
+
+  describe(it, r) {
+    const ws = this._wordScore(it.text, r.texts && r.texts[0]);
+    const nm = this._numbersMatch(it.text, r.texts && r.texts[0]);
+    const lines = ['heard: ' + ((r.texts && r.texts[0]) || '(nothing)')];
+    if (r.texts && r.texts.length > 1) lines.push('other guesses: ' + r.texts.slice(1).join(' | '));
+    lines.push('words ' + ws.hit + '/' + ws.of + (nm === null ? '' : ' · numbers ' + (nm ? 'OK' : 'WRONG')) +
+      (r.latency != null ? ' · ' + r.latency + ' ms after speech ended' : '') + ' · ' + (r.mode || ''));
+    if (r.error) lines.push('error: ' + r.error);
+    return lines.join('\n');
+  },
+
+  go(step) {
+    if (this.listening) this.cancel();
+    this.index = Math.max(0, Math.min(this.items.length - 1, this.index + step));
+    this.render();
+  },
+
+  async toggle() {
+    if (!this.p) { this.typed.focus(); return; }
+    if (this.listening) { this.stop(); return; }
+    this.liveEl.textContent = 'Listening…';
+    this.finalEl.textContent = '';
+    this.endedAt = null;
+    this.lastPartialAt = Date.now();
+    try {
+      const res = await this.p.start({ lang: this.LANG, mode: this.mode });
+      this.listening = true;
+      this.activeMode = res && res.mode;
+      this.speakBtn.textContent = 'Stop';
+      // iPhone keeps listening until told to stop: stop after 1.8 s with no new
+      // words (Android ends on silence by itself), and after 15 s at most.
+      clearInterval(this._silence);
+      this._startedAt = Date.now();
+      this._silence = setInterval(() => {
+        if (!this.listening) { clearInterval(this._silence); return; }
+        const quiet = Date.now() - this.lastPartialAt;
+        if ((this._heardSomething && quiet > 1800) || Date.now() - this._startedAt > 15000) this.stop();
+      }, 200);
+      this._heardSomething = false;
+    } catch (e) {
+      this.listening = false;
+      this.liveEl.textContent = 'Could not start: ' + ((e && (e.code || e.message)) || e);
+      this.speakBtn.textContent = 'Speak';
+    }
+  },
+
+  stop() {
+    if (!this.p) return;
+    this.endedAt = this.endedAt || Date.now();
+    this.p.stop().catch(() => {});
+  },
+
+  cancel() {
+    clearInterval(this._silence);
+    if (this.p && this.listening) this.p.cancel().catch(() => {});
+    this.listening = false;
+  },
+
+  onState(state) {
+    if (state === 'end') this.endedAt = this.endedAt || Date.now();
+  },
+
+  onPartial(text) {
+    if (!this.root || !text) return;
+    this._heardSomething = true;
+    this.lastPartialAt = Date.now();
+    this.liveEl.textContent = text;
+  },
+
+  onError(d) {
+    clearInterval(this._silence);
+    this.listening = false;
+    const it = this.current();
+    this.results[this.key(it)] = { texts: [], error: (d.name || d.code || 'error') + (d.message ? ' — ' + d.message : ''), mode: this.activeMode || this.mode, at: Date.now() };
+    this.saveResults();
+    this.render();
+  },
+
+  record(d) {
+    clearInterval(this._silence);
+    this.listening = false;
+    const it = this.current();
+    const latency = this.endedAt ? Math.max(0, Date.now() - this.endedAt) : null;
+    this.results[this.key(it)] = {
+      texts: Array.isArray(d.texts) ? d.texts.slice(0, 5) : [],
+      latency,
+      nativeMs: d.ms,
+      mode: d.mode || this.activeMode || this.mode,
+      at: Date.now()
+    };
+    this.saveResults();
+    this.render();
+  },
+
+  buildReport() {
+    const s = this.status || {};
+    const out = [];
+    out.push("Stack'd voice test P0 · " + new Date().toLocaleString('en-GB'));
+    out.push('phone: ' + (s.device || '?') + ' · ' + (s.platform || '?') + ' ' + (s.release || '') + (s.sdk ? ' (API ' + s.sdk + ')' : ''));
+    out.push('on-device available: ' + s.onDeviceAvailable + ' · service: ' + (s.service || '?') + ' · installed: ' + ((s.installed || []).join(', ') || '—') + ' · internet now: ' + (navigator.onLine ? 'on' : 'off'));
+    let words = 0, of = 0, numOk = 0, numAll = 0, lat = [];
+    this.items.forEach((it, i) => {
+      const r = this.results[this.key(it)];
+      if (!r) return;
+      const isName = it.kind !== 'phrase';
+      const hide = isName && !this.includeNames;
+      const label = isName ? (it.kind + ' #' + (i + 1 - this.PHRASES.length)) : it.id;
+      const ws = this._wordScore(it.text, r.texts[0]);
+      words += ws.hit; of += ws.of;
+      const nm = this._numbersMatch(it.text, r.texts[0]);
+      if (nm !== null) { numAll++; if (nm) numOk++; }
+      if (r.latency != null) lat.push(r.latency);
+      out.push('');
+      out.push(label + ' [' + r.mode + ']');
+      if (hide) {
+        out.push('  name heard exactly: ' + (this._words(r.texts[0]).join(' ').includes(this._words(it.name).join(' ')) ? 'yes' : 'no') + ' · words ' + ws.hit + '/' + ws.of);
+      } else {
+        out.push('  said:  ' + it.text);
+        out.push('  heard: ' + (r.texts[0] || '(nothing)'));
+        if (r.texts.length > 1) out.push('  other: ' + r.texts.slice(1).join(' | '));
+        out.push('  words ' + ws.hit + '/' + ws.of + (nm === null ? '' : ' · numbers ' + (nm ? 'OK' : 'WRONG')) + (r.latency != null ? ' · ' + r.latency + ' ms' : ''));
+      }
+      if (r.error) out.push('  error: ' + r.error);
+    });
+    lat.sort((a, b) => a - b);
+    out.splice(3, 0, 'totals: words ' + words + '/' + of + ' · numbers ' + numOk + '/' + numAll +
+      (lat.length ? ' · median ' + lat[Math.floor(lat.length / 2)] + ' ms after speech' : ''));
+    return out.join('\n');
+  },
+
+  async share() {
+    const text = this.buildReport();
+    const C = window.Capacitor;
+    const Share = C && C.Plugins && C.Plugins.Share;
+    if (Share && C.isNativePlatform && C.isNativePlatform()) {
+      try { await Share.share({ title: 'Voice test results', text }); return; } catch (e) { /* fall through to the text box */ }
+    }
+    this.shareOut.style.display = 'block';
+    this.shareOut.value = text;
+    this.shareOut.select();
+  }
+};
