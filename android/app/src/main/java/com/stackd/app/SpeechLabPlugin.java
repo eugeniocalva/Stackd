@@ -54,6 +54,7 @@ public class SpeechLabPlugin extends Plugin {
     private SpeechRecognizer recognizer;
     private String mode = "default";
     private long startedAt;
+    private int hintCount;
 
     // ---- status -------------------------------------------------------------
 
@@ -152,6 +153,16 @@ public class SpeechLabPlugin extends Plugin {
     private void begin(final PluginCall call) {
         final String lang = call.getString("lang", "en-US");
         final String wanted = call.getString("mode", "ondevice");
+        // round 2 (D28): the user's own names as hints (Android 13+), kept on the phone
+        final ArrayList<String> hints = new ArrayList<>();
+        JSArray raw = call.getArray("hints");
+        if (raw != null) {
+            for (int i = 0; i < raw.length() && hints.size() < 100; i++) {
+                String h = raw.optString(i, null);
+                if (h != null && !h.isEmpty()) hints.add(h);
+            }
+        }
+        hintCount = hints.size();
         main.post(() -> {
             destroyRecognizer();
             boolean canOnDevice = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext());
@@ -175,7 +186,11 @@ public class SpeechLabPlugin extends Plugin {
             mode = useOnDevice ? "ondevice" : "default";
             recognizer.setRecognitionListener(listener);
             startedAt = SystemClock.elapsedRealtime();
-            recognizer.startListening(recognizeIntent(lang, !useOnDevice));
+            Intent intent = recognizeIntent(lang, !useOnDevice);
+            if (Build.VERSION.SDK_INT >= 33 && !hints.isEmpty()) {
+                intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, hints);
+            }
+            recognizer.startListening(intent);
             JSObject ret = new JSObject();
             ret.put("mode", mode);
             call.resolve(ret);
@@ -290,6 +305,7 @@ public class SpeechLabPlugin extends Plugin {
                 }
             }
             d.put("confidences", c);
+            d.put("hints", Build.VERSION.SDK_INT >= 33 ? hintCount : 0);
             d.put("ms", ms());
             d.put("mode", mode);
             notifyListeners("final", d);

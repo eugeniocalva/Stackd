@@ -4,9 +4,16 @@
 // readings (docs/voice-assistant-corpus.md §15) — hearing only, no
 // understanding, nothing saved to the ledger. Every node is built with
 // textContent, so no stored or heard text ever reaches markup.
+//
+// Round 2 (D28/D29): a run = English variant × name hints on/off. Results are
+// kept per run, so the rounds can be compared in one shared report.
 window.VoiceLab = {
-  LANG: 'en-US',
   RESULTS_KEY: 'stackd_voicelab_p0', // not stackd_v1_: outside the store and its mirror
+  LANGS: [['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['en-IE', 'English (Ireland)']],
+  // Names used by the phrase list (corpus §1): a real user has their own; here
+  // they stand in for them so the 28 phrases get hints too.
+  PHRASE_NAMES: ['Checking', 'Savings', 'Revolut', 'Cash', 'Wallet', 'Coffee', 'Groceries', 'Dining Out', 'Salary', 'Rent'],
+  CUE_WORDS: ['tag'],
 
   PHRASES: [
     ['X1', 'Add 12.50 groceries to Revolut'],
@@ -54,39 +61,91 @@ window.VoiceLab = {
 
   // ---- the user's own names (R11 test) --------------------------------------
 
-  ownNames() {
+  _state() {
     const S = window.Store;
-    const st = S && S.getState ? S.getState() : null;
+    return S && S.getState ? S.getState() : null;
+  },
+
+  _tags(st) {
+    const tags = new Set();
+    Object.keys(st.tagLinks || {}).forEach(t => tags.add(t));
+    (st.transactions || []).forEach(t => (t.tags || []).forEach(x => tags.add(x)));
+    return Array.from(tags).filter(Boolean);
+  },
+
+  ownNames() {
+    const st = this._state();
     if (!st) return [];
     const out = [];
     (st.accounts || []).forEach(a => { if (a && a.name) out.push({ kind: 'account', name: a.name, say: 'Add 10 to ' + a.name }); });
     (st.categories || []).filter(c => c && !c.isDefault && c.name)
       .forEach(c => out.push({ kind: 'category', name: c.name, say: 'Add 10 for ' + c.name }));
-    const tags = new Set();
-    Object.keys(st.tagLinks || {}).forEach(t => tags.add(t));
-    (st.transactions || []).forEach(t => (t.tags || []).forEach(x => tags.add(x)));
-    Array.from(tags).filter(Boolean).slice(0, 10)
+    this._tags(st).slice(0, 10)
       .forEach(t => out.push({ kind: 'tag', name: t, say: 'Add 10, tag ' + t }));
     return out;
   },
 
-  // ---- results ------------------------------------------------------------
+  // A name as a person says it: tag_names with underscores and & read as words.
+  _spoken(name) {
+    return String(name || '').replace(/_/g, ' ').replace(/&/g, ' and ').replace(/\s+/g, ' ').trim();
+  },
+
+  // D28: what the real feature would hand the recognizer — every account,
+  // category and tag name of the user — plus the phrase-list stand-ins and
+  // the cue word "tag". Apple advises staying under 100 phrases.
+  hints() {
+    const st = this._state() || {};
+    const seen = new Set();
+    const out = [];
+    const add = n => {
+      const s = this._spoken(n);
+      const k = s.toLowerCase();
+      if (s && !seen.has(k) && out.length < 100) { seen.add(k); out.push(s); }
+    };
+    (st.accounts || []).forEach(a => add(a && a.name));
+    (st.categories || []).forEach(c => add(c && c.name));
+    this._tags(st).forEach(add);
+    this.PHRASE_NAMES.forEach(add);
+    this.CUE_WORDS.forEach(add);
+    return out;
+  },
+
+  // ---- results: { runs: { runKey: { itemKey: result } } } ------------------
+
+  runKey() { return this.lang + (this.useHints ? ' · hints' : ' · no hints'); },
 
   loadResults() {
-    try { return JSON.parse(localStorage.getItem(this.RESULTS_KEY) || '{}') || {}; } catch (e) { return {}; }
+    let raw = {};
+    try { raw = JSON.parse(localStorage.getItem(this.RESULTS_KEY) || '{}') || {}; } catch (e) { raw = {}; }
+    if (raw.runs) return raw;
+    // round 1 stored one flat map, read with en-US and no hints
+    const runs = {};
+    if (Object.keys(raw).length) runs['en-US · no hints'] = raw;
+    return { runs };
   },
   saveResults() {
-    try { localStorage.setItem(this.RESULTS_KEY, JSON.stringify(this.results)); } catch (e) { /* lab only */ }
+    try { localStorage.setItem(this.RESULTS_KEY, JSON.stringify(this.store)); } catch (e) { /* lab only */ }
   },
+  run() {
+    const k = this.runKey();
+    this.store.runs[k] = this.store.runs[k] || {};
+    return this.store.runs[k];
+  },
+
+  // ---- scoring ------------------------------------------------------------
+
+  ORDINALS: { '1st': 'first', '2nd': 'second', '3rd': 'third', '4th': 'fourth', '5th': 'fifth', '27th': 'twenty-seventh' },
 
   _words(s) {
     return String(s || '').toLowerCase()
       .replace(/[’']/g, "'")
       .replace(/[^a-z0-9.,' ]+/g, ' ') // currency signs are scored by _numbers, not as words
-      .split(/\s+/).map(w => w.replace(/^[.,]+|[.,]+$/g, '')).filter(Boolean);
+      .split(/\s+/).map(w => w.replace(/^[.,]+|[.,]+$/g, '')).filter(Boolean)
+      .map(w => this.ORDINALS[w] || w);
   },
+  // Amounts only: day ordinals (1st, 27th) are dates, not amounts.
   _numbers(s) {
-    return (String(s || '').match(/\d[\d.,]*/g) || [])
+    return (String(s || '').replace(/\b\d+(st|nd|rd|th)\b/gi, ' ').match(/\d[\d.,]*/g) || [])
       .map(n => n.replace(/[.,]$/, ''))
       .map(n => /,\d{2}$/.test(n) ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, ''))
       .map(n => String(parseFloat(n)));
@@ -107,6 +166,15 @@ window.VoiceLab = {
     if (!e.length) return null; // the phrase says its numbers in words
     return e.every(n => h.includes(n));
   },
+  // D27: do the phone's guesses agree on the amounts?
+  _amountsAgree(texts) {
+    const sets = (texts || []).map(t => this._numbers(t).join(' ')).filter((s, i, arr) => i === 0 || s);
+    return sets.length < 2 || sets.every(s => s === sets[0]);
+  },
+  _nameHeard(name, heard) {
+    const squash = s => this._words(this._spoken(s)).join('').replace(/[^a-z0-9]/g, '');
+    return squash(heard).includes(squash(name));
+  },
 
   // ---- UI -----------------------------------------------------------------
 
@@ -123,14 +191,24 @@ window.VoiceLab = {
     return b;
   },
 
+  chip(label, on) {
+    const b = this.btn(label, 'padding: 8px 12px; font-size: 0.85rem;');
+    b.style.background = on ? 'var(--color-primary)' : 'var(--bg-surface-sunken)';
+    b.style.color = on ? 'var(--text-on-primary, #fff)' : 'var(--text-primary)';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    return b;
+  },
+
   open() {
     if (this.root) return;
-    this.results = this.loadResults();
+    this.store = this.loadResults();
     this.names = this.ownNames();
     this.items = this.PHRASES.map(([id, text]) => ({ id, text, kind: 'phrase' }))
       .concat(this.names.map((n, i) => ({ id: 'N' + (i + 1), text: n.say, kind: n.kind, name: n.name })));
     this.index = 0;
     this.mode = 'ondevice';
+    this.lang = this.lang || 'en-US';
+    this.useHints = this.useHints === undefined ? true : this.useHints;
     this.includeNames = false;
 
     const root = this.el('div', 'position: fixed; inset: 0; z-index: 10050; display: block; opacity: 1; background: var(--bg-body); color: var(--text-primary); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-top, 0px) + 16px) 16px calc(var(--safe-bottom, 0px) + 32px);');
@@ -141,7 +219,7 @@ window.VoiceLab = {
     this.root = root;
 
     const head = this.el('div', 'display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;');
-    head.appendChild(this.el('h2', 'margin: 0; font-size: 1.4rem;', 'Voice test (P0)'));
+    head.appendChild(this.el('h2', 'margin: 0; font-size: 1.4rem;', 'Voice test (round 2)'));
     const close = this.btn('Close');
     close.setAttribute('data-back-dismiss', '');
     close.addEventListener('click', () => this.close());
@@ -149,14 +227,24 @@ window.VoiceLab = {
     root.appendChild(head);
 
     root.appendChild(this.el('p', 'margin: 0 0 12px; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.4;',
-      'Turn on airplane mode first. Read each phrase once, the way you would normally say it, then tap Next. ' +
+      'Turn on airplane mode first. Pick a run below, read each phrase once the way you would normally say it, then tap Next. ' +
       'This only records what the phone writes; nothing is added to your data.'));
 
-    this.statusBox = this.el('div', 'background: var(--bg-surface); border-radius: 16px; padding: 12px 14px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 12px; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace;', 'Checking the phone…');
+    this.statusBox = this.el('div', 'background: var(--bg-surface); border-radius: 16px; padding: 12px 14px; font-size: 0.8rem; line-height: 1.5; margin-bottom: 12px; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace;', 'Checking the phone…');
     root.appendChild(this.statusBox);
 
-    this.modeRow = this.el('div', 'display: none; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;');
-    root.appendChild(this.modeRow);
+    // run settings
+    const runCard = this.el('div', 'background: var(--bg-surface); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px;');
+    runCard.appendChild(this.el('div', 'font-weight: 700; margin-bottom: 8px;', 'Run'));
+    this.langRow = this.el('div', 'display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;');
+    this.hintRow = this.el('div', 'display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;');
+    this.modeRow = this.el('div', 'display: none; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;');
+    this.runNote = this.el('div', 'font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;');
+    runCard.appendChild(this.langRow);
+    runCard.appendChild(this.hintRow);
+    runCard.appendChild(this.modeRow);
+    runCard.appendChild(this.runNote);
+    root.appendChild(runCard);
 
     // phrase card
     const card = this.el('div', 'background: var(--bg-surface); border-radius: 20px; padding: 16px; margin-bottom: 12px;');
@@ -186,7 +274,7 @@ window.VoiceLab = {
     this.typed.placeholder = 'No speech plugin here: type what was heard, then Enter';
     this.typed.addEventListener('keydown', e => {
       if (e.key === 'Enter' && this.typed.value.trim()) {
-        this.record({ texts: [this.typed.value.trim()], ms: 0, mode: 'typed' });
+        this.record({ texts: this.typed.value.split('|').map(s => s.trim()).filter(Boolean), ms: 0, mode: 'typed' });
         this.typed.value = '';
       }
     });
@@ -195,7 +283,7 @@ window.VoiceLab = {
 
     // share
     const shareCard = this.el('div', 'background: var(--bg-surface); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px;');
-    this.summaryEl = this.el('div', 'font-size: 0.9rem; margin-bottom: 10px;');
+    this.summaryEl = this.el('div', 'font-size: 0.9rem; margin-bottom: 10px; white-space: pre-wrap; line-height: 1.5;');
     shareCard.appendChild(this.summaryEl);
     const lbl = this.el('label', 'display: flex; align-items: center; gap: 8px; font-size: 0.9rem; margin-bottom: 10px;');
     const cb = this.el('input');
@@ -207,9 +295,13 @@ window.VoiceLab = {
     const shareRow = this.el('div', 'display: grid; grid-template-columns: 1fr 1fr; gap: 8px;');
     const share = this.btn('Share results', 'background: var(--color-primary); color: var(--text-on-primary, #fff);');
     share.addEventListener('click', () => this.share());
-    const clear = this.btn('Clear results');
+    const clear = this.btn('Clear this run');
     clear.addEventListener('click', () => {
-      if (window.confirm('Clear every recorded reading on this phone?')) { this.results = {}; this.saveResults(); this.render(); }
+      if (window.confirm('Clear the readings of the run "' + this.runKey() + '" on this phone?')) {
+        delete this.store.runs[this.runKey()];
+        this.saveResults();
+        this.render();
+      }
     });
     shareRow.appendChild(share);
     shareRow.appendChild(clear);
@@ -222,6 +314,7 @@ window.VoiceLab = {
     document.body.appendChild(root);
     this._onVisibility = () => { if (document.hidden) this.cancel(); };
     document.addEventListener('visibilitychange', this._onVisibility);
+    this.renderRun();
     this.attachPlugin();
     this.render();
   },
@@ -235,11 +328,39 @@ window.VoiceLab = {
     this.root = null;
   },
 
+  renderRun() {
+    if (!this.root) return;
+    this.langRow.textContent = '';
+    this.LANGS.forEach(([code, label]) => {
+      const b = this.chip(label, this.lang === code);
+      b.addEventListener('click', () => { if (this.listening) this.cancel(); this.lang = code; this.renderRun(); this.render(); });
+      this.langRow.appendChild(b);
+    });
+    this.hintRow.textContent = '';
+    [[true, 'Name hints on'], [false, 'Name hints off']].forEach(([v, label]) => {
+      const b = this.chip(label, this.useHints === v);
+      b.addEventListener('click', () => { if (this.listening) this.cancel(); this.useHints = v; this.renderRun(); this.render(); });
+      this.hintRow.appendChild(b);
+    });
+    this.modeRow.textContent = '';
+    if (this.status && this.status.platform === 'android') {
+      this.modeRow.style.display = 'flex';
+      [['ondevice', 'On-device recognizer'], ['default', 'Default recognizer (prefer offline)']].forEach(([m, label]) => {
+        const b = this.chip(label, this.mode === m);
+        b.addEventListener('click', () => { if (this.listening) this.cancel(); this.mode = m; this.renderRun(); });
+        this.modeRow.appendChild(b);
+      });
+    }
+    const n = this.hints().length;
+    this.runNote.textContent = 'This run: ' + this.runKey() + (this.useHints ? ' (' + n + ' names given to the recognizer)' : '') +
+      '. Round 1 was "en-US · no hints".';
+  },
+
   async attachPlugin() {
     const p = this.plugin();
     this.p = p;
     if (!p) {
-      this.status = { platform: 'web', note: 'no native speech plugin (web build) — typed fallback only' };
+      this.status = { platform: 'web', note: 'no native speech plugin (web build) — typed fallback only; separate guesses with |' };
       this.typed.style.display = 'block';
       this.renderStatus();
       return;
@@ -251,30 +372,13 @@ window.VoiceLab = {
     await on('error', d => this.onError(d || {}));
     await on('state', d => this.onState(d && d.state));
     try {
-      this.status = await p.status({ lang: this.LANG });
+      this.status = await p.status({ lang: this.lang, langs: this.LANGS.map(l => l[0]) });
     } catch (e) {
       this.status = { error: String(e && e.message || e) };
     }
-    if (this.status && this.status.platform === 'android') {
-      this.modeRow.style.display = 'flex';
-      [['ondevice', 'On-device recognizer'], ['default', 'Default recognizer (prefer offline)']].forEach(([m, label]) => {
-        const b = this.btn(label);
-        b.dataset.mode = m;
-        b.addEventListener('click', () => { this.mode = m; this.renderModes(); });
-        this.modeRow.appendChild(b);
-      });
-      if (!this.status.onDeviceAvailable) this.mode = 'default';
-      this.renderModes();
-    }
+    if (this.status && this.status.platform === 'android' && !this.status.onDeviceAvailable) this.mode = 'default';
+    this.renderRun();
     this.renderStatus();
-  },
-
-  renderModes() {
-    this.modeRow.querySelectorAll('button').forEach(b => {
-      const on = b.dataset.mode === this.mode;
-      b.style.background = on ? 'var(--color-primary)' : 'var(--bg-surface-sunken)';
-      b.style.color = on ? 'var(--text-on-primary, #fff)' : 'var(--text-primary)';
-    });
   },
 
   renderStatus() {
@@ -286,6 +390,7 @@ window.VoiceLab = {
     add('internet', navigator.onLine ? 'ON — turn on airplane mode for the test' : 'off');
     add('recognizer available', s.recognitionAvailable);
     add('on-device available', s.onDeviceAvailable);
+    if (Array.isArray(s.langs)) s.langs.forEach(l => add('  ' + l.lang, l.exists ? (l.onDevice ? 'on-device OK' : 'no on-device model') : 'no recognizer'));
     add('recognition service', s.service);
     add('on-device languages installed', s.installed);
     add('on-device languages pending', s.pending);
@@ -305,16 +410,20 @@ window.VoiceLab = {
     const it = this.current();
     const total = this.items.length;
     const isName = it.kind !== 'phrase';
-    this.counter.textContent = (this.index + 1) + ' of ' + total + ' · ' + (isName ? 'your ' + it.kind + ' name' : it.id);
+    this.counter.textContent = (this.index + 1) + ' of ' + total + ' · ' + (isName ? 'your ' + it.kind + ' name' : it.id) + ' · ' + this.runKey();
     this.phraseEl.textContent = it.text;
     this.liveEl.textContent = '';
-    const r = this.results[this.key(it)];
+    const r = this.run()[this.key(it)];
     this.finalEl.textContent = r ? this.describe(it, r) : '';
     this.prevBtn.disabled = this.index === 0;
     this.nextBtn.disabled = this.index === total - 1;
     this.speakBtn.textContent = this.listening ? 'Stop' : (r ? 'Speak again' : 'Speak');
-    const done = this.items.filter(x => this.results[this.key(x)]).length;
-    this.summaryEl.textContent = done + ' of ' + total + ' read';
+    const lines = Object.keys(this.store.runs).map(k => {
+      const done = this.items.filter(x => this.store.runs[k][this.key(x)]).length;
+      return (k === this.runKey() ? '▶ ' : '   ') + k + ': ' + done + ' of ' + total + ' read';
+    });
+    if (!this.store.runs[this.runKey()]) lines.push('▶ ' + this.runKey() + ': 0 of ' + total + ' read');
+    this.summaryEl.textContent = lines.join('\n');
   },
 
   key(it) { return it.kind === 'phrase' ? it.id : it.kind + ':' + it.name; },
@@ -325,6 +434,7 @@ window.VoiceLab = {
     const lines = ['heard: ' + ((r.texts && r.texts[0]) || '(nothing)')];
     if (r.texts && r.texts.length > 1) lines.push('other guesses: ' + r.texts.slice(1).join(' | '));
     lines.push('words ' + ws.hit + '/' + ws.of + (nm === null ? '' : ' · numbers ' + (nm ? 'OK' : 'WRONG')) +
+      (this._amountsAgree(r.texts) ? '' : ' · guesses disagree on the amount') +
       (r.latency != null ? ' · ' + r.latency + ' ms after speech ended' : '') + ' · ' + (r.mode || ''));
     if (r.error) lines.push('error: ' + r.error);
     return lines.join('\n');
@@ -344,7 +454,7 @@ window.VoiceLab = {
     this.endedAt = null;
     this.lastPartialAt = Date.now();
     try {
-      const res = await this.p.start({ lang: this.LANG, mode: this.mode });
+      const res = await this.p.start({ lang: this.lang, mode: this.mode, hints: this.useHints ? this.hints() : [] });
       this.listening = true;
       this.activeMode = res && res.mode;
       this.speakBtn.textContent = 'Stop';
@@ -352,12 +462,12 @@ window.VoiceLab = {
       // words (Android ends on silence by itself), and after 15 s at most.
       clearInterval(this._silence);
       this._startedAt = Date.now();
+      this._heardSomething = false;
       this._silence = setInterval(() => {
         if (!this.listening) { clearInterval(this._silence); return; }
         const quiet = Date.now() - this.lastPartialAt;
         if ((this._heardSomething && quiet > 1800) || Date.now() - this._startedAt > 15000) this.stop();
       }, 200);
-      this._heardSomething = false;
     } catch (e) {
       this.listening = false;
       this.liveEl.textContent = 'Could not start: ' + ((e && (e.code || e.message)) || e);
@@ -392,7 +502,7 @@ window.VoiceLab = {
     clearInterval(this._silence);
     this.listening = false;
     const it = this.current();
-    this.results[this.key(it)] = { texts: [], error: (d.name || d.code || 'error') + (d.message ? ' — ' + d.message : ''), mode: this.activeMode || this.mode, at: Date.now() };
+    this.run()[this.key(it)] = { texts: [], error: (d.name || d.code || 'error') + (d.message ? ' — ' + d.message : ''), mode: this.activeMode || this.mode, at: Date.now() };
     this.saveResults();
     this.render();
   },
@@ -402,11 +512,12 @@ window.VoiceLab = {
     this.listening = false;
     const it = this.current();
     const latency = this.endedAt ? Math.max(0, Date.now() - this.endedAt) : null;
-    this.results[this.key(it)] = {
+    this.run()[this.key(it)] = {
       texts: Array.isArray(d.texts) ? d.texts.slice(0, 5) : [],
       latency,
       nativeMs: d.ms,
       mode: d.mode || this.activeMode || this.mode,
+      hints: d.hints,
       at: Date.now()
     };
     this.saveResults();
@@ -416,36 +527,59 @@ window.VoiceLab = {
   buildReport() {
     const s = this.status || {};
     const out = [];
-    out.push("Stack'd voice test P0 · " + new Date().toLocaleString('en-GB'));
+    out.push("Stack'd voice test P0 round 2 · " + new Date().toLocaleString('en-GB'));
     out.push('phone: ' + (s.device || '?') + ' · ' + (s.platform || '?') + ' ' + (s.release || '') + (s.sdk ? ' (API ' + s.sdk + ')' : ''));
     out.push('on-device available: ' + s.onDeviceAvailable + ' · service: ' + (s.service || '?') + ' · installed: ' + ((s.installed || []).join(', ') || '—') + ' · internet now: ' + (navigator.onLine ? 'on' : 'off'));
-    let words = 0, of = 0, numOk = 0, numAll = 0, lat = [];
-    this.items.forEach((it, i) => {
-      const r = this.results[this.key(it)];
-      if (!r) return;
-      const isName = it.kind !== 'phrase';
-      const hide = isName && !this.includeNames;
-      const label = isName ? (it.kind + ' #' + (i + 1 - this.PHRASES.length)) : it.id;
-      const ws = this._wordScore(it.text, r.texts[0]);
-      words += ws.hit; of += ws.of;
-      const nm = this._numbersMatch(it.text, r.texts[0]);
-      if (nm !== null) { numAll++; if (nm) numOk++; }
-      if (r.latency != null) lat.push(r.latency);
+    if (Array.isArray(s.langs)) out.push('variants: ' + s.langs.map(l => l.lang + ' ' + (l.exists ? (l.onDevice ? 'on-device' : 'no model') : 'none')).join(', '));
+    out.push('hints given when on: ' + this.hints().length + ' names (your own + the phrase-list names + "tag")');
+
+    const totals = [];
+    Object.keys(this.store.runs).forEach(runK => {
+      const res = this.store.runs[runK];
+      let words = 0, of = 0, numOk = 0, numAll = 0, disagree = 0, namesOk = 0, namesAll = 0;
+      const lat = [];
+      const body = [];
+      this.items.forEach((it, i) => {
+        const r = res[this.key(it)];
+        if (!r) return;
+        const isName = it.kind !== 'phrase';
+        const hide = isName && !this.includeNames;
+        const label = isName ? (it.kind + ' #' + (i + 1 - this.PHRASES.length)) : it.id;
+        const texts = r.texts || [];
+        const ws = this._wordScore(it.text, texts[0]);
+        words += ws.hit; of += ws.of;
+        const nm = this._numbersMatch(it.text, texts[0]);
+        if (nm !== null) { numAll++; if (nm) numOk++; }
+        const agree = this._amountsAgree(texts);
+        if (!agree) disagree++;
+        if (isName) { namesAll++; if (this._nameHeard(it.name, texts[0])) namesOk++; }
+        if (r.latency != null) lat.push(r.latency);
+        body.push('');
+        body.push(label + ' [' + r.mode + ']');
+        if (hide) {
+          body.push('  name heard: ' + (this._nameHeard(it.name, texts[0]) ? 'yes' : 'no') +
+            (texts.length > 1 ? ' · in another guess: ' + (texts.slice(1).some(t => this._nameHeard(it.name, t)) ? 'yes' : 'no') : '') +
+            ' · words ' + ws.hit + '/' + ws.of + (nm === null ? '' : ' · numbers ' + (nm ? 'OK' : 'WRONG')));
+        } else {
+          body.push('  said:  ' + it.text);
+          body.push('  heard: ' + (texts[0] || '(nothing)'));
+          if (texts.length > 1) body.push('  other: ' + texts.slice(1).join(' | '));
+          body.push('  words ' + ws.hit + '/' + ws.of + (nm === null ? '' : ' · numbers ' + (nm ? 'OK' : 'WRONG')) +
+            (agree ? '' : ' · guesses disagree on amount') + (r.latency != null ? ' · ' + r.latency + ' ms' : ''));
+        }
+        if (r.error) body.push('  error: ' + r.error);
+      });
+      lat.sort((a, b) => a - b);
+      const line = runK + ': words ' + words + '/' + of + ' · numbers ' + numOk + '/' + numAll +
+        ' · names ' + namesOk + '/' + namesAll + ' · amount disagreements ' + disagree +
+        (lat.length ? ' · median ' + lat[Math.floor(lat.length / 2)] + ' ms' : '');
+      totals.push(line);
       out.push('');
-      out.push(label + ' [' + r.mode + ']');
-      if (hide) {
-        out.push('  name heard exactly: ' + (this._words(r.texts[0]).join(' ').includes(this._words(it.name).join(' ')) ? 'yes' : 'no') + ' · words ' + ws.hit + '/' + ws.of);
-      } else {
-        out.push('  said:  ' + it.text);
-        out.push('  heard: ' + (r.texts[0] || '(nothing)'));
-        if (r.texts.length > 1) out.push('  other: ' + r.texts.slice(1).join(' | '));
-        out.push('  words ' + ws.hit + '/' + ws.of + (nm === null ? '' : ' · numbers ' + (nm ? 'OK' : 'WRONG')) + (r.latency != null ? ' · ' + r.latency + ' ms' : ''));
-      }
-      if (r.error) out.push('  error: ' + r.error);
+      out.push('===== RUN ' + runK + ' =====');
+      out.push(line);
+      body.forEach(b => out.push(b));
     });
-    lat.sort((a, b) => a - b);
-    out.splice(3, 0, 'totals: words ' + words + '/' + of + ' · numbers ' + numOk + '/' + numAll +
-      (lat.length ? ' · median ' + lat[Math.floor(lat.length / 2)] + ' ms after speech' : ''));
+    out.splice(5, 0, '', 'TOTALS', ...totals);
     return out.join('\n');
   },
 

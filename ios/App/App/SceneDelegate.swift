@@ -108,7 +108,14 @@ public class SpeechLabPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func status(_ call: CAPPluginCall) {
         let lang = call.getString("lang") ?? "en-US"
         let rec = SFSpeechRecognizer(locale: Locale(identifier: lang))
+        // round 2: on-device support per English variant
+        let wanted = (call.getArray("langs") ?? []).compactMap { $0 as? String }
+        let langs: [[String: Any]] = wanted.map { code in
+            let r = SFSpeechRecognizer(locale: Locale(identifier: code))
+            return ["lang": code, "exists": r != nil, "onDevice": r?.supportsOnDeviceRecognition ?? false]
+        }
         call.resolve([
+            "langs": langs,
             "platform": "ios",
             "release": UIDevice.current.systemVersion,
             "device": SpeechLabPlugin.machine(),
@@ -129,6 +136,7 @@ public class SpeechLabPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func start(_ call: CAPPluginCall) {
         let lang = call.getString("lang") ?? "en-US"
+        let hints = (call.getArray("hints") ?? []).compactMap { $0 as? String }
         SFSpeechRecognizer.requestAuthorization { status in
             DispatchQueue.main.async {
                 guard status == .authorized else {
@@ -141,14 +149,14 @@ public class SpeechLabPlugin: CAPPlugin, CAPBridgedPlugin {
                             call.reject("microphone not allowed", "denied")
                             return
                         }
-                        self.begin(call, lang: lang)
+                        self.begin(call, lang: lang, hints: hints)
                     }
                 }
             }
         }
     }
 
-    private func begin(_ call: CAPPluginCall, lang: String) {
+    private func begin(_ call: CAPPluginCall, lang: String, hints: [String]) {
         teardown()
         guard let rec = SFSpeechRecognizer(locale: Locale(identifier: lang)) else {
             call.reject("no recognizer for \(lang)", "unsupported")
@@ -170,6 +178,8 @@ public class SpeechLabPlugin: CAPPlugin, CAPBridgedPlugin {
         req.shouldReportPartialResults = true
         req.requiresOnDeviceRecognition = true
         if #available(iOS 16.0, *) { req.addsPunctuation = true }
+        // round 2 (D28): the user's own names as hints, kept on the phone
+        req.contextualStrings = Array(hints.prefix(100))
         request = req
 
         let input = engine.inputNode
@@ -196,7 +206,7 @@ public class SpeechLabPlugin: CAPPlugin, CAPBridgedPlugin {
                 if let result = result {
                     if result.isFinal {
                         let texts = result.transcriptions.prefix(5).map { $0.formattedString }
-                        self.notifyListeners("final", data: ["texts": Array(texts), "ms": self.ms(), "mode": "ondevice"])
+                        self.notifyListeners("final", data: ["texts": Array(texts), "ms": self.ms(), "mode": "ondevice", "hints": hints.count])
                         self.token = UUID()
                         self.teardown()
                         return
