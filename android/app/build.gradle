@@ -38,6 +38,10 @@ android {
             }
         }
     }
+    // Add by voice P0 round 3: the own speech models are big; keep the test
+    // APK to the two ABIs that matter (phones, emulator) and leave models stored.
+    defaultConfig.ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    androidResources { noCompress 'onnx', 'ort' }
     buildTypes {
         // Add by voice P0 speech test: installs BESIDE the real app (own id,
         // own data), so the Play install and its data are never touched.
@@ -66,6 +70,8 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Add by voice P0 round 3 (voice/p0-speech-lab only): sherpa-onnx, Apache-2.0
+    implementation files('libs/sherpa-onnx-2.0.3.aar')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

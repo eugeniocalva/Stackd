@@ -3,6 +3,9 @@ package com.stackd.app;
 import android.Manifest;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -28,6 +31,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -40,7 +46,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 //                         on-device languages (Android 13+), the service
 //   start({lang, mode})   mode 'ondevice' (Android 12+ createOnDeviceSpeechRecognizer)
 //                         or 'default' (the system recognizer, EXTRA_PREFER_OFFLINE)
+//                         or 'own-small' / 'own-large' (our own models, OwnSpeech —
+//                         round 3: the Redmi has no on-device recognizer)
 //   stop() / cancel()
+//   decodeFile({model, path, hints})  emulator check: decode a WAV, no mic
 //   events: partial {text}, final {texts, confidences, ms, mode},
 //           error {code, name, ms}, state {state: ready|speech|end}
 // Every SpeechRecognizer call runs on the main thread, as the API requires.
@@ -55,6 +64,15 @@ public class SpeechLabPlugin extends Plugin {
     private String mode = "default";
     private long startedAt;
     private int hintCount;
+    private OwnSpeech own;
+    private volatile int ownSession;          // bumped by cancel: drops a late result
+    private volatile boolean ownStop;         // JS asked to stop listening
+    private volatile boolean ownListening;
+
+    private OwnSpeech own() {
+        if (own == null) own = new OwnSpeech(getContext().getAssets());
+        return own;
+    }
 
     // ---- status -------------------------------------------------------------
 
@@ -70,6 +88,10 @@ public class SpeechLabPlugin extends Plugin {
         final boolean onDevice = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext());
         ret.put("onDeviceAvailable", onDevice);
         ret.put("permission", getPermissionState("microphone").toString());
+        JSArray models = new JSArray();
+        if (own().has(OwnSpeech.SMALL)) models.put(OwnSpeech.SMALL);
+        if (own().has(OwnSpeech.LARGE)) models.put(OwnSpeech.LARGE);
+        ret.put("ownModels", models);
         try {
             String svc = Settings.Secure.getString(getContext().getContentResolver(), "voice_recognition_service");
             if (svc != null) {
@@ -163,6 +185,10 @@ public class SpeechLabPlugin extends Plugin {
             }
         }
         hintCount = hints.size();
+        if (OwnSpeech.SMALL.equals(wanted) || OwnSpeech.LARGE.equals(wanted)) {
+            beginOwn(call, wanted, hints);
+            return;
+        }
         main.post(() -> {
             destroyRecognizer();
             boolean canOnDevice = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext());
@@ -197,8 +223,160 @@ public class SpeechLabPlugin extends Plugin {
         });
     }
 
+    // ---- own models (round 3) -------------------------------------------------
+
+    private void beginOwn(final PluginCall call, final String model, final ArrayList<String> hints) {
+        if (!own().has(model)) {
+            call.reject("this test build has no " + model + " model", "unavailable");
+            return;
+        }
+        main.post(this::destroyRecognizer);
+        final int session = ++ownSession;
+        ownStop = false;
+        ownListening = true;
+        mode = model;
+        new Thread(() -> runOwn(call, session, model, hints), "own-speech").start();
+    }
+
+    private void runOwn(PluginCall call, int session, String model, ArrayList<String> hints) {
+        long loadMs;
+        try {
+            own().recognizer(model);          // first use loads the model (seconds)
+            loadMs = own().lastLoadMs;
+        } catch (Throwable t) {
+            ownListening = false;
+            call.reject("could not load the model: " + t, "unavailable");
+            return;
+        }
+        final int rate = 16000;
+        int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        AudioRecord rec;
+        try {
+            rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate,
+                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, rate));
+            if (rec.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("not initialized");
+            rec.startRecording();
+        } catch (Throwable t) {
+            ownListening = false;
+            call.reject("microphone: " + t, "audio");
+            return;
+        }
+        JSObject ok = new JSObject();
+        ok.put("mode", model);
+        ok.put("loadMs", loadMs);
+        call.resolve(ok);
+        startedAt = SystemClock.elapsedRealtime();
+        state("ready");
+
+        // Simple energy endpoint: noise floor from the first 300 ms, speech
+        // above 3x the floor, stop after 1.2 s of quiet once speech was heard.
+        short[] chunk = new short[rate / 10];
+        float[] buf = new float[rate * 16];
+        int n = 0, quiet = 0, chunks = 0;
+        double floor = 0;
+        boolean speech = false;
+        try {
+            while (session == ownSession && !ownStop && n + chunk.length <= buf.length) {
+                int got = rec.read(chunk, 0, chunk.length);
+                if (got <= 0) break;
+                double sum = 0;
+                for (int i = 0; i < got; i++) {
+                    float f = chunk[i] / 32768f;
+                    buf[n++] = f;
+                    sum += f * f;
+                }
+                double rms = Math.sqrt(sum / got);
+                chunks++;
+                if (chunks <= 3) { floor = Math.max(floor, rms); continue; }
+                double th = Math.max(0.012, floor * 3);
+                if (rms > th) {
+                    if (!speech) { speech = true; state("speech"); }
+                    quiet = 0;
+                } else if (speech && ++quiet >= 12) {
+                    break;
+                }
+                if (!speech && chunks > 80) break;   // 8 s and nothing said
+            }
+        } finally {
+            try { rec.stop(); } catch (Throwable ignored) { /* already stopped */ }
+            rec.release();
+        }
+        if (session != ownSession) return;    // cancelled
+        state("end");
+        if (!speech && !ownStop) {
+            ownListening = false;
+            JSObject d = new JSObject();
+            d.put("code", 6);
+            d.put("name", "SPEECH_TIMEOUT");
+            d.put("ms", ms());
+            d.put("mode", model);
+            notifyListeners("error", d);
+            return;
+        }
+        float[] samples = new float[n];
+        System.arraycopy(buf, 0, samples, 0, n);
+        long t0 = SystemClock.elapsedRealtime();
+        try {
+            String text = own().decode(model, samples, hints);
+            if (session != ownSession) return;
+            JSObject d = new JSObject();
+            JSArray texts = new JSArray();
+            if (!text.isEmpty()) texts.put(text);
+            d.put("texts", texts);
+            d.put("confidences", new JSArray());
+            d.put("hints", own().hotwordCount(model, hints));
+            d.put("ms", SystemClock.elapsedRealtime() - t0);
+            d.put("audioMs", n * 1000L / rate);
+            d.put("loadMs", loadMs);
+            d.put("mode", model);
+            notifyListeners("final", d);
+        } catch (Throwable t) {
+            JSObject d = new JSObject();
+            d.put("code", -1);
+            d.put("name", "DECODE");
+            d.put("message", String.valueOf(t));
+            d.put("mode", model);
+            notifyListeners("error", d);
+        } finally {
+            ownListening = false;
+        }
+    }
+
+    @PluginMethod
+    public void decodeFile(final PluginCall call) {
+        final String model = call.getString("model", OwnSpeech.LARGE);
+        final String path = call.getString("path", "");
+        final ArrayList<String> hints = new ArrayList<>();
+        JSArray raw = call.getArray("hints");
+        if (raw != null) for (int i = 0; i < raw.length(); i++) {
+            String h = raw.optString(i, null);
+            if (h != null && !h.isEmpty()) hints.add(h);
+        }
+        new Thread(() -> {
+            try {
+                File f = new File(getContext().getExternalFilesDir(null), path);
+                float[] samples;
+                try (InputStream in = new FileInputStream(f)) { samples = OwnSpeech.readWav(in); }
+                own().recognizer(model);
+                long load = own().lastLoadMs;
+                long t0 = SystemClock.elapsedRealtime();
+                String text = own().decode(model, samples, hints);
+                JSObject d = new JSObject();
+                d.put("text", text);
+                d.put("ms", SystemClock.elapsedRealtime() - t0);
+                d.put("loadMs", load);
+                d.put("audioMs", samples.length / 16);
+                d.put("hints", own().hotwordCount(model, hints));
+                call.resolve(d);
+            } catch (Throwable t) {
+                call.reject(String.valueOf(t));
+            }
+        }, "own-speech-file").start();
+    }
+
     @PluginMethod
     public void stop(PluginCall call) {
+        ownStop = true;
         main.post(() -> {
             if (recognizer != null) recognizer.stopListening();
             call.resolve();
@@ -207,6 +385,7 @@ public class SpeechLabPlugin extends Plugin {
 
     @PluginMethod
     public void cancel(PluginCall call) {
+        ownSession++;
         main.post(() -> {
             destroyRecognizer();
             call.resolve();
@@ -216,6 +395,7 @@ public class SpeechLabPlugin extends Plugin {
     @Override
     protected void handleOnPause() {
         super.handleOnPause();
+        ownSession++;
         main.post(this::destroyRecognizer);
     }
 
