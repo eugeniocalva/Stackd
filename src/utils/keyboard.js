@@ -120,6 +120,9 @@ window.KeyboardManager = {
 
   scrollElementIntoView(el) {
     if (!el || el.isConnected === false) return;
+    // 1.4.0 (QA-3): a field that places itself above the keyboard (the Quick
+    // add line in the + menu) is never scrolled — it sits in a fixed menu.
+    if (el.closest && el.closest('[data-kb-own]')) return;
 
     if (!this._isComfortablyVisible(el)) {
       // Instant, not smooth: the caret follows an instant scroll.

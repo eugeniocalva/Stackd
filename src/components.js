@@ -66,8 +66,9 @@ window.Components = {
       return `
         <div class="nav-overlay" id="nav-overlay" aria-hidden="true" style="opacity: 0; pointer-events: none; position: fixed; inset: 0; background-color: rgba(0,0,0,0.3); background: rgba(0,0,0,0.3); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 998; transition: opacity 0.3s ease;"></div>
         
-        <div class="nav-action-menu" id="nav-action-menu" style="position: fixed; bottom: calc(100px + var(--safe-bottom)); right: max(var(--space-4), var(--safe-right)); width: 280px; background: var(--bg-surface-elevated); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-radius: 24px; padding: var(--space-4); box-shadow: 0 12px 40px var(--color-overlay); border: 1px solid var(--glass-border); z-index: 999; transform: translateY(20px) scale(0.9); opacity: 0; pointer-events: none; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
+        <div class="nav-action-menu" id="nav-action-menu" inert aria-hidden="true" style="position: fixed; bottom: calc(100px + var(--safe-bottom)); left: max(var(--space-3), var(--safe-left)); right: max(var(--space-3), var(--safe-right)); margin-left: auto; max-width: 440px; overflow-y: auto; overscroll-behavior: contain; background: var(--bg-surface-elevated); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-radius: 24px; padding: var(--space-4); box-shadow: 0 12px 40px var(--color-overlay); border: 1px solid var(--glass-border); z-index: 999; transform: translateY(20px) scale(0.9); opacity: 0; pointer-events: none; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);">
+          ${window.Components.QuickAddCard.render()}
+          <div class="qa-tiles" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
             <a href="#add" class="menu-action-item" style="text-decoration: none; background: var(--bg-surface-sunken); padding: var(--space-4) var(--space-2); border-radius: 20px; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); transition: transform 0.2s ease;">
               <div style="width: 44px; height: 44px; border-radius: 14px; background: var(--bg-surface-dim); color: var(--color-primary); display: flex; align-items: center; justify-content: center;"><i data-lucide="edit-3"></i></div>
               <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-primary);">${window.I18n.t('nav.addLog')}</span>
@@ -127,6 +128,11 @@ window.Components = {
         this.closeMenu(container);
       } else {
         fab.setAttribute('aria-expanded', 'true');
+        // 1.4.0 (QA-3): the menu is reachable only while open (it now holds a
+        // text field), and the Quick add examples follow today's data
+        menu.inert = false;
+        menu.removeAttribute('aria-hidden');
+        if (window.Components.QuickAddCard) window.Components.QuickAddCard._render(container);
         fab.style.color = 'var(--text-on-primary)';
         fab.style.background = 'var(--color-primary)';
         menu.style.opacity = '1';
@@ -142,6 +148,8 @@ window.Components = {
       const fab = container.querySelector('#nav-fab-toggle');
       if (!fab) return;
 
+      // 1.4.0 (QA-3): closing the menu drops the line (saved or not)
+      if (window.Components.QuickAddCard && (window.Components.QuickAddCard._text || container.classList.contains('qa-focused'))) window.Components.QuickAddCard.reset(container);
       fab.setAttribute('aria-expanded', 'false');
       fab.style.color = 'var(--color-primary)';
       fab.style.background = ''; // Revert to CSS default (glassmorphic)
@@ -149,6 +157,8 @@ window.Components = {
       menu.style.opacity = '0';
       menu.style.pointerEvents = 'none';
       menu.style.transform = 'translateY(20px) scale(0.9)';
+      menu.inert = true;
+      menu.setAttribute('aria-hidden', 'true');
       overlay.style.opacity = '0';
       overlay.style.pointerEvents = 'none';
     },
@@ -162,6 +172,7 @@ window.Components = {
       if (overlay) {
         overlay.addEventListener('click', () => this.closeMenu(container));
       }
+      if (window.Components.QuickAddCard) window.Components.QuickAddCard.attach(container); // 1.4.0 (QA-3)
 
       const handleTabAction = (e, navItem) => {
         const targetView = navItem.dataset.view;
@@ -190,6 +201,347 @@ window.Components = {
         }
       };
       container.addEventListener('click', container._navClickHandler);
+    }
+  },
+
+  // 1.4.0 (QA-3, QA-4) Quick add — one typed line in the + menu
+  // (docs/quick-add-plan.md, decisions Q1–Q14). window.QuickAdd understands
+  // the line; this draws it, the one-line preview, the picks and the rule
+  // notes (A1–A5), saves exactly as New Log does and hands the rest to the
+  // form (QA-5). Typing is DOM-only: nothing is dispatched before Save.
+  QuickAddCard: {
+    _text: '',
+    _pick: {}, // {categoryId, fromId, toId} tapped on the preview; reset by every edit
+    _liveTimer: null,
+
+    render() {
+      const C = window.Components;
+      const t = (k, p) => window.I18n.t(k, p);
+      return `
+          <div class="qa-card" id="qa-card">
+            <label for="qa-line" class="qa-label">${t('qa.label')}</label>
+            <input id="qa-line" class="qa-line" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" maxlength="200" placeholder="${C.esc(t('qa.placeholder'))}" data-kb-own>
+            <div id="qa-body"></div>
+            <div id="qa-live" class="visually-hidden" aria-live="polite"></div>
+          </div>`;
+    },
+
+    // ---- what the preview shows ---------------------------------------------
+    // the draft with the taps applied (Q2 default account, Q3 picks)
+    _effective(d) {
+      const st = window.Store.getState();
+      const p = this._pick;
+      const e = Object.assign({}, d, { issues: Object.assign({}, d.issues) });
+      if (e.type === 'transfer') {
+        e.accountId = d.accountId || p.fromId || null;
+        e.toAccountId = d.toAccountId || p.toId || null;
+        const a = st.accounts.find(x => x.id === e.accountId);
+        const b = st.accounts.find(x => x.id === e.toAccountId);
+        e.issues.currency = !!(a && b && (a.currency || st.currency) !== (b.currency || st.currency));
+      } else {
+        e.accountId = d.accountId || d.defaultAccountId;
+        e.categoryId = d.categoryId || p.categoryId || null;
+        if (!d.categoryId && p.categoryId) e.categoryFrom = 'picked';
+      }
+      e.rule = e.issues.multi ? 'multi' : e.issues.repeat ? 'repeat' : e.issues.future ? 'future' : e.issues.currency ? 'currency' : null;
+      e.ready = !e.rule && e.amount != null && (e.type === 'transfer'
+        ? !!(e.accountId && e.toAccountId && e.accountId !== e.toAccountId)
+        : !!(e.accountId && e.categoryId));
+      return e;
+    },
+
+    _dateLabel(ymd) {
+      const S = window.Store;
+      const today = S._todayYMD();
+      if (ymd === today) return window.I18n.t('period.today');
+      if (ymd === window.QuickAdd._addDays(today, -1)) return window.I18n.t('period.yesterday');
+      const p = window.QuickAdd._parts(ymd);
+      try {
+        return new Intl.DateTimeFormat(S.getLocale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(p.y, p.m - 1, p.d, 12));
+      } catch (err) { return ymd; }
+    },
+
+    _examples(st) {
+      const S = window.Store;
+      const Q = window.QuickAdd;
+      const accs = S.orderedAccounts(st.accounts || []);
+      if (!accs.length) return [];
+      const defId = Q.defaultAccountId(st);
+      const other = accs.find(a => a.id !== defId);
+      const num = (v) => new Intl.NumberFormat(S.getLocale(), { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2, useGrouping: false }).format(v);
+      const catName = (type) => {
+        const id = Q.suggestCategories(type, { state: st, limit: 1 })[0];
+        const c = (st.categories || []).find(x => x.id === id);
+        return c ? c.name : '';
+      };
+      const out = [];
+      const e = catName('expense');
+      if (e) out.push(num(12.5) + ' ' + e + (other ? ' ' + other.name : ''));
+      if (accs.length >= 2) out.push(window.I18n.t('qa.example.transfer', { amount: num(200), from: accs[0].name, to: accs[1].name }));
+      const i = catName('income');
+      if (i) out.push(i + ' ' + num(1500));
+      return out;
+    },
+
+    _bodyHtml() {
+      const S = window.Store;
+      const C = window.Components;
+      const esc = (v) => C.esc(v);
+      const t = (k, p) => window.I18n.t(k, p);
+      const st = S.getState();
+      if (!(st.accounts || []).length) return `<p class="qa-hint">${t('qa.noAccounts')}</p>`;
+      if (!this._text.trim()) {
+        return `
+            <div class="qa-examples">${this._examples(st).map(x => `<button type="button" class="qa-example" data-qa-example="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+            <p class="qa-hint">${t('qa.hint')}</p>`;
+      }
+      const d = window.QuickAdd.parse(this._text);
+      const e = this._effective(d);
+      const accName = (id) => { const a = st.accounts.find(x => x.id === id); return a ? a.name : ''; };
+      const accCcy = (id) => { const a = st.accounts.find(x => x.id === id); return (a && a.currency) || st.currency; };
+      const cat = e.categoryId ? (st.categories || []).find(c => c.id === e.categoryId) : null;
+      const chip = (label, kind) => `<span class="qa-chip${kind ? ' qa-chip--' + kind : ''}">${esc(label)}</span>`;
+      const chips = [];
+      if (e.type === 'transfer') {
+        chips.push(chip((e.accountId ? accName(e.accountId) : t('qa.chip.accountMissing')) + ' → ' + (e.toAccountId ? accName(e.toAccountId) : t('qa.chip.accountMissing')), e.accountId && e.toAccountId ? '' : 'missing'));
+      } else {
+        chips.push(cat ? chip(cat.name) : chip(t('qa.chip.categoryMissing'), 'missing'));
+        chips.push(d.accountId ? chip(accName(d.accountId)) : chip(t('qa.chip.default', { account: accName(e.accountId) }), 'soft'));
+      }
+      chips.push(chip(this._dateLabel(e.date), e.dateSaid ? '' : 'soft'));
+      e.tags.forEach(tag => chips.push(chip(e.newTags.indexOf(tag) >= 0 ? t('qa.chip.newTag', { tag }) : '#' + tag)));
+      if (e.note) chips.push(chip('“' + e.note + '”', 'soft'));
+
+      const typeKey = e.type === 'transfer' ? 'common.transfer' : e.type === 'income' ? 'form.income' : 'form.expense';
+      const amountText = e.amount == null ? '—' : S.formatCurrency(e.amount, accCcy(e.accountId), { plain: true }); // Q13: what is typed shows
+      let guess = '';
+      if (cat && (e.categoryFrom === 'word' || e.categoryFrom === 'history')) {
+        guess = `<p class="qa-guess">${t(e.categoryFrom === 'history' ? 'qa.learned' : 'qa.guessed', { category: esc(cat.name), word: esc(e.guessWord) })}</p>`;
+      }
+      let rule = '';
+      if (e.rule === 'currency') rule = t('qa.rule.currency', { from: esc(accCcy(e.accountId)), to: esc(accCcy(e.toAccountId)) });
+      else if (e.rule) rule = t('qa.rule.' + e.rule);
+      let picks = '';
+      if (!e.rule && e.type !== 'transfer' && !e.categoryId) {
+        const ids = window.QuickAdd.suggestCategories(e.type);
+        picks = `<p class="qa-pick-label">${t('qa.pickCategory')}</p><div class="qa-picks">${ids.map(id => {
+          const c = st.categories.find(x => x.id === id);
+          return c ? `<button type="button" class="qa-pick" data-qa-cat="${esc(id)}">${esc(c.name)}</button>` : '';
+        }).join('')}</div>`;
+      } else if (!e.rule && e.type === 'transfer' && (!e.accountId || !e.toAccountId)) {
+        const side = e.accountId ? 'to' : 'from';
+        const taken = e.accountId || e.toAccountId;
+        const opts = S.orderedAccounts(st.accounts).filter(a => a.id !== taken).slice(0, 3);
+        picks = `<p class="qa-pick-label">${t(side === 'to' ? 'qa.pickTo' : 'qa.pickFrom')}</p><div class="qa-picks">${opts.map(a =>
+          `<button type="button" class="qa-pick" data-qa-${side}="${esc(a.id)}">${esc(a.name)}</button>`).join('')}</div>`;
+      }
+      this._live(t(typeKey) + ', ' + amountText + ', ' + [cat ? cat.name : '', e.type === 'transfer' ? accName(e.accountId) + ' → ' + accName(e.toAccountId) : accName(e.accountId), this._dateLabel(e.date)].filter(Boolean).join(', ') + (rule ? '. ' + rule : ''));
+      return `
+            <div class="qa-preview" role="group" aria-label="${esc(t('qa.previewLabel'))}">
+              <div class="qa-head">
+                <span class="qa-type qa-type--${e.type}">${t(typeKey)}</span>
+                <span class="qa-amount qa-amount--${e.amount == null ? 'none' : e.type}">${esc(amountText)}</span>
+              </div>
+              <div class="qa-chips">${chips.join('')}</div>
+              ${guess}
+              ${rule ? `<p class="qa-rule">${rule}</p>` : ''}
+              ${picks}
+              <div class="qa-actions">
+                <button type="button" class="qa-btn${e.rule ? ' qa-btn--primary' : ''}" id="qa-open-form">${t('qa.openForm')}</button>
+                <button type="button" class="qa-btn${e.ready ? ' qa-btn--primary' : ' qa-btn--off'}" id="qa-save" aria-disabled="${e.ready ? 'false' : 'true'}">${t('common.save')}</button>
+              </div>
+            </div>`;
+    },
+
+    // a short summary for screen readers, once typing pauses
+    _live(text) {
+      clearTimeout(this._liveTimer);
+      this._liveTimer = setTimeout(() => {
+        const el = document.getElementById('qa-live');
+        if (el) el.textContent = text;
+      }, 700);
+    },
+
+    _render(container) {
+      const body = container.querySelector('#qa-body');
+      if (!body) return;
+      body.innerHTML = this._bodyHtml();
+      const input = container.querySelector('#qa-line');
+      if (input) input.disabled = !(window.Store.getState().accounts || []).length;
+      this._layout(container);
+    },
+
+    // ---- layout: tiles hide while typing; the menu rides above the keyboard ----
+    _layout(container) {
+      const menu = container.querySelector('#nav-action-menu');
+      const input = container.querySelector('#qa-line');
+      if (!menu) return;
+      const focused = !!input && document.activeElement === input;
+      const typing = focused || !!this._text.trim();
+      menu.classList.toggle('qa-typing', typing);
+      container.classList.toggle('qa-focused', focused);
+      this._place(container);
+    },
+    _place(container) {
+      const menu = container.querySelector('#nav-action-menu');
+      if (!menu) return;
+      const vv = window.visualViewport;
+      const inset = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+      if (container.classList.contains('qa-focused') && inset > 80) {
+        menu.style.bottom = (inset + 12) + 'px';
+        menu.style.maxHeight = Math.max(160, vv.height - 24) + 'px';
+      } else {
+        menu.style.bottom = 'calc(100px + var(--safe-bottom))';
+        menu.style.maxHeight = '';
+      }
+    },
+
+    reset(container) {
+      this._text = '';
+      this._pick = {};
+      clearTimeout(this._liveTimer);
+      const input = container && container.querySelector('#qa-line');
+      if (input) { input.value = ''; if (document.activeElement === input) input.blur(); }
+      if (container) this._render(container);
+    },
+
+    attach(container) {
+      const input = container.querySelector('#qa-line');
+      const card = container.querySelector('#qa-card');
+      if (!input || !card) return;
+      this._render(container);
+      input.addEventListener('input', () => { this._text = input.value; this._pick = {}; this._render(container); });
+      input.addEventListener('focus', () => this._layout(container));
+      input.addEventListener('blur', () => setTimeout(() => this._layout(container), 0));
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); this.save(container); }
+      });
+      card.addEventListener('click', (ev) => {
+        const ex = ev.target.closest('[data-qa-example]');
+        if (ex) { input.value = this._text = ex.getAttribute('data-qa-example'); this._pick = {}; this._render(container); return; }
+        const c = ev.target.closest('[data-qa-cat]');
+        if (c) { this._pick.categoryId = c.getAttribute('data-qa-cat'); this._render(container); return; }
+        const f = ev.target.closest('[data-qa-from]');
+        if (f) { this._pick.fromId = f.getAttribute('data-qa-from'); this._render(container); return; }
+        const to = ev.target.closest('[data-qa-to]');
+        if (to) { this._pick.toId = to.getAttribute('data-qa-to'); this._render(container); return; }
+        if (ev.target.closest('#qa-save')) { this.save(container); return; }
+        if (ev.target.closest('#qa-open-form')) this.openForm(container);
+      });
+      if (window.visualViewport && !this._vvBound) {
+        this._vvBound = true;
+        const onVv = () => { const nav = document.getElementById('bottom-nav'); if (nav) this._place(nav); };
+        window.visualViewport.addEventListener('resize', onVv);
+        window.visualViewport.addEventListener('scroll', onVv);
+      }
+    },
+
+    // ---- Save (QA-4): the same actions New Log sends ---------------------------
+    save(container) {
+      const S = window.Store;
+      const C = window.Components;
+      const t = (k, p) => window.I18n.t(k, p);
+      const e = this._effective(window.QuickAdd.parse(this._text));
+      if (!e.ready) return false;
+      const legs = e.type === 'transfer'
+        ? [{ accountId: e.accountId, date: e.date }, { accountId: e.toAccountId, date: e.date }]
+        : [{ accountId: e.accountId, date: e.date }];
+      const conflicts = S.openingDateConflicts(legs);
+      const run = (choice) => {
+        const before = new Set(S.getState().transactions.map(x => x.id));
+        const moved = choice === 'move' ? conflicts.map(c => ({ id: c.accountId, openingDate: S.getAccountOpeningDate(c.accountId) })) : [];
+        const ok = S.batch(() => {
+          if (choice === 'move') conflicts.forEach(c => S.dispatch('UPDATE_ACCOUNT', { id: c.accountId, openingDate: e.date }));
+          if (e.type === 'transfer') {
+            S.dispatch('ADD_TRANSFER', { amount: e.amount, expenseAccountId: e.accountId, incomeAccountId: e.toAccountId, date: e.date, note: e.note, recurrence: null, tags: e.tags });
+          } else {
+            S.dispatch('ADD_TRANSACTION', { type: e.type, amount: e.amount, accountId: e.accountId, categoryId: e.categoryId, date: e.date, comment: e.note, recurrence: null, tags: e.tags });
+          }
+        });
+        if (ok === false) return; // rolled back; the store's own sheet explains it
+        const ids = S.getState().transactions.filter(x => !before.has(x.id)).map(x => x.id);
+        const st = S.getState();
+        const name = (list, id) => { const x = (list || []).find(y => y.id === id); return x ? x.name : ''; };
+        const acc = st.accounts.find(a => a.id === e.accountId);
+        const masked = S.isMoneyMasked(); // Q13: the toast leaves the amount out while balances are hidden
+        const amount = S.formatCurrency(e.amount, (acc && acc.currency) || st.currency, { plain: true });
+        const key = 'qa.saved.' + e.type + (masked ? 'NoAmount' : '');
+        const text = t(key, { amount, category: name(st.categories, e.categoryId), from: name(st.accounts, e.accountId), to: name(st.accounts, e.toAccountId) });
+        const sub = e.newTags.length ? t('qa.newTags', { count: e.newTags.length, tags: e.newTags.map(x => '#' + x).join(', ') }) : '';
+        const hadNewTags = e.newTags.length > 0;
+        this.reset(container);
+        C.BottomNav.closeMenu(container);
+        C.Toast.show({
+          text, sub,
+          actionLabel: t('qa.undo'),
+          onAction: () => {
+            const res = S.batch(() => {
+              ids.forEach(id => { if (S.getState().transactions.some(x => x.id === id)) S.dispatch('DELETE_TRANSACTION', { id }); });
+              moved.forEach(m => S.dispatch('UPDATE_ACCOUNT', { id: m.id, openingDate: m.openingDate }));
+            });
+            if (res !== false) C.Toast.show({ text: t(hadNewTags ? 'qa.undoneTag' : 'qa.undone') });
+          }
+        });
+      };
+      if (conflicts.length) {
+        const ODS = C.OpeningDateSheet;
+        const accName = (id) => { const a = S.getState().accounts.find(x => x.id === id); return a ? a.name : ''; };
+        ODS.show({
+          title: t('openingDate.txTitle'),
+          bodyHtml: conflicts.map(c => t('openingDate.txBody', { account: C.esc(accName(c.accountId)), date: C.esc(ODS.fmtDate(c.openingDate)) })),
+          primaryHtml: t('openingDate.move', { date: C.esc(ODS.fmtDate(e.date)) }),
+          onPrimary: () => run('move'),
+          anywayHtml: t('openingDate.saveAnyway'),
+          onAnyway: () => run('anyway')
+        });
+      } else {
+        run(null);
+      }
+      return true;
+    },
+
+    // QA-5 hands the draft to New Log; until then the form opens as it does today.
+    openForm(container) {
+      this.reset(container);
+      window.Components.BottomNav.closeMenu(container);
+      if (window.Router && typeof window.Router.navigate === 'function') window.Router.navigate('add');
+    }
+  },
+
+  // 1.4.0 (QA-4) A short message at the bottom of the screen with one action
+  // (Undo), gone after 6 s; the timer pauses while it has focus. One at a time.
+  Toast: {
+    DURATION: 6000,
+    show(options) {
+      const o = options || {};
+      const C = window.Components;
+      this.hide();
+      const host = document.getElementById('app') || document.body;
+      const el = document.createElement('div');
+      el.className = 'app-toast';
+      el.id = 'app-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.innerHTML = `
+        <div class="app-toast-text"><span>${C.esc(o.text || '')}</span>${o.sub ? `<span class="app-toast-sub">${C.esc(o.sub)}</span>` : ''}</div>
+        ${o.actionLabel ? `<button type="button" class="app-toast-action">${C.esc(o.actionLabel)}</button>` : ''}`;
+      host.appendChild(el);
+      const btn = el.querySelector('.app-toast-action');
+      if (btn) btn.addEventListener('click', () => { this.hide(); if (typeof o.onAction === 'function') o.onAction(); });
+      const arm = () => { clearTimeout(this._timer); this._timer = setTimeout(() => this.hide(), o.duration || this.DURATION); };
+      el.addEventListener('focusin', () => clearTimeout(this._timer));
+      el.addEventListener('focusout', arm);
+      arm();
+      const raf = window.requestAnimationFrame || ((fn) => setTimeout(fn, 16));
+      raf(() => el.classList.add('is-in'));
+      this._el = el;
+      return el;
+    },
+    hide() {
+      clearTimeout(this._timer);
+      const el = this._el || document.getElementById('app-toast');
+      this._el = null;
+      if (el && el.parentNode) el.parentNode.removeChild(el);
     }
   },
 

@@ -190,6 +190,7 @@
   const QuickAdd = {
     W,
     CAT_WORDS,
+    EVERYDAY: ['cat_groceries', 'cat_dining', 'cat_transport', 'cat_shopping', 'cat_utilities', 'cat_salary', 'cat_freelance', 'cat_investments'],
     _fold: fold,
     _squash: squash,
 
@@ -300,8 +301,10 @@
       (st.transactions || []).forEach(t => {
         if (t.type === type && !t.transferRef && t.categoryId && String(t.date) >= since) use.set(t.categoryId, (use.get(t.categoryId) || 0) + 1);
       });
+      // with no recent use, the everyday defaults first (Salary before Freelance)
+      const rank = (c) => { const k = this.EVERYDAY.indexOf(c.id); return k < 0 ? this.EVERYDAY.length : k; };
       const order = cats.map((c, i) => ({ c, i, n: use.get(c.id) || 0 }))
-        .sort((a, b) => (b.n - a.n) || (a.i - b.i));
+        .sort((a, b) => (b.n - a.n) || (rank(a.c) - rank(b.c)) || (a.i - b.i));
       return order.slice(0, (opts && opts.limit) || 3).map(o => o.c.id);
     },
 

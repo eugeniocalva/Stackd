@@ -5612,3 +5612,164 @@ button.page-close { border: none; cursor: pointer; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .donut-legend-group.is-marked .cat-swipe-content { animation: none; background: var(--bg-surface-sunken); }
 }
+
+/* 1.4.0 (QA-3, QA-4) Quick add in the + menu and the toast
+   (docs/quick-add-plan.md). The menu widens to the screen (max 440 px), the
+   tiles hide while a line is being typed, and while the line has focus the
+   menu rides above the keyboard (QuickAddCard._place) instead of leaving
+   with the rest of the bottom bar. */
+body.keyboard-active .bottom-nav.qa-focused {
+  transform: none;
+  opacity: 1;
+}
+body.keyboard-active .bottom-nav.qa-focused .nav-pill,
+body.keyboard-active .bottom-nav.qa-focused .nav-fab {
+  opacity: 0;
+  pointer-events: none;
+}
+.nav-action-menu.qa-typing .qa-tiles { display: none !important; } /* the tiles grid carries an inline display */
+.qa-card {
+  background: var(--bg-surface);
+  border-radius: 20px;
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.nav-action-menu.qa-typing .qa-card { margin-bottom: 0; }
+.qa-label { font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); }
+.qa-line {
+  font-family: var(--font-family-body);
+  font-size: 17px; /* ≥ 16 px: iOS does not zoom the page on focus */
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--bg-surface-dim);
+  background: var(--bg-surface-sunken);
+  color: var(--text-primary);
+  width: 100%;
+  box-sizing: border-box;
+}
+.qa-line::placeholder { color: var(--text-tertiary); }
+.qa-line:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.qa-hint { margin: 0; font-size: var(--text-xs); line-height: 1.45; color: var(--text-tertiary); }
+.qa-examples, .qa-chips, .qa-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.qa-example {
+  font: 500 var(--text-xs) var(--font-family-body);
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--bg-surface-dim);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.qa-preview { display: flex; flex-direction: column; gap: var(--space-2); padding-top: 2px; }
+.qa-head { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.qa-type {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  color: #ffffff;
+}
+.qa-type--expense { background: #dc2626; }
+.qa-type--income { background: #047857; }
+.qa-type--transfer { background: #2f62a8; }
+.qa-amount { font-family: var(--font-family-display); font-size: 1.6rem; font-weight: 800; overflow-wrap: anywhere; }
+.qa-amount--expense { color: var(--color-expense-val); }
+.qa-amount--income { color: var(--color-income-val); }
+.qa-amount--transfer { color: var(--color-transfer-val); }
+.qa-amount--none { color: var(--text-tertiary); }
+.qa-chip {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-primary);
+  color: var(--text-primary);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.qa-chip--soft { border-color: var(--bg-surface-dim); color: var(--text-secondary); }
+.qa-chip--missing { border: 1.5px dashed var(--color-expense-text); color: var(--color-expense-text); background: var(--color-expense-bg); }
+.qa-guess { margin: 0; font-size: var(--text-xs); color: var(--text-secondary); }
+.qa-rule {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-primary);
+  background: var(--bg-surface-sunken);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+.qa-pick-label { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--color-expense-text); }
+.qa-pick {
+  font: 600 var(--text-sm) var(--font-family-body);
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-primary);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.qa-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: 2px; }
+.qa-btn {
+  font: 700 var(--text-sm) var(--font-family-body);
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: none;
+  background: var(--bg-surface-sunken);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.qa-btn--primary { background: var(--color-primary); color: var(--text-on-primary); }
+.qa-btn--off { background: var(--bg-surface-dim); color: var(--text-secondary); cursor: default; }
+
+.app-toast {
+  position: fixed;
+  left: max(var(--space-4), var(--safe-left));
+  right: max(var(--space-4), var(--safe-right));
+  bottom: calc(100px + var(--safe-bottom));
+  max-width: 440px;
+  margin: 0 auto;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 8px 8px 8px 14px;
+  border-radius: 16px;
+  background: #111111;
+  color: #ffffff;
+  box-shadow: var(--shadow-lift);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  transform: translateY(12px);
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+:root[data-theme="dark"] .app-toast { background: #f8fafc; color: #0b0f19; }
+.app-toast.is-in { transform: none; opacity: 1; }
+.app-toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.app-toast-sub { font-size: var(--text-xs); opacity: 0.8; }
+.app-toast-action {
+  font: 700 var(--text-sm) var(--font-family-body);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-toast { transition: none; transform: none; }
+}
