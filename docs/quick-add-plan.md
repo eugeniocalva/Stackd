@@ -127,7 +127,7 @@ the real thing on the phone in QA-8, and nothing reaches main before then.
 | QA-5 Open in form | Built (8078208); the pre-filled form asks "Discard changes?" |
 | QA-6 five languages | Texts in all five dictionaries; word lists written; **it/pt reviewed and approved by the owner (2026-12-06)** (`docs/quick-add-words-it-pt.md`) |
 | QA-7 tests | `tests/e2e/quick_add.spec.js` (9 tests: closed menu, Q10, save/undo, default account, new tag, picks, transfer, rules + Open in form, Q13, Italian, 200 % text) |
-| QA-8 test build | Waits for 1.3.2 to ship (Q11) |
+| QA-8 test build | **Uploaded 2026-12-06: TestFlight 1.4 (10400)** from this branch (run 47699187804). The owner folded the unreleased 1.3.2 (BUG-221 only) into 1.4.0, so the build is main + BUG-221 + Quick add. Security review: no findings (one functional fix, 4205392). 2,570 unit + 238 e2e green. The owner's 1–2 weeks of use start now |
 
 Not verifiable here, for the phone checks: the menu above the keyboard on
 iOS and Android (`visualViewport`), the keyboard's own mic typing into the
