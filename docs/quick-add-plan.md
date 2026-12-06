@@ -1,4 +1,4 @@
-# Quick add — plan (draft 0.3, 2026-12-06)
+# Quick add — plan (draft 0.4, 2026-12-06)
 
 Successor of the dropped "Add by voice" (`docs/voice-assistant-prd.md`, kept as
 a record). **Status: design stage. No app code until the owner agrees the
@@ -117,3 +117,18 @@ it joins main only after 1.3.2 ships (Q11), rebased on whatever 1.3.2 lands.
 
 Every phase is checked in the dev server before the next starts; the owner sees
 the real thing on the phone in QA-8, and nothing reaches main before then.
+
+## As built (branch `quick-add`, 2026-12-06)
+
+| Phase | Status |
+|---|---|
+| QA-1, QA-2 engine + learning | Built (802f6d7): `src/quick-add.js`, 16 unit tests across the five languages |
+| QA-3, QA-4 menu, save, toast, Undo | Built (ef1e0b8). The closed + menu is now `inert` (it holds a text field) |
+| QA-5 Open in form | Built (8078208); the pre-filled form asks "Discard changes?" |
+| QA-6 five languages | Texts in all five dictionaries; word lists written — **it/pt waiting for the owner's review** (`docs/quick-add-words-it-pt.md`) |
+| QA-7 tests | `tests/e2e/quick_add.spec.js` (9 tests: closed menu, Q10, save/undo, default account, new tag, picks, transfer, rules + Open in form, Q13, Italian, 200 % text) |
+| QA-8 test build | Waits for 1.3.2 to ship (Q11) |
+
+Not verifiable here, for the phone checks: the menu above the keyboard on
+iOS and Android (`visualViewport`), the keyboard's own mic typing into the
+line, and the feel of the 6 s Undo.

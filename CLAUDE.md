@@ -739,6 +739,38 @@ Comment tag `// 1.3.1 (BUG-NN)`.
   the ring's own filter). A sheet row opens `#edit?id=…&from=analytics`, and
   the form leaves to `AddTransactionView._exitRoute()`.
 
+## Quick add (1.4.0, branch `quick-add`)
+
+`docs/quick-add-plan.md` is the reference (decisions Q1–Q14, rules A1–A7,
+phases QA-1…QA-8). Comment tag `// 1.4.0 (QA-N)`. It replaced the dropped
+"Add by voice" (`docs/voice-assistant-prd.md`, kept as a record): there is no
+microphone or speech engine of our own — voice is the keyboard's own mic.
+
+- **Engine.** `window.QuickAdd` (`src/quick-add.js`, after `store.js`):
+  `parse(text, {today, lang, state})` → a draft (type, amount, account(s),
+  `defaultAccountId`, category + `categoryFrom` name|word|history, date,
+  tags/newTags, note, repeat, `issues` multi|repeat|future|currency). It reads
+  the store and never writes. Amounts go through `Store.parseAmount`; names
+  match ignoring case, accents, spaces and `_`. Word lists for the five
+  languages live in `QuickAdd.W` / `CAT_WORDS` (default categories by id —
+  never in the dictionaries; `docs/quick-add-words-it-pt.md` is the review
+  copy). A guess prefers the user's history (`_learnIndex`, most recent use
+  wins). `suggestCategories(type)` gives Q3's three picks.
+- **UI.** `Components.QuickAddCard` sits at the top of the + menu
+  (`BottomNav.render`); typing is DOM-only. The menu is `inert` while closed,
+  widens to the screen (max 440 px), hides `.qa-tiles` while a line is typed
+  and, while the line has focus, rides above the keyboard (`_place`,
+  `visualViewport`; `body.keyboard-active .bottom-nav.qa-focused` keeps the bar).
+  The line carries `data-kb-own`, so `KeyboardManager` never scrolls it.
+- **Save** sends the same `ADD_TRANSACTION` / `ADD_TRANSFER` as New Log (opening
+  dates through `OpeningDateSheet`), then `Components.Toast` (6 s, Undo; one at
+  a time; pauses on focus). Undo deletes the new rows (found by id diff) and a
+  moved opening date. The toast leaves the amount out while `isMoneyMasked()`.
+- **Open in form** fills New Log through `window._draftTxFormState` with
+  `quickAdd: true`; the form then calls `Router.markPrefilled()`, so close/Back
+  ask "Discard changes?" until the route changes.
+- E2E: `tests/e2e/quick_add.spec.js`; unit: `tests/unit/quickAdd.test.js`.
+
 ## User journey (UJ, 2026-11-08)
 
 `docs/user-journey-plan.md` is the reference. `docs/user-journey/inventory.md`
