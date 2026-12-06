@@ -125,7 +125,7 @@ the real thing on the phone in QA-8, and nothing reaches main before then.
 | QA-1, QA-2 engine + learning | Built (802f6d7): `src/quick-add.js`, 16 unit tests across the five languages |
 | QA-3, QA-4 menu, save, toast, Undo | Built (ef1e0b8). The closed + menu is now `inert` (it holds a text field) |
 | QA-5 Open in form | Built (8078208); the pre-filled form asks "Discard changes?" |
-| QA-6 five languages | Texts in all five dictionaries; word lists written — **it/pt waiting for the owner's review** (`docs/quick-add-words-it-pt.md`) |
+| QA-6 five languages | Texts in all five dictionaries; word lists written; **it/pt reviewed and approved by the owner (2026-12-06)** (`docs/quick-add-words-it-pt.md`) |
 | QA-7 tests | `tests/e2e/quick_add.spec.js` (9 tests: closed menu, Q10, save/undo, default account, new tag, picks, transfer, rules + Open in form, Q13, Italian, 200 % text) |
 | QA-8 test build | Waits for 1.3.2 to ship (Q11) |
 
