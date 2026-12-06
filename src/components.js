@@ -500,11 +500,37 @@ window.Components = {
       return true;
     },
 
-    // QA-5 hands the draft to New Log; until then the form opens as it does today.
+    // 1.4.0 (QA-5, Q14): New Log opens with everything understood — through
+    // the form's own draft (window._draftTxFormState, the add-category round
+    // trip's), so the form reads it exactly as it reads its own. The rule
+    // cases land usefully: "every month" → Recurrent on, monthly; a future
+    // date stays; a transfer across currencies keeps both accounts (the form
+    // asks the received amount); two amounts → the first.
     openForm(container) {
+      const S = window.Store;
+      if (this._text.trim()) {
+        const e = this._effective(window.QuickAdd.parse(this._text));
+        const amount = e.amount == null ? '' : new Intl.NumberFormat(S.getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(e.amount);
+        window._draftTxFormState = {
+          quickAdd: true,
+          type: e.type,
+          amount,
+          account: e.accountId || '',
+          transferTo: e.type === 'transfer' ? (e.toAccountId || '') : '',
+          category: e.type === 'transfer' ? '' : (e.categoryId || ''),
+          date: e.date,
+          note: e.note || '',
+          tags: e.tags.slice(),
+          isPaid: true,
+          isRecurrent: !!e.repeat,
+          recurrenceEndDate: '',
+          recurrenceInterval: e.repeat ? String(e.repeat.interval) : '1',
+          recurrenceFreq: e.repeat ? e.repeat.frequency : 'months'
+        };
+      }
       this.reset(container);
       window.Components.BottomNav.closeMenu(container);
-      if (window.Router && typeof window.Router.navigate === 'function') window.Router.navigate('add');
+      if (window.Router && typeof window.Router.navigate === 'function') window.Router.navigate('#add');
     }
   },
 

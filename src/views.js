@@ -2687,6 +2687,8 @@ window.Views = {
         if (draft.recurrenceInterval !== undefined) initialRecurrenceInterval = draft.recurrenceInterval;
         if (draft.recurrenceFreq !== undefined) initialRecurrenceFreq = draft.recurrenceFreq;
         if (draft.recurrenceSeriesId !== undefined) initialRecurrenceSeriesId = draft.recurrenceSeriesId;
+        // 1.4.0 (QA-5, Q14): a form Quick add filled in counts as changed
+        if (draft.quickAdd && window.Router && typeof window.Router.markPrefilled === 'function') window.Router.markPrefilled();
         delete window._draftTxFormState;
       }
 

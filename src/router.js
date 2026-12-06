@@ -65,7 +65,7 @@ window.Router = {
         const href = a.getAttribute('href');
         const view = window.Store && window.Store.getState ? window.Store.getState().activeView : null;
         if (this.FORM_VIEWS.includes(view) && this._isFormDirty()) {
-          this._confirmDiscard(() => { this._formBaseline = null; this.leave(href); });
+          this._confirmDiscard(() => { this._formBaseline = null; this._prefilled = false; this.leave(href); });
           return;
         }
         this.leave(href);
@@ -115,9 +115,16 @@ window.Router = {
   },
 
   _isFormDirty() {
+    // 1.4.0 (QA-5, Q14): a form Quick add filled in holds what the user typed
+    if (this._prefilled) return true;
     const rv = document.getElementById('router-view');
     return this._formBaseline !== null && !!rv && this._formSnapshot(rv) !== this._formBaseline;
   },
+
+  // 1.4.0 (QA-5): New Log opened from Quick add — leaving it asks first until
+  // the route changes (handleRouteChange clears the mark).
+  _prefilled: false,
+  markPrefilled() { this._prefilled = true; },
 
   // An empty WebView history (cold start on a deep route) cannot go back.
   _back(canGoBack) {
@@ -257,7 +264,7 @@ window.Router = {
     }
 
     if (this.FORM_VIEWS.includes(state.activeView) && this._isFormDirty()) {
-      this._confirmDiscard(() => { this._formBaseline = null; this._back(canGoBack); });
+      this._confirmDiscard(() => { this._formBaseline = null; this._prefilled = false; this._back(canGoBack); });
       return 'confirm'; // a second Back hits the sheet's Cancel = keep editing
     }
 
@@ -268,6 +275,7 @@ window.Router = {
 
   handleRouteChange() {
     this._formBaseline = null; // 1.0.1 (BUG-03): a new route starts clean
+    this._prefilled = false;   // 1.4.0 (QA-5)
     const prevHash = this._curHash; // 1.0.2 (live-U3-N2)
     this._stampEntry();        // 1.0.2 (BUG-87): record where this entry came from
     const hash = window.location.hash;
