@@ -363,8 +363,9 @@
       const rep = W[lang].repeat;
       const repEn = W.en.repeat;
       const everyW = [].concat(rep.every, lang === 'en' ? [] : repEn.every).map(fold);
-      const units = Object.assign({}, repEn.units, rep.units);
-      const repWords = Object.assign({}, repEn.words, rep.words);
+      // own keys only: a typed "constructor" is not a repeat word
+      const units = Object.assign(Object.create(null), repEn.units, rep.units);
+      const repWords = Object.assign(Object.create(null), repEn.words, rep.words);
       for (let i = 0; i < toks.length && !draft.repeat; i++) {
         if (!free(i)) continue;
         if (repWords[toks[i].f]) { draft.repeat = { interval: 1, frequency: repWords[toks[i].f] }; use(i); break; }

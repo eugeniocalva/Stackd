@@ -144,6 +144,14 @@ describe('QuickAdd.parse — English', () => {
     expect(c.issues.currency).toBe(true);
   });
 
+  it('words that are object built-ins are never repeat words', () => {
+    for (const t of ['lunch 12 constructor', 'lunch 12 every constructor', 'lunch 12 __proto__', 'lunch 12 toString']) {
+      const d = parse(t);
+      expect(d.repeat).toBe(null);
+      expect(d.issues.repeat).toBe(false);
+    }
+  });
+
   it('learns categories from the history; the most recent use wins', () => {
     S().dispatch('ADD_TRANSACTION', { type: 'expense', amount: 4, accountId: acc('Cash'), categoryId: 'cat_dining', date: '2026-11-01', comment: 'Starbucks latte' });
     const d = parse('starbucks 4.50');
