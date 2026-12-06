@@ -4786,13 +4786,29 @@ window.Store = {
   // amount — every row, wallet card and widget value. Cache per locale+digits;
   // language/currency switches produce a new key, so no invalidation needed.
   _numberFormatCache: {},
+
+  // 1.3.2 (BUG-221): a sum of decimal amounts leaves float dust (-1e-13), and
+  // an empty account read as a red '-€0.00' or a green '€0.00'. The sign of a
+  // figure is the sign of what it SHOWS: whatever rounds to zero in its
+  // currency's digits is zero — no minus, no green or red (callers colour
+  // through moneySign, never `v < 0` / `v > 0` on a float sum).
+  _moneyDigits(code, opts) {
+    return (code === 'JPY' || code === 'CNY' || !!(opts && opts.whole) || this.currencyDigits(code) === 0) ? 0 : 2;
+  },
+  moneySign(amount, currencyCode, opts) {
+    const v = Number(amount);
+    if (!Number.isFinite(v)) return 0;
+    const f = this._moneyDigits(currencyCode || this.state.currency, opts) === 0 ? 1 : 100;
+    return Math.round(Math.abs(v) * f) === 0 ? 0 : (v < 0 ? -1 : 1);
+  },
+
   formatCurrency(amount, currencyCode, opts) {
     // v1.02: optional currency override (per-account surfaces). The cache key
     // stays locale|digits — the symbol is applied OUTSIDE the cached formatter
     // and the decimals rule is folded into the digits half of the key.
     const code = currencyCode || this.state.currency;
     const symbol = this.currencyPrefix(code); // 1.3.0 (PL-2): 'CHF ' / 'R' / '€'
-    const isNeg = amount < 0;
+    const isNeg = this.moneySign(amount, code, opts) < 0; // 1.3.2 (BUG-221): never '-€0.00'
     // 1.2.2 (HG-4): hidden balances — the sign and symbol stay, the figure
     // becomes a fixed-length mask (no length hint). Files and prices pass
     // { plain: true }: they are never a Home surface.
@@ -4801,7 +4817,7 @@ window.Store = {
     // No decimal places for Yen / Renminbi; 1.2.2 (HG-7): { whole: true }
     // rounds to whole units for a headline figure (Insights).
     // 1.3.0 (PL-2): so does every currency without a minor unit (KRW, VND…).
-    const noDecimals = code === 'JPY' || code === 'CNY' || !!(opts && opts.whole) || this.currencyDigits(code) === 0;
+    const noDecimals = this._moneyDigits(code, opts) === 0;
     const key = this.getLocale() + '|' + (noDecimals ? '0' : '2');
     let fmt = this._numberFormatCache[key];
     if (!fmt) {

@@ -272,8 +272,8 @@ window.Views = {
       // colour follow `delta` — rounded to cents so float dust never renders a
       // red '-€0.00'.
       const deltaC = Math.round(delta * 100) / 100;
-      const isPositive = deltaC >= 0;
-      const color = isPositive ? 'var(--color-income-val)' : 'var(--color-expense)';
+      // 1.3.2 (BUG-221): a zero net reads neutral, never green
+      const color = deltaC > 0 ? 'var(--color-income-val)' : (deltaC < 0 ? 'var(--color-expense)' : 'var(--text-primary)');
 
       // v1.04: the badge reports `pct` — the change AGAINST the previous period —
       // which is a different quantity and can have the opposite sign. Driving the
@@ -336,7 +336,8 @@ window.Views = {
 
       // v0.64 - Projection caveat + Today/period-end toggle
       const endShortLabel = new Date(rangeEnd + 'T00:00:00').toLocaleDateString(window.Store.getLocale(), { month: 'short', day: 'numeric' });
-      const upcomingNetStr = `${upcoming.net >= 0 ? '+' : '-'}${window.Store.formatCurrency(Math.abs(upcoming.net), aggSel.currency)}`;
+      const upcomingSign = window.Store.moneySign(upcoming.net, aggSel.currency); // 1.3.2 (BUG-221)
+      const upcomingNetStr = `${upcomingSign > 0 ? '+' : (upcomingSign < 0 ? '-' : '')}${window.Store.formatCurrency(Math.abs(upcoming.net), aggSel.currency)}`;
       const upcomingNoteHtml = (upcoming.count > 0 && rangeEnd > todayStr) ? `
             <div style="display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: var(--space-4);">
               <i data-lucide="clock" style="width: 13px; height: 13px; flex-shrink: 0;"></i>
@@ -533,8 +534,9 @@ window.Views = {
               return sortedAccounts.map(acc => {
                 const balance = balancesById[acc.id];
                 const formattedBal = window.Store.formatCurrency(balance, acc.currency); // v1.02
-                const balColor = balance > 0 ? 'var(--color-income)' : (balance < 0 ? 'var(--color-expense)' : 'var(--text-primary)');
-                const balClass = balance > 0 ? 'text-income' : (balance < 0 ? 'text-expense' : '');
+                const balSign = window.Store.moneySign(balance, acc.currency); // 1.3.2 (BUG-221): signs follow what is shown (Store.moneySign)
+                const balColor = balSign > 0 ? 'var(--color-income)' : (balSign < 0 ? 'var(--color-expense)' : 'var(--text-primary)');
+                const balClass = balSign > 0 ? 'text-income' : (balSign < 0 ? 'text-expense' : '');
 
                 return `
                   <div class="wallet-card touch-target" data-id="${acc.id}" style="--acc-color: ${escapeAttr(acc.color)};">
@@ -981,10 +983,14 @@ window.Views = {
     _wireScrubs(container) {
       const H = window.Components && window.Components.Haptics;
       const t = (k, p) => window.I18n.t(k, p);
-      const signColor = (n) => (n > 0 ? 'var(--color-income-val)' : (n < 0 ? 'var(--color-expense)' : 'var(--text-primary)'));
+      // 1.3.2 (BUG-221): sign and colour follow what is shown
+      const signColor = (n, cur) => {
+        const sg = window.Store.moneySign(n, cur);
+        return sg > 0 ? 'var(--color-income-val)' : (sg < 0 ? 'var(--color-expense)' : 'var(--text-primary)');
+      };
       const signed = (n, cur) => {
         const s = window.Store.formatCurrency(n, cur);
-        return n > 0 ? '+' + s : s;
+        return window.Store.moneySign(n, cur) > 0 ? '+' + s : s;
       };
       const redraw = (chart) => {
         if (chart && typeof chart.update === 'function') {
@@ -1024,7 +1030,7 @@ window.Views = {
           if (chart) { chart.$scrubIdx = idx; redraw(chart); }
           if (saved) {
             const diff = Math.round((p.balance - m.baseline) * 100) / 100;
-            const color = signColor(diff);
+            const color = signColor(diff, m.currency);
             total.textContent = window.Store.formatCurrency(p.balance, m.currency);
             vAbs.textContent = signed(diff, m.currency);
             vAbs.style.color = color;
@@ -1084,7 +1090,7 @@ window.Views = {
           if (savedCap) {
             const n = m.nets[idx];
             cap.textContent = (m.labels[idx] || '') + ' · ' + signed(n, m.currency);
-            cap.style.color = signColor(n);
+            cap.style.color = signColor(n, m.currency);
           }
           if (isTouch && H) H.tick();
         },
@@ -1888,15 +1894,17 @@ window.Views = {
         netChange  = endBalance - startBalance;
         cell1Label = window.I18n.t('history.start');
         cell1Value = startBalance;
-        cell1Color = startBalance > 0 ? 'var(--color-income)' : (startBalance < 0 ? 'var(--color-expense)' : 'var(--color-balance-val)');
+        const sgn = (v) => window.Store.moneySign(v, histSel.currency); // 1.3.2 (BUG-221)
+        cell1Color = sgn(startBalance) > 0 ? 'var(--color-income)' : (sgn(startBalance) < 0 ? 'var(--color-expense)' : 'var(--color-balance-val)');
         cell2Label = window.I18n.t('history.end');
         cell2Value = endBalance;
-        cell2Color = endBalance   > 0 ? 'var(--color-income)' : (endBalance   < 0 ? 'var(--color-expense)' : 'var(--color-balance-val)');
+        cell2Color = sgn(endBalance) > 0 ? 'var(--color-income)' : (sgn(endBalance) < 0 ? 'var(--color-expense)' : 'var(--color-balance-val)');
       }
       const netLabel = window.I18n.t(isRowFiltered ? 'history.net' : 'history.netChange');
 
-      const netChangeColor = netChange    > 0 ? 'var(--color-income)' : (netChange    < 0 ? 'var(--color-expense)' : 'var(--color-balance-val)');
-      const netChangeSign  = netChange > 0 ? '+' : '';
+      const netSg = window.Store.moneySign(netChange, histSel.currency); // 1.3.2 (BUG-221)
+      const netChangeColor = netSg > 0 ? 'var(--color-income)' : (netSg < 0 ? 'var(--color-expense)' : 'var(--color-balance-val)');
+      const netChangeSign  = netSg > 0 ? '+' : '';
 
       // v0.61 - Autosize the three figures as one group so they stay the same size as
       // each other. Net Change was the first to wrap because its leading '+' costs a
@@ -1988,7 +1996,7 @@ window.Views = {
           const daySum = dayTxs.reduce((sum, tx) => sum + signedRowAmount(tx), 0);
 
           // 1.2.2 (HG-11 D6): a day that spent reads neutral, like its rows
-          const sumColor = daySum > 0 ? 'var(--color-income)' : 'var(--text-secondary)';
+          const sumColor = window.Store.moneySign(daySum, histSel.currency) > 0 ? 'var(--color-income)' : 'var(--text-secondary)'; // 1.3.2 (BUG-221)
           const formattedSum = window.Store.formatCurrency(daySum, histSel.currency); // 1.0.2 (BUG-36)
 
           txListHtml += `
@@ -7684,7 +7692,7 @@ Object.assign(window.Views, {
               const imp = window.Store.openingDateImpact(account.id, obDate);
               if (imp.count > 0) {
                 const ODS = window.Components.OpeningDateSheet;
-                const amount = (imp.net > 0 ? '+' : '') + window.Store.formatCurrency(imp.net, account.currency);
+                const amount = (window.Store.moneySign(imp.net, account.currency) > 0 ? '+' : '') + window.Store.formatCurrency(imp.net, account.currency); // 1.3.2 (BUG-221)
                 ODS.show({
                   title: window.I18n.t('openingDate.accountTitle'),
                   bodyHtml: [window.I18n.t('openingDate.accountBody', { count: imp.count, amount: esc(amount), date: esc(ODS.fmtDate(obDate)) })],

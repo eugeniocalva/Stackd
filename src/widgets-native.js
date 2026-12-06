@@ -52,7 +52,8 @@ window.StackdWidgets = {
     const S = window.Store;
     const v = Number(amount) || 0;
     const signed = !!(opts && opts.signed);
-    const sign = v < 0 ? '-' : (signed && v > 0 ? '+' : '');
+    const sg = S.moneySign(v, ccy || state.currency); // 1.3.2 (BUG-221): never '-€0.00'
+    const sign = sg < 0 ? '-' : (signed && sg > 0 ? '+' : '');
     if (state.privacy && state.privacy.hide === true) {
       return `${sign}${S.currencyPrefix(ccy || state.currency)}${S.MONEY_MASK}`; // 1.3.0 (PL-2)
     }
@@ -60,8 +61,9 @@ window.StackdWidgets = {
     return sign + s;
   },
 
-  _trend(v) {
-    return v > 0 ? 'up' : (v < 0 ? 'down' : 'flat');
+  _trend(v, ccy) {
+    const sg = window.Store.moneySign(v, ccy); // 1.3.2 (BUG-221): float dust is 'flat'
+    return sg > 0 ? 'up' : (sg < 0 ? 'down' : 'flat');
   },
 
   // A registry data builder on a throwaway instance. Its pass memo is swapped
@@ -121,12 +123,12 @@ window.StackdWidgets = {
         icon: this._icon(acc.icon, 'wallet'),
         color: this._color(acc.color),
         text: this._money(state, balance, acc.currency),
-        trend: this._trend(balance),
+        trend: this._trend(balance, acc.currency),
         other: !!(acc.currency && acc.currency !== state.currency)
       };
     });
     return {
-      total: { text: this._money(state, data.total, data.currency), trend: this._trend(data.total) },
+      total: { text: this._money(state, data.total, data.currency), trend: this._trend(data.total, data.currency) },
       accounts: rows,
       accountCount: all.length,
       // "+N more" for the rows a widget leaves out is counted natively from
@@ -152,7 +154,7 @@ window.StackdWidgets = {
       incomeText: this._money(state, cur.income, ccy),
       expenseText: this._money(state, cur.expense, ccy),
       netText: this._money(state, cur.net, ccy, { signed: true }),
-      netTrend: this._trend(cur.net),
+      netTrend: this._trend(cur.net, ccy),
       incomeBar: Math.round((cur.income / peak) * 1000) / 1000,
       expenseBar: Math.round((cur.expense / peak) * 1000) / 1000
     };
@@ -271,7 +273,7 @@ window.StackdWidgets = {
       totalText: this._money(state, lastV, ccy),
       changeText: this._money(state, diff, ccy, { signed: true }),
       pctText: pct === null ? '' : S.formatPercent(pct, { digits: 1, signed: true }),
-      trend: this._trend(diff),
+      trend: this._trend(diff, ccy),
       points: values.map(v => span > 0 ? Math.round(((v - min) / span) * 1000) / 1000 : 0.5)
     };
   },

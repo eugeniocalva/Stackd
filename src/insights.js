@@ -454,7 +454,9 @@ window.Insights = {
         const balances = (state.accounts || [])
           .filter(a => S._isPrimaryAccount(a.id))
           .map(a => ({ id: a.id, name: a.name, color: S.normalizeAccountColor ? S.normalizeAccountColor(a.color) : a.color, bal: S.getAccountBalance(a.id) }))
-          .filter(x => x.bal > 0); // negative balances would push shares past 100 %
+          // negative balances would push shares past 100 %; 1.3.2 (BUG-221):
+          // an empty account's float dust is not a 0 % share
+          .filter(x => S.moneySign(x.bal) > 0);
         const total = balances.reduce((s, x) => s + x.bal, 0);
         // A checking + drained credit-card pair is not "concentration".
         if (balances.length < 2 || total <= 0) return null;

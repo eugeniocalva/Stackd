@@ -9,6 +9,13 @@
 window.Widgets = {
 
   // ── helpers ─────────────────────────────────────────────────────────────
+  // 1.3.2 (BUG-221): green / red / neutral from what the figure shows —
+  // float dust under a cent is zero (Store.moneySign).
+  _signClass(v, ccy) {
+    const sg = window.Store.moneySign(v, ccy);
+    return sg > 0 ? 'text-income' : (sg < 0 ? 'text-expense' : '');
+  },
+
   _esc(value) {
     return window.I18n.esc(value); // 1.0.2 (BUG-24): one implementation
   },
@@ -382,7 +389,7 @@ window.Widgets = {
         const data = this._data(instance, state);
         if (data.count === 0) return W._emptyState(window.I18n.t('widget.balances.empty'));
 
-        const signClass = (v) => (v > 0 ? 'text-income' : (v < 0 ? 'text-expense' : ''));
+        const signClass = (v, ccy) => W._signClass(v, ccy); // 1.3.2 (BUG-221)
         const money = (v, ccy) => W._esc(S.formatCurrency(v, ccy));
 
         const groupsHtml = data.groups.map(g => {
@@ -396,13 +403,13 @@ window.Widgets = {
               <div class="widget-balances-row" data-account-id="${W._esc(acc.id)}" role="button" tabindex="0">
                 <span class="widget-balances-icon"${acc.color ? ` style="color: ${W._esc(acc.color)};"` : ''}><i data-lucide="${W._esc(acc.icon || 'wallet')}"></i></span>
                 <span class="widget-balances-name">${W._esc(acc.name)}</span>
-                <span class="widget-balances-value ${signClass(balance)}">${money(balance, acc.currency)}</span>
+                <span class="widget-balances-value ${signClass(balance, acc.currency)}">${money(balance, acc.currency)}</span>
               </div>`).join('');
           return `
             <div class="widget-balances-group">
               <div class="widget-balances-group-head">
                 <span class="widget-balances-group-label">${label}</span>
-                <span class="widget-balances-group-sub ${g.inScope > 0 ? signClass(g.subtotal) : ''}">${sub}</span>
+                <span class="widget-balances-group-sub ${g.inScope > 0 ? signClass(g.subtotal, data.currency) : ''}">${sub}</span>
               </div>
               ${rows}
             </div>`;
@@ -416,7 +423,7 @@ window.Widgets = {
           <div class="widget-balances">
             <div class="widget-balances-total">
               <span class="widget-balances-total-label">${W._esc(window.I18n.t('widget.balances.total'))}</span>
-              <span class="widget-balances-total-value ${signClass(data.total)}">${money(data.total, data.currency)}</span>
+              <span class="widget-balances-total-value ${signClass(data.total, data.currency)}">${money(data.total, data.currency)}</span>
             </div>
             ${groupsHtml}
             ${note}
@@ -495,7 +502,7 @@ window.Widgets = {
             </div>`;
           return `
             <div class="widget-stat">
-              <span class="widget-stat-value ${cur.net >= 0 ? 'text-income' : 'text-expense'}">${W._esc(window.Store.formatCurrency(cur.net, ccy))}</span>
+              <span class="widget-stat-value ${W._signClass(cur.net, ccy)}">${W._esc(window.Store.formatCurrency(cur.net, ccy))}</span>
               <span class="widget-stat-label">${W._esc(window.I18n.t('widget.netflow.net'))} · ${W._esc(cur.label)} · ${W._esc(window.I18n.t('widget.eomShort'))}</span>
             </div>
             <div class="widget-minibars">
@@ -905,7 +912,7 @@ window.Widgets = {
         const ccy = window.Store.aggregateSelection(W._cfg(instance).accountIds || []).currency; // 1.0.2 (BUG-63)
         const head = `
           <div class="widget-stat">
-            <span class="widget-stat-value ${current.net >= 0 ? 'text-income' : 'text-expense'}">${W._esc(window.Store.formatCurrency(current.net, ccy))}</span>
+            <span class="widget-stat-value ${W._signClass(current.net, ccy)}">${W._esc(window.Store.formatCurrency(current.net, ccy))}</span>
             <span class="widget-stat-label">${previous
               ? window.I18n.t('widget.savings.vsMonth', { pct: W._deltaBadge(pct), month: W._esc(previous.label) })
               : window.I18n.t('widget.savings.vsPrev', { pct: W._deltaBadge(pct) })}</span>
@@ -1142,11 +1149,12 @@ window.Widgets = {
           const net = txs.filter(t => inScope(t.accountId)).reduce((sum, t) =>
             window.Store._isPositiveTx(t) ? sum + t.amount : sum - t.amount, 0)
             - loanRows.reduce((sum, l) => sum + l.amount, 0);
-          const cls = net > 0 ? 'text-income' : (net < 0 ? 'text-expense' : '');
+          const netCcy = window.Store.aggregateSelection(accountIds).currency;
+          const cls = W._signClass(net, netCcy); // 1.3.2 (BUG-221)
           footer = `
             <div class="widget-upcoming-footer">
               <span class="widget-stat-label">${W._esc(window.I18n.t('widget.upcoming.netImpact', { count: days }))}</span>
-              <span class="widget-row-value ${cls}">${net > 0 ? '+' : ''}${W._esc(window.Store.formatCurrency(net, window.Store.aggregateSelection(accountIds).currency))}</span>
+              <span class="widget-row-value ${cls}">${window.Store.moneySign(net, netCcy) > 0 ? '+' : ''}${W._esc(window.Store.formatCurrency(net, netCcy))}</span>
             </div>`;
         }
 
