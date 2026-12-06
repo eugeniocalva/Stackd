@@ -412,7 +412,6 @@ describe('Escape guard: the sink crawl (1.0.2 BUG-24)', () => {
       ListPicker: () => C.ListPicker.show({ title: 't', items: S().getState().accounts.map(a => ({ id: a.id, name: a.name })), selectedId: 'acc1', onSelect() {} }),
       AddWidgetModal: () => C.AddWidgetModal.show({}),
       IconPicker: () => C.IconPicker.show({ selected: P('pickicon'), onSelect() {} }),
-      RecurringCreationModal: () => C.RecurringCreationModal.show({ initialRecurrence: c.series.recurrence, onSave() {} }),
       RecurringSettingsModal: () => C.RecurringSettingsModal.show({ onlyThis() {}, allTransactions() {} }),
       RecurringDeleteModal: () => C.RecurringDeleteModal.show({ transaction: c.series, onlyThis() {}, thisAndFuture() {}, allTransactions() {} }),
       'RecurringUpdateModal:schedule': () => C.RecurringUpdateModal.show({ transaction: c.series, scheduleChanged: true, paidNote: 'rebuild', onSelection() {} }),

@@ -62,6 +62,31 @@ test.describe('Tag picker (1.2.0 UX-9)', () => {
     expect(out.stored['weekly shop']).toEqual(['cat_groceries']);
   });
 
+  // 1.4.0: the "Initial Tag Scope" sheet is gone (owner, 2026-12-07) — a new
+  // recurring entry with tags saves at once and every payment carries them.
+  test('a new recurring entry with a tag saves without a sheet; every payment is tagged', async ({ page }) => {
+    await page.evaluate(() => window.Router.navigate('#add'));
+    await page.waitForSelector('#btn-save-tx');
+    await page.fill('#tx-amount', '9.99');
+    await page.selectOption('#tx-category', { label: 'Groceries' });
+    await page.click('#tx-tags-input');
+    await page.click('#tps-section-category .tps-row[data-tag="milk"]');
+    await page.click('#tps-apply');
+    await page.locator('#group-recurring .toggle-switch').click();
+    await expect(page.locator('#tx-is-recurrent')).toBeChecked();
+
+    await page.click('#btn-save-tx');
+    await expect(page).toHaveURL(/#transactions$/);
+    await expect(page.locator('#modal-container .modal-backdrop')).toHaveCount(0);
+    const out = await page.evaluate(() => {
+      const rows = window.Store.getState().transactions.filter(t => t.amount === 9.99 || t.amount === -9.99);
+      return { n: rows.length, series: new Set(rows.map(t => t.recurrence && t.recurrence.seriesId)).size, tags: rows.map(t => (t.tags || []).join(',')) };
+    });
+    expect(out.n).toBeGreaterThan(1);
+    expect(out.series).toBe(1);
+    expect(new Set(out.tags)).toEqual(new Set(['milk']));
+  });
+
   test('closing the picker changes nothing', async ({ page }) => {
     await page.evaluate(() => window.Router.navigate('#add'));
     await page.waitForSelector('#btn-save-tx');

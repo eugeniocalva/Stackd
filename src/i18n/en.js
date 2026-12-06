@@ -735,12 +735,6 @@ window.I18n.dicts.en = {
   'filterModal.removeTagAria': 'Remove tag filter',
 
   // Recurring: creation / delete / update / settings
-  'recCreate.title': 'Initial Tag Scope',
-  'recCreate.body': "You're adding tags to a new recurring transaction. Should future generated transactions also have these tags?",
-  'recCreate.onlyThis': 'Only this transaction',
-  'recCreate.onlyThisDesc': 'Keep future transactions tag-free',
-  'recCreate.all': 'All recurring transactions',
-  'recCreate.allDesc': 'Apply tags to all future generations',
   'recDelete.title': 'Delete Recurring Transaction',
   'recUpdate.title': 'Recurring Transaction',
   'recUpdate.stopTitle': 'Stop Recurring?',

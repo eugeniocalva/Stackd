@@ -3962,21 +3962,12 @@ window.Views = {
           leaveTo('#' + window.Views.AddTransactionView._exitRoute()); // 1.0.2 (BUG-87): never leave the form's entry under History; 1.3.2 (AB-7) Analytics when it came from there
         };
 
-        // If creation of a new recurring tx with tags:
-        if (!isEditSave && currentTags.length > 0 && toggleRec && toggleRec.checked) {
-          window.Components.RecurringCreationModal.show({
-            onlyThis: () => {
-              if (recurrenceData) recurrenceData.propagateTags = false;
-              doDispatch('only');
-            },
-            allTransactions: () => {
-              if (recurrenceData) recurrenceData.propagateTags = true;
-              doDispatch('only');
-            }
-          });
-        }
+        // 1.4.0: a new recurring entry with tags no longer asks "Initial Tag
+        // Scope" — every payment of the series carries the tags (owner,
+        // 2026-12-07). One payment drops a tag through an "Only this" edit.
+        // A stored propagateTags === false on an older series still holds.
         // Editing a member of a recurrent series: always ask for the scope
-        else if (isEditSave && seriesId) {
+        if (isEditSave && seriesId) {
           // 1.0.2 (BUG-27, D-U3-3a): a 'This and future' / 'All' save that
           // rebuilds the later payments (date or schedule changed) makes them
           // start as paid — say so when it matters (Paid flipped, or a later

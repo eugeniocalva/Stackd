@@ -123,7 +123,7 @@ Title "Smart Insights" + "Worked out from your own entries, on this phone." Sect
 
 ### A14. Shared sheets
 
-Period · Filter and Sort · Select Category · Select Icon · Tags · Repeats Every · Recurring Settings · Recurring Transaction (update scope) · Delete Recurring Transaction · Initial Tag Scope · Select Month · Add widget · Balance Trend (expanded graph) · Accounts (manage) · Choose Currency · Choose Language · Switch to … ? · Balances hidden · Recurring payments · Add an attachment · attachment viewer · Import settings · Export settings · Export period · Import Rules · Import complete · Before the opening balance / Entries before this date · Discard changes? · Delete … ? confirmations · Account limit reached / Your own categories are a Pro feature · Storage is full · FAQ · User Manual · Terms & Conditions.
+Period · Filter and Sort · Select Category · Select Icon · Tags · Repeats Every · Recurring Settings · Recurring Transaction (update scope) · Delete Recurring Transaction · Select Month · Add widget · Balance Trend (expanded graph) · Accounts (manage) · Choose Currency · Choose Language · Switch to … ? · Balances hidden · Recurring payments · Add an attachment · attachment viewer · Import settings · Export settings · Export period · Import Rules · Import complete · Before the opening balance / Entries before this date · Discard changes? · Delete … ? confirmations · Account limit reached / Your own categories are a Pro feature · Storage is full · FAQ · User Manual · Terms & Conditions.
 
 ---
 
