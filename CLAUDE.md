@@ -44,7 +44,7 @@ npx playwright test tests/e2e/debt_simulator.spec.js
 The app is **vanilla JS using global objects, not ES modules**. Each `src/*.js` file attaches a singleton to `window` and is loaded via ordered `<script defer>` tags in `index.html`. Dependency order matters and is fixed by that tag order:
 
 ```
-db.js → i18n.js → i18n/*.js → utils/scroll.js → utils/keyboard.js → attachments.js → loan-engine.js → store.js → components.js → widgets.js → widgets-native.js → insights.js → views.js → router.js → export.js → import.js → backup.js → bank-connect.js → pro.js → app-lock.js → main.js → libs/pdf-lib.min.js
+db.js → i18n.js → i18n/*.js → utils/scroll.js → utils/keyboard.js → attachments.js → loan-engine.js → store.js → quick-add.js → components.js → widgets.js → widgets-native.js → insights.js → views.js → router.js → export.js → import.js → backup.js → bank-connect.js → pro.js → app-lock.js → main.js → libs/pdf-lib.min.js
 ```
 
 The core globals and their roles:
