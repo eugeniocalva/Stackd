@@ -60,7 +60,7 @@ Build 1.2.x (public 1.2), English, light theme, invented example data.
 | **Account** / **From Account** + **To Account** | Dropdowns in the user's account order; a new log preselects the Default Wallet. A transfer across currencies adds **Amount received (…)**. | — |
 | **Category** + **+ Add custom** | Opens **Select Category** (searchable list by type); Add custom → New Category and back with the form kept (free plan: a Pro lock sheet). | — |
 | **Date**, **Time** (if enabled in Others) | — | — |
-| **Tags** | Opens the **Tags** picker: tags of the chosen category first, then all; type a name and **+** to create; ✓ applies. | — |
+| **Tags** | Opens the **Tags** picker: tags of the chosen category first, then all; **+** opens a New tag box, a search with no such tag offers **Create "#name"**; a long press on a tag opens Edit / Remove from {category} / Delete; ✓ applies (1.4.0). | — |
 | **Note (Optional)** | Suggests notes used before. | — |
 | **Attachments** | "Add a receipt photo or a PDF" → **Add an attachment** sheet (Take a photo · Photo library · PDF file); thumbnails strip; tap → viewer (Share / Delete). | — |
 | **Paid** | On: counted in balances; off: excluded until marked paid. | — |
@@ -163,7 +163,7 @@ Each step: **id** · screen · what the user does · what the app shows · scree
 | M2 | Home · Monthly net | swipes the graph to the second pane | 12 bars, "Monthly net · End of month", the dot moves | `m02-home-monthly-net` | second dot active |
 | M3 | History (one account) | taps the **Revolut** card | History with an **accounts** chip "Revolut", only its rows, Start / End / Net Change for that account | `m03-history-account` | chip present; every row's account is Revolut |
 | M4 | History | taps the chip's ✕ | all rows again, Start / End / Net Change | — | chip gone |
-| M5 | New Log · Tags | **+ → Add Log**: Expense 46.00, Revolut, Dining Out; taps **Tags**, types "friends", **+**, ✓ | the Tags picker (In Dining Out · All tags), the chip on the form | `m04-tag-picker`, `m05-new-log-tagged` | saved row carries `#friends`; the tag is linked to Dining Out |
+| M5 | New Log · Tags | **+ → Add Log**: Expense 46.00, Revolut, Dining Out; taps **Tags**, types "friends", **Create "#friends"**, ✓ | the Tags picker (In Dining Out · All tags), the chip on the form | `m04-tag-picker`, `m05-new-log-tagged` | saved row carries `#friends`; the tag is linked to Dining Out |
 | M6 | New Log · Transfer | **Transfer**, 200.00, From Main Bank, To Savings; Save | the amount in blue, From / To dropdowns | `m06-transfer` | History: a blue transfer row; Main Bank −200, Savings +200 |
 | M7 | New Log · Recurrent | Expense 9.99, Revolut, Entertainment, note "Streaming"; **Recurrent** on → Repeats every 1 month → End Date in 6 months; Save | the Repeats Every picker; "Repeats every month" and End Date on the form | `m07-repeats-every`, `m08-new-log-recurring` | the series exists with members up to the end date; future members are dated ahead (no paid mark) and do not move today's balance |
 | M8 | History · swipe | swipes a future "Streaming" row right → **Paid**; swipes another row left | the Paid action, then the Edit · Delete actions | `m09-swipe-left` | paid toggled on that member only; actions hidden at rest |

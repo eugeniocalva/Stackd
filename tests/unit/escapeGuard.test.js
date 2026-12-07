@@ -406,7 +406,13 @@ describe('Escape guard: the sink crawl (1.0.2 BUG-24)', () => {
       'TagPickerSheet:typed': () => { // 1.2.0 (UX-9): a tag typed into the sheet's search and created with +
         C.TagPickerSheet.show({ selectedTags: [], categoryId: c.cat.id, onApply() {} });
         const q = document.getElementById('tps-search'); q.value = P('pickertag'); q.dispatchEvent(new Event('input', { bubbles: true }));
-        document.getElementById('tps-add').click(); document.getElementById('tps-apply').click();
+        document.getElementById('tps-create').click(); document.getElementById('tps-apply').click(); // 1.4.0 (TP-2): the Create row
+      },
+      'TagPickerSheet:box': () => { // 1.4.0 (TP-2/TP-3): the New tag box prefilled from the search, then a row's menu
+        C.TagPickerSheet.show({ selectedTags: [P('tag')], categoryId: c.cat.id, onApply() {} });
+        const q = document.getElementById('tps-search'); q.value = P('boxtag'); q.dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('tps-add').click();
+        const r = document.querySelector('#tag-picker-sheet .tps-row'); if (r) r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
       },
       ImportRulesModal: () => C.ImportRulesModal.show(),
       ListPicker: () => C.ListPicker.show({ title: 't', items: S().getState().accounts.map(a => ({ id: a.id, name: a.name })), selectedId: 'acc1', onSelect() {} }),

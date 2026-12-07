@@ -62,14 +62,14 @@ describe('Components.TagPickerSheet', () => {
     const close = $('#tps-close');
     expect(close.classList.contains('modal-btn-close')).toBe(true);
     expect(close.getAttribute('aria-label')).toBe('Close tag selection');
-    expect($('#tps-add').getAttribute('aria-label')).toBe('Create the tag you typed');
+    expect($('#tps-add').getAttribute('aria-label')).toBe('New tag');
     expect($('#tps-apply').classList.contains('tps-apply')).toBe(true);
     expect($('#tps-apply').getAttribute('aria-label')).toBe('Apply tags');
     const search = $('#tps-search');
     expect(search.classList.contains('form-control')).toBe(true);
     expect(search.getAttribute('placeholder')).toBe('Search or create a tag');
     expect(search.getAttribute('autocomplete')).toBe('off');
-    expect($('#tps-selected').textContent).toContain('No tags');
+    expect($('#tps-selected').hidden).toBe(true); // 1.4.0 (TP-2): no 'No tags' line
   });
 
   it('lists the category’s tags first, then every other tag, each alphabetically', () => {
@@ -104,11 +104,17 @@ describe('Components.TagPickerSheet', () => {
     expect($$('#tps-selected .tps-chip')).toHaveLength(0);
   });
 
-  it('search filters both lists by lowercase substring and shows the empty state', () => {
+  it('search filters both lists by lowercase substring; a name with no tag offers to create it', () => {
     C().TagPickerSheet.show({ selectedTags: [], categoryId: 'cat_groceries', onApply() {} });
     type('QQ');
     expect($('#tps-section-category')).toBeNull();
-    expect($('#tps-empty').textContent).toBe('No tags yet. Type a name and tap + to create one.');
+    expect($('#tps-empty')).toBeNull();
+    expect($('#tps-create').textContent.trim()).toContain('Create “#qq”');
+    type('#P');
+    expect($('#tps-create').dataset.create).toBe('p'); // no tag is called just 'p'
+    type('pizza');
+    expect($('#tps-create')).toBeNull(); // the exact tag exists
+    type('#P');
     type('#P');
     expect(rowTags('tps-section-category')).toEqual(['apples']);
     expect(rowTags('tps-section-all')).toEqual(['pizza']);
@@ -116,10 +122,14 @@ describe('Components.TagPickerSheet', () => {
     expect(rowTags('tps-section-category')).toEqual(['apples', 'bread', 'milk']);
   });
 
-  it('+ creates the typed tag through Store.normalizeTag, selects it and clears the search', () => {
+  it('+ opens the New tag box with the typed text; Save creates through Store.normalizeTag, ticks it and clears the search', () => {
     C().TagPickerSheet.show({ selectedTags: [], categoryId: 'cat_groceries', onApply() {} });
     type('  #Road   Trip ');
     $('#tps-add').click();
+    expect($('#tps-new-name').value).toBe('Road   Trip ');
+    expect(document.activeElement).toBe($('#tps-new-name'));
+    $('#tps-new-save').click();
+    expect($('.tps-layer')).toBeNull();
     expect($('#tps-search').value).toBe('');
     const row = $('.tps-row[data-tag="road trip"]');
     expect(row.closest('#tps-section-category')).toBeTruthy();
@@ -134,7 +144,7 @@ describe('Components.TagPickerSheet', () => {
     $('#tps-search').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect($('.tps-row[data-tag="pizza"]').getAttribute('aria-checked')).toBe('true');
     expect($('.tps-row[data-tag="pizza"] .tps-row-new')).toBeNull();
-    ['   ', '__untagged__'].forEach(v => { type(v); $('#tps-add').click(); });
+    ['   ', '__untagged__'].forEach(v => { type(v); $('#tps-search').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
     expect($$('#tps-selected .tps-chip').map(c => c.dataset.tag)).toEqual(['pizza']);
   });
 
@@ -142,8 +152,7 @@ describe('Components.TagPickerSheet', () => {
     const onApply = vi.fn();
     C().TagPickerSheet.show({ selectedTags: ['bread'], categoryId: 'cat_groceries', onApply });
     $('.tps-row[data-tag="pizza"]').click();
-    type('Fresh');
-    $('#tps-add').click();
+    type('Fresh'); $('#tps-create').click();
     await tick();
     const seen = vi.fn();
     S().subscribe(seen);
@@ -164,10 +173,8 @@ describe('Components.TagPickerSheet', () => {
   it("Apply links a tag named 'constructor' like any other", () => {
     const onApply = vi.fn();
     C().TagPickerSheet.show({ selectedTags: [], categoryId: 'cat_groceries', onApply });
-    type('constructor');
-    $('#tps-add').click();
-    type('valueOf');
-    $('#tps-add').click();
+    type('constructor'); $('#tps-create').click();
+    type('valueOf'); $('#tps-create').click();
     expect(() => $('#tps-apply').click()).not.toThrow();
     expect(onApply).toHaveBeenCalledWith(['constructor', 'valueof']);
     expect(S().getState().tagLinks.constructor).toEqual(['cat_groceries']);
@@ -178,10 +185,8 @@ describe('Components.TagPickerSheet', () => {
     const onApply = vi.fn();
     C().TagPickerSheet.show({ selectedTags: [], categoryId: '', onApply });
     $('.tps-row[data-tag="milk"]').click();
-    type('brand new');
-    $('#tps-add').click();
-    type('dropped');
-    $('#tps-add').click();
+    type('brand new'); $('#tps-create').click();
+    type('dropped'); $('#tps-create').click();
     $('.tps-chip[data-tag="dropped"]').click(); // created, then deselected: never saved
     $('#tps-apply').click();
     expect(onApply).toHaveBeenCalledWith(['milk', 'brand new']);
@@ -194,7 +199,7 @@ describe('Components.TagPickerSheet', () => {
     const onApply = vi.fn();
     const before = JSON.stringify(S().getState().tagLinks);
     C().TagPickerSheet.show({ selectedTags: [], categoryId: 'cat_groceries', onApply });
-    type('nope'); $('#tps-add').click();
+    type('nope'); $('#tps-create').click();
     $('#tps-close').click();
     expect(sheet().classList.contains('open')).toBe(false);
 
@@ -276,8 +281,7 @@ describe('transaction form Tags trigger', () => {
     root.querySelector('#tx-tags-input').click();
     expect(sheet()).toBeTruthy();
     expect(rowTags('tps-section-category')).toEqual(['milk']);
-    type('weekly');
-    $('#tps-add').click();
+    type('weekly'); $('#tps-create').click();
     $('#tps-apply').click();
     await tick();
     expect(Array.from(root.querySelectorAll('.tag-chip')).map(c => c.dataset.tag)).toEqual(['weekly']);

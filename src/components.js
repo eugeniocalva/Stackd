@@ -4866,23 +4866,33 @@ window.Components = {
   // stored text: every one goes through Components.esc.
   // -----------------------------------------------------------------------
   TagPickerSheet: {
+    // 1.4.0 (TP-2…TP-4, docs/tag-picker-plan.md): + opens a "New tag" box, a
+    // "Create #name" row answers a search with no such tag, and a long press
+    // (or the context-menu key) on a row opens Edit / Remove from {category} /
+    // Delete. Management saves SILENTLY (the form under the picker keeps its
+    // fields) and reports renames / deletes through onTagsManaged({from: to|null}).
     show(options = {}) {
-      const { selectedTags = [], categoryId = '', typeHint = '', onApply } = options;
+      const { selectedTags = [], categoryId = '', typeHint = '', onApply, onTagsManaged } = options;
       const container = document.getElementById('modal-container');
       if (!container) return;
-      const esc = (v) => window.Components.esc(v);
+      const C = window.Components;
+      const esc = (v) => C.esc(v);
       const t = (k, p) => window.I18n.t(k, p);
       const S = window.Store;
       const catId = typeHint === 'transfer' ? '' : (categoryId || '');
       const category = catId ? (S.getState().categories || []).find(c => c.id === catId) : null;
-      const groups = S.getTagsForCategory(category ? catId : '');
+      let groups = S.getTagsForCategory(category ? catId : '');
+      let known = new Set([...groups.linked, ...groups.others]);
+      const refresh = () => {
+        groups = S.getTagsForCategory(category ? catId : '');
+        known = new Set([...groups.linked, ...groups.others]);
+      };
       let selected = [];
       (Array.isArray(selectedTags) ? selectedTags : []).forEach(tag => {
         const s = String(tag == null ? '' : tag);
         if (s && !selected.includes(s)) selected.push(s);
       });
       const created = [];
-      const known = new Set([...groups.linked, ...groups.others]);
 
       const old = document.getElementById('tag-picker-sheet');
       if (old) old.remove();
@@ -4910,6 +4920,7 @@ window.Components = {
             <input type="text" id="tps-search" class="form-control" placeholder="${t('tagPicker.search')}" aria-label="${t('tagPicker.search')}" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60">
             <div id="tps-selected" class="tps-selected"></div>
             <div id="tps-lists"></div>
+            <p id="tps-row-hint" class="visually-hidden">${t('tagPicker.rowHint')}</p>
           </div>
         </div>
       `;
@@ -4918,10 +4929,11 @@ window.Components = {
       const selectedEl = backdrop.querySelector('#tps-selected');
       const listsEl = backdrop.querySelector('#tps-lists');
       const query = () => String(search.value || '').toLowerCase().replace(/^[\s#]+/, '').trim();
+      const isSaved = (tag) => known.has(tag); // a tag created here is not saved before ✓
 
-      const rowHtml = (tag) => {
+      const rowHtml = (tag, section) => {
         const on = selected.includes(tag);
-        return `<div class="list-item touch-target tps-row${on ? ' is-selected' : ''}" data-tag="${esc(tag)}" role="checkbox" aria-checked="${on ? 'true' : 'false'}" tabindex="0">
+        return `<div class="tps-row touch-target${on ? ' is-selected' : ''}" data-tag="${esc(tag)}" data-section="${section}" role="checkbox" aria-checked="${on ? 'true' : 'false'}" tabindex="0"${isSaved(tag) ? ' aria-describedby="tps-row-hint"' : ''}>
           <span class="tps-row-name">#${esc(tag)}</span>
           ${created.includes(tag) ? `<span class="tps-row-new">${t('tagPicker.created')}</span>` : ''}
           <span class="tps-row-check" aria-hidden="true">${on ? '✓' : ''}</span>
@@ -4929,9 +4941,11 @@ window.Components = {
       };
 
       const render = () => {
+        // TP-2: the chips show only when something is ticked (no "No tags" line)
         selectedEl.innerHTML = selected.map(tag =>
           `<button type="button" class="tag-chip tps-chip" data-tag="${esc(tag)}" aria-label="${t('form.removeTag', { tag: esc(tag) })}">#${esc(tag)} <span aria-hidden="true">×</span></button>`
-        ).join('') || `<span class="tps-selected-none">${t('form.tagsNone')}</span>`;
+        ).join('');
+        selectedEl.hidden = !selected.length;
         const q = query();
         const match = (tag) => !q || tag.toLowerCase().includes(q);
         // A tag created here joins the open category's list (it will be linked
@@ -4942,16 +4956,22 @@ window.Components = {
         const inCat = sortT(linked.filter(match));
         const all = sortT(others.filter(match));
         let html = '';
+        // TP-2: a search that names no tag offers to create it
+        const typed = S.normalizeTag(search.value);
+        if (typed && !known.has(typed) && !created.includes(typed)) {
+          html += `<div class="tps-list tps-list--create"><button type="button" class="tps-create" id="tps-create" data-create="${esc(typed)}">
+            <span class="tps-create-plus" aria-hidden="true">+</span><span class="tps-row-name">${t('tagPicker.createRow', { tag: esc(typed) })}</span></button></div>`;
+        }
         if (category && inCat.length) {
           html += `<div class="tps-section" id="tps-section-category">
             <div class="tps-section-title">${t('tagPicker.inCategory', { category: esc(category.name) })}</div>
-            <div class="list-group">${inCat.map(rowHtml).join('')}</div>
+            <div class="list-group tps-list">${inCat.map(x => rowHtml(x, 'category')).join('')}</div>
           </div>`;
         }
         if (all.length) {
           html += `<div class="tps-section" id="tps-section-all">
             <div class="tps-section-title">${t('tagPicker.allTags')}</div>
-            <div class="list-group">${all.map(rowHtml).join('')}</div>
+            <div class="list-group tps-list">${all.map(x => rowHtml(x, 'all')).join('')}</div>
           </div>`;
         }
         if (!html) html = `<p class="tps-empty" id="tps-empty">${t('tagPicker.none')}</p>`;
@@ -4963,16 +4983,176 @@ window.Components = {
         render();
       };
 
-      // + / Enter: the typed name, through the store's one normaliser. An
-      // existing tag is selected; a new one is selected and remembered as
-      // created (linked on Apply even with no category, so it stays listed).
-      const addTyped = () => {
-        const tag = S.normalizeTag(search.value);
-        if (!tag) { search.focus(); return; }
+      // A typed name, through the store's one normaliser. An existing tag is
+      // ticked; a new one is ticked and remembered as created (linked on Apply
+      // even with no category, so it stays listed). Nothing is saved before ✓.
+      const addName = (raw) => {
+        const tag = S.normalizeTag(raw);
+        if (!tag) return false;
         if (!known.has(tag) && !created.includes(tag)) created.push(tag);
         if (!selected.includes(tag)) selected = [...selected, tag];
         search.value = '';
         render();
+        return true;
+      };
+
+      // --- small boxes over the picker (New tag, Delete, the menu) --------
+      // Each is its own .modal-backdrop above the picker, so Android Back and
+      // Escape close the top one first (Components.dismissTopSheet).
+      const openLayer = (cls, html, guardMs = 0) => {
+        const openedAt = Date.now();
+        const layer = document.createElement('div');
+        layer.className = `modal-backdrop open tps-layer ${cls}`;
+        layer.style.zIndex = '10001';
+        layer.innerHTML = html;
+        container.appendChild(layer);
+        if (window.StackdHydrateIcons) window.StackdHydrateIcons(layer);
+        const onKey = (e) => {
+          if (e.key === 'Escape' && layer.isConnected) { e.preventDefault(); e.stopPropagation(); shut(); }
+        };
+        let back = null;
+        const shut = () => {
+          if (!layer.isConnected) return;
+          document.removeEventListener('keydown', onKey, true);
+          layer.remove();
+          if (back && back.isConnected) back.focus({ preventScroll: true });
+        };
+        // guardMs: the release of the long press that opened a menu must not close it
+        layer.addEventListener('click', (e) => { if (e.target === layer && Date.now() - openedAt >= guardMs) shut(); });
+        document.addEventListener('keydown', onKey, true);
+        return { layer, shut, returnFocusTo: (el) => { back = el; } };
+      };
+
+      const openNewTagBox = (prefill) => {
+        if (document.querySelector('.tps-layer')) return; // one box at a time
+        const { layer, shut, returnFocusTo } = openLayer('tps-layer--box', `
+          <div class="tps-box" role="dialog" aria-modal="true" aria-labelledby="tps-new-title">
+            <h3 id="tps-new-title" class="tps-box-title">${t('tags.newTitle')}</h3>
+            <div class="tps-new-wrap"><span class="tps-new-hash" aria-hidden="true">#</span>
+              <input id="tps-new-name" class="form-control tps-new-name" type="text" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-labelledby="tps-new-title" value="${esc(prefill || '')}"></div>
+            <div class="tps-box-actions">
+              <button type="button" class="btn btn-secondary" id="tps-new-cancel" data-back-dismiss>${t('common.cancel')}</button>
+              <button type="button" class="btn btn-primary" id="tps-new-save">${t('common.save')}</button>
+            </div>
+          </div>`);
+        returnFocusTo(backdrop.querySelector('#tps-add')); // not the search box: on iOS that would raise the keyboard
+        const input = layer.querySelector('#tps-new-name');
+        const saveBtn = layer.querySelector('#tps-new-save');
+        const sync = () => { saveBtn.disabled = !S.normalizeTag(input.value); };
+        const save = () => { if (addName(input.value)) { returnFocusTo(null); shut(); } };
+        input.addEventListener('input', sync);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+        layer.querySelector('#tps-new-cancel').onclick = shut;
+        saveBtn.onclick = save;
+        sync();
+        // focus inside the tap that opened the box: iOS raises the keyboard only then
+        input.focus({ preventScroll: true });
+        const end = input.value.length;
+        try { input.setSelectionRange(end, end); } catch (e) { /* not every input type */ }
+      };
+
+      // --- management (TP-4) ----------------------------------------------
+      const managed = (from, to) => {
+        selected = selected.reduce((acc, x) => {
+          const v = x === from ? to : x;
+          if (v && !acc.includes(v)) acc.push(v);
+          return acc;
+        }, []);
+        refresh();
+        render();
+        if (onTagsManaged) onTagsManaged({ [from]: to });
+      };
+
+      const openDeleteBox = (tag, rowEl) => {
+        const n = S.tagUsage(tag).total;
+        const { layer, shut, returnFocusTo } = openLayer('tps-layer--box', `
+          <div class="tps-box" role="alertdialog" aria-modal="true" aria-labelledby="tps-del-title" aria-describedby="tps-del-body">
+            <h3 id="tps-del-title" class="tps-box-title">${t('tags.deleteTitle', { tag: esc(tag) })}</h3>
+            <p id="tps-del-body" class="tps-box-sub">${n ? t('tags.deleteBody', { count: n }) : t('tags.deleteBodyNoTx')}</p>
+            <div class="tps-box-actions">
+              <button type="button" class="btn btn-secondary" id="tps-del-cancel" data-back-dismiss>${t('common.cancel')}</button>
+              <button type="button" class="btn btn-danger" id="tps-del-yes">${t('common.delete')}</button>
+            </div>
+          </div>`);
+        returnFocusTo(rowEl);
+        layer.querySelector('#tps-del-cancel').onclick = shut;
+        layer.querySelector('#tps-del-yes').onclick = () => {
+          S.dispatch('DELETE_TAG', { tag, fromTransactions: true, silent: true });
+          returnFocusTo(null);
+          shut();
+          managed(tag, null);
+          if (C.Announcer) C.Announcer.say(t('tagPicker.deleted', { tag }));
+        };
+        layer.querySelector('#tps-del-cancel').focus({ preventScroll: true });
+      };
+
+      const removeFromCategory = (tag) => {
+        const used = (S.tagUsage(tag).byCat[catId] || { count: 0 }).count;
+        if (!used) {
+          S.dispatch('UNLINK_TAG', { tag, categoryId: catId, silent: true });
+          refresh();
+          render();
+          if (C.Announcer) C.Announcer.say(t('tagPicker.removed', { tag, category: category.name }));
+          return;
+        }
+        // saved rows in this category carry the pair: ask what they do (T5)
+        C.TagEditSheet.show({ tag, removeCategory: catId, silent: true, onDone: (to) => managed(tag, to) });
+      };
+
+      const openMenu = (rowEl) => {
+        const tag = rowEl.dataset.tag;
+        if (!isSaved(tag)) return false; // a tag created here is not saved yet
+        const inCat = !!category && rowEl.dataset.section === 'category';
+        const item = (k, icon, label, extra = '') => `<button type="button" class="tps-menu-item${extra}" role="menuitem" data-act="${k}" tabindex="-1"><i data-lucide="${icon}" aria-hidden="true"></i><span>${label}</span></button>`;
+        const { layer, shut, returnFocusTo } = openLayer('tps-layer--menu', `
+          <button type="button" class="visually-hidden tps-menu-x" data-back-dismiss tabindex="-1">${t('common.close')}</button>
+          <div class="tps-menu" role="menu" aria-label="#${esc(tag)}">
+            ${item('edit', 'pencil', t('common.edit'))}
+            ${inCat ? item('remove', 'eye-off', t('tagPicker.menuRemove', { category: esc(category.name) })) : ''}
+            ${item('delete', 'trash-2', t('common.delete'), ' tps-menu-item--danger')}
+          </div>`, 600);
+        returnFocusTo(rowEl);
+        rowEl.classList.add('is-pressed');
+        const menu = layer.querySelector('.tps-menu');
+        // place it under the row (above when there is no room), inside the screen
+        const r = rowEl.getBoundingClientRect();
+        // the pressed tag stays bright above the dimmed picker (an inert copy)
+        const ghost = rowEl.cloneNode(true);
+        ['tabindex', 'role', 'aria-checked', 'aria-describedby', 'data-tag', 'data-section'].forEach(a => ghost.removeAttribute(a));
+        ghost.className = 'tps-row-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        Object.assign(ghost.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` });
+        layer.insertBefore(ghost, menu);
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const vw = window.innerWidth || document.documentElement.clientWidth;
+        const mh = menu.offsetHeight || 160;
+        const mw = menu.offsetWidth || 240;
+        const top = (r.bottom + 6 + mh <= vh - 12) ? r.bottom + 6 : Math.max(12, r.top - 6 - mh);
+        menu.style.top = `${Math.round(top)}px`;
+        menu.style.left = `${Math.round(Math.min(Math.max(12, r.left + 16), vw - mw - 12))}px`;
+        const items = [...menu.querySelectorAll('.tps-menu-item')];
+        const closeMenu = () => { rowEl.classList.remove('is-pressed'); shut(); };
+        layer.addEventListener('click', (e) => {
+          if (e.target.closest('.tps-menu-x')) { closeMenu(); return; } // Android Back
+          if (e.target === layer && !layer.isConnected) rowEl.classList.remove('is-pressed');
+          const b = e.target.closest('.tps-menu-item');
+          if (!b) return;
+          const act = b.dataset.act;
+          returnFocusTo(act === 'delete' ? null : rowEl);
+          closeMenu();
+          if (act === 'edit') C.TagEditSheet.show({ tag, silent: true, onDone: (to) => managed(tag, to) });
+          else if (act === 'remove') removeFromCategory(tag);
+          else if (act === 'delete') openDeleteBox(tag, rowEl);
+        });
+        menu.addEventListener('keydown', (e) => {
+          const i = items.indexOf(document.activeElement);
+          if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+          else if (e.key === 'Tab') { e.preventDefault(); closeMenu(); }
+        });
+        if (items[0]) items[0].focus({ preventScroll: true });
+        if (C.Haptics) C.Haptics.light();
+        return true;
       };
 
       let closed = false;
@@ -5000,23 +5180,56 @@ window.Components = {
         if (toLink.length) S.batch(() => toLink.forEach(p => S.dispatch('LINK_TAG', p)));
       };
 
+      // --- long press (TP-3): 450 ms, a move of 10 px first cancels it ------
+      let press = null;
+      let swallowClick = false;
+      const endPress = () => { if (press) { clearTimeout(press.timer); press = null; } };
+      listsEl.addEventListener('pointerdown', (e) => {
+        const row = e.target.closest('.tps-row');
+        swallowClick = false; // iOS may never send the click that follows a long press
+        if (!row || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        endPress();
+        press = { row, x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+          const r = press && press.row;
+          press = null;
+          if (r && r.isConnected && openMenu(r)) swallowClick = true;
+        }, 450) };
+      });
+      listsEl.addEventListener('pointermove', (e) => {
+        if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) endPress();
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => listsEl.addEventListener(ev, endPress));
+      // right click, the context-menu key and Shift+F10 open the same menu
+      listsEl.addEventListener('contextmenu', (e) => {
+        const row = e.target.closest('.tps-row');
+        if (!row) return;
+        e.preventDefault();
+        endPress();
+        if (!document.querySelector('.tps-layer--menu')) openMenu(row);
+      });
+
       backdrop.querySelector('#tps-close').onclick = close;
-      backdrop.querySelector('#tps-add').onclick = addTyped;
+      backdrop.querySelector('#tps-add').onclick = () => openNewTagBox(search.value.replace(/^[\s#]+/, ''));
       backdrop.querySelector('#tps-apply').onclick = apply;
       backdrop.addEventListener('click', (e) => {
+        if (swallowClick) { swallowClick = false; if (e.target.closest('.tps-row')) return; }
         if (e.target === backdrop) { close(); return; }
         const chip = e.target.closest('.tps-chip');
         if (chip) { toggle(chip.dataset.tag); return; }
+        const create = e.target.closest('#tps-create');
+        if (create) { addName(create.dataset.create); search.focus({ preventScroll: true }); return; }
         const row = e.target.closest('.tps-row');
         if (row) toggle(row.dataset.tag);
       });
       backdrop.addEventListener('keydown', (e) => {
         const row = e.target.closest && e.target.closest('.tps-row');
-        if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(row.dataset.tag); }
+        if (!row) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(row.dataset.tag); }
+        else if (e.key === 'F10' && e.shiftKey) { e.preventDefault(); openMenu(row); }
       });
       search.addEventListener('input', render);
       search.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); addTyped(); }
+        if (e.key === 'Enter') { e.preventDefault(); addName(search.value); }
       });
 
       render();
@@ -5069,6 +5282,12 @@ window.Components = {
         choice: {},         // removed catId → {mode, to}
         error: ''
       };
+      // 1.4.0 (TP-4): opened from the tag picker — `silent` saves without a
+      // re-render (the form under the picker keeps its fields), `onDone(to)`
+      // reports the tag's new name (null when deleted), and `removeCategory`
+      // opens straight on the question for that category's rows (no "keep").
+      const silent = !!options.silent;
+      const removeCat = orig && options.removeCategory && origCats.includes(options.removeCategory) ? options.removeCategory : '';
       const known = () => S.getAllUniqueTags();
       const norm = () => S.normalizeTag(st.name);
       const removedCats = () => origCats.filter(id => !st.cats.includes(id));
@@ -5082,6 +5301,7 @@ window.Components = {
       wrapper.setAttribute('role', 'dialog');
       wrapper.setAttribute('aria-modal', 'true');
       wrapper.setAttribute('aria-labelledby', 'tes-title');
+      if (silent) wrapper.style.zIndex = '10002'; // above the tag picker and its boxes
 
       const close = () => {
         wrapper.classList.remove('open');
@@ -5113,7 +5333,7 @@ window.Components = {
             <button type="button" class="tes-chip tes-chip--add" data-k="add-cat"><i data-lucide="plus" aria-hidden="true"></i>${t('tags.addCategory')}</button>
           </div>
           ${st.cats.length ? '' : `<p class="tes-hint">${t('tags.noCategories')}</p>`}
-          ${orig && n ? `<button type="button" class="tes-see" data-k="see">${t('tags.seeTx', { count: n })}<i data-lucide="chevron-right" aria-hidden="true"></i></button>` : ''}
+          ${orig && n && !silent ? `<button type="button" class="tes-see" data-k="see">${t('tags.seeTx', { count: n })}<i data-lucide="chevron-right" aria-hidden="true"></i></button>` : ''}
           <div class="tes-actions">
             ${orig ? `<button type="button" class="btn btn-danger" data-k="delete" id="tes-delete">${t('common.delete')}</button>` : ''}
             <button type="button" class="btn btn-primary" data-k="save" id="tes-save"${isDirty() ? '' : ' disabled'}>${t('common.save')}</button>
@@ -5135,6 +5355,14 @@ window.Components = {
 
       // the rows a removed category still holds decide its question
       const asked = () => removedCats().filter(id => usage.byCat[id] && usage.byCat[id].count > 0);
+      // TP-4: where Remove can move the rows — every other category of the
+      // same kind (expense / income), alphabetical
+      const moveTargets = () => {
+        const from = catOf(removeCat);
+        const hint = from && from.typeHint;
+        return cats().filter(c => c.id !== removeCat && (!hint || !c.typeHint || c.typeHint === hint))
+          .sort((a, b) => S.compareAlpha(a, b)).map(c => c.id);
+      };
       const confirmHtml = () => {
         const n = norm();
         const lines = [];
@@ -5152,19 +5380,32 @@ window.Components = {
           const u = usage.byCat[id];
           const cname = esc(catOf(id).name);
           const ch = st.choice[id];
-          const targets = st.cats;
+          const targets = removeCat ? moveTargets() : st.cats;
           const canMove = targets.length > 0 && u.movable > 0;
           const radio = (mode, label) => `<label class="tes-opt"><input type="radio" name="tes-${esc(id)}" data-mode="${mode}" data-cat="${esc(id)}"${ch.mode === mode ? ' checked' : ''}><span>${label}</span></label>`;
           return `<fieldset class="tes-q">
             <legend>${t('tags.removedQ', { count: u.count, cat: cname, tag: esc(orig) })}</legend>
             ${radio('untag', t('tags.optUntag', { cat: cname }))}
-            ${radio('keep', t('tags.optKeep', { cat: cname }))}
+            ${removeCat ? '' : radio('keep', t('tags.optKeep', { cat: cname }))}
             ${canMove ? radio('move', t('tags.optMove')) : ''}
             ${canMove && ch.mode === 'move' ? `<label class="tes-move"><span>${t('tags.moveTo')}</span>
               <select class="form-control" data-move="${esc(id)}">${targets.map(tid => `<option value="${esc(tid)}"${ch.to === tid ? ' selected' : ''}>${esc(catOf(tid).name)}</option>`).join('')}</select></label>
               ${u.movable < u.count ? `<p class="tes-hint">${t('tags.moveSkipped', { count: u.count - u.movable, cat: cname })}</p>` : ''}` : ''}
           </fieldset>`;
         }).join('');
+        if (removeCat) {
+          // TP-4: the picker's "Remove from {category}" — one question, Cancel closes
+          return `
+          <div class="period-sheet-head">
+            <h2 id="tes-title" class="period-sheet-title">${t('tagPicker.removeTitle', { tag: esc(orig), category: esc(catOf(removeCat).name) })}</h2>
+            <button type="button" class="period-sheet-x" data-k="close" data-back-dismiss aria-label="${t('common.close')}"><i data-lucide="x" aria-hidden="true"></i></button>
+          </div>
+          ${questions}
+          <div class="tes-actions">
+            <button type="button" class="btn btn-secondary" data-k="close" id="tes-cancel">${t('common.cancel')}</button>
+            <button type="button" class="btn btn-primary" data-k="confirm" id="tes-confirm">${t('tags.confirm')}</button>
+          </div>`;
+        }
         return `
           <div class="period-sheet-head">
             <button type="button" class="period-sheet-back" data-k="back" data-back-dismiss><i data-lucide="chevron-left" aria-hidden="true"></i>${t('tags.backToTag')}</button>
@@ -5206,9 +5447,13 @@ window.Components = {
       };
 
       const finish = (dispatchArgs) => {
+        if (silent) dispatchArgs[1].silent = true; // 1.4.0 (TP-4)
         S.dispatch(...dispatchArgs);
         close();
         if (window.Components.Announcer) window.Components.Announcer.say(t('tags.savedAnnounce'));
+        if (typeof options.onDone === 'function') {
+          options.onDone(dispatchArgs[0] === 'DELETE_TAG' ? null : S.normalizeTag(dispatchArgs[1].name));
+        }
       };
 
       const save = () => {
@@ -5275,10 +5520,20 @@ window.Components = {
         if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
-          if (st.step === 'form') close(); else { st.step = 'form'; paint('save'); }
+          if (st.step === 'form' || removeCat) close(); else { st.step = 'form'; paint('save'); }
         }
       };
       document.addEventListener('keydown', onKey, true);
+
+      // TP-4: Remove from {category} opens on its question, starting on
+      // "lose the tag" (keeping it would keep the category linked)
+      if (removeCat) {
+        st.cats = origCats.filter(id => id !== removeCat);
+        const targets = moveTargets();
+        const pref = st.cats.find(id => targets.includes(id)) || targets[0] || '';
+        st.choice[removeCat] = { mode: 'untag', to: pref };
+        st.step = 'confirm';
+      }
 
       container.appendChild(wrapper);
       paint();

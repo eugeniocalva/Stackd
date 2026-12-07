@@ -771,6 +771,15 @@ microphone or speech engine of our own — voice is the keyboard's own mic.
   ask "Discard changes?" until the route changes.
 - E2E: `tests/e2e/quick_add.spec.js`; unit: `tests/unit/quickAdd.test.js`.
 
+## Tag picker: create and manage (1.4.0)
+
+`docs/tag-picker-plan.md` is the reference (decisions T1–T7). Comment tag `// 1.4.0 (TP-N)`.
+
+- `Components.TagPickerSheet`: **+** opens a New tag box (focused in the tap, so iOS raises the keyboard); a search that names no tag shows `#tps-create` ("Create #name"). Nothing is saved before ✓ (created tags link on Apply, as before).
+- A 450 ms press (a 10 px move cancels; right click / context-menu key / Shift+F10 too) opens `.tps-menu`: Edit (`TagEditSheet`), Remove from {category} (only in the category section; no rows → silent `UNLINK_TAG`, rows → `TagEditSheet {removeCategory}`: lose the tag or move, never keep), Delete (`#tps-del-yes`). A tag created in the picker and not yet applied has no menu.
+- Everything the menu does is **silent** (`EDIT_TAG` / `DELETE_TAG` / `UNLINK_TAG` take `silent`): the form under the picker keeps its fields. `onTagsManaged({from: to|null})` lets the form follow a rename / merge / delete even when the picker is closed with ✕.
+- The New tag box, Delete box and menu are their own `.modal-backdrop.tps-layer` (z 10001; `TagEditSheet` opened from the picker is 10002), so Back closes the top one first. A long-press release must not close the menu (600 ms guard on its backdrop; a visually-hidden `[data-back-dismiss]` serves Back).
+
 ## User journey (UJ, 2026-11-08)
 
 `docs/user-journey-plan.md` is the reference. `docs/user-journey/inventory.md`

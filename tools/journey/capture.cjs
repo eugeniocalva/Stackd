@@ -240,7 +240,7 @@ const warnings = [];
       await settle(600);
       await page.fill('#tps-search', 'friends');
       await settle(200);
-      await page.click('#tps-add');
+      await page.click('#tps-create');
       await settle(300);
       await shot('m04-tag-picker', 'M5');
       await page.click('#tps-apply');

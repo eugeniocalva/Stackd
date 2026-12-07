@@ -3400,6 +3400,16 @@ window.Views = {
           onApply: (tags) => {
             currentTags = tags.slice();
             renderTags();
+          },
+          // 1.4.0 (TP-4): a tag renamed / merged / deleted from the picker's
+          // long-press menu follows on this form even if the picker is closed with ✕
+          onTagsManaged: (map) => {
+            currentTags = currentTags.reduce((acc, x) => {
+              const v = Object.prototype.hasOwnProperty.call(map, x) ? map[x] : x;
+              if (v && !acc.includes(v)) acc.push(v);
+              return acc;
+            }, []);
+            renderTags();
           }
         });
       };

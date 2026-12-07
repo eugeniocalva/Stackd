@@ -3747,7 +3747,8 @@ window.Store = {
           this.state.transactions.forEach(tx => {
             if (Array.isArray(tx.tags) && tx.tags.includes(tag)) { tx.tags = tx.tags.filter(x => x !== tag); n++; }
           });
-          if (n) { window.StackdDB.save('transactions', this.state.transactions); changed = true; }
+          // 1.4.0 (TP-1): silent from the tag picker (the open form keeps its fields)
+          if (n) { window.StackdDB.save('transactions', this.state.transactions); if (!payload.silent) changed = true; }
           this._renameTagInFilters(tag, null);
         }
         if (!Object.prototype.hasOwnProperty.call(this.state.tagLinks, tag)) break;
@@ -3796,7 +3797,7 @@ window.Store = {
         window.StackdDB.save('tagLinks', links);
         if (rows) window.StackdDB.save('transactions', this.state.transactions);
         if (old && old !== name) this._renameTagInFilters(old, name);
-        changed = true;
+        if (!p.silent) changed = true; // 1.4.0 (TP-1): the tag picker edits from inside the open form
         break;
       }
 

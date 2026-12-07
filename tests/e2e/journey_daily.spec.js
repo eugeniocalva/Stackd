@@ -265,7 +265,7 @@ test.describe('Journey B2 — Marco, the daily logger', () => {
     // the seed has no tags yet, so the sheet opens on its empty note; the new
     // tag lands in the "In Dining Out" section, checked
     await page.fill('#tps-search', 'friends');
-    await page.click('#tps-add');
+    await page.click('#tps-create');
     await expect(picker.locator('#tps-section-category')).toBeVisible(); // "In Dining Out"
     await expect(picker.locator('#tps-section-category .tps-row[data-tag="friends"]')).toHaveAttribute('aria-checked', 'true');
     await page.click('#tps-apply');

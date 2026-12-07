@@ -5773,3 +5773,147 @@ body.keyboard-active .bottom-nav.qa-focused .nav-fab {
 @media (prefers-reduced-motion: reduce) {
   .app-toast { transition: none; transform: none; }
 }
+
+/* 1.4.0 (TP-2/TP-3, docs/tag-picker-plan.md): the Tag picker — one grouped
+   list per section, the "Create #name" row, the New tag / Delete boxes and
+   the long-press menu (each box is its own .modal-backdrop above the picker). */
+#tag-picker-sheet .tps-selected[hidden] { display: none; }
+#tag-picker-sheet .tps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+#tag-picker-sheet .tps-list--create { margin-top: var(--space-4); }
+#tag-picker-sheet .tps-row,
+.tps-row-ghost {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  margin: 0;
+  padding: 10px var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+#tag-picker-sheet .tps-row + .tps-row { border-top: 1px solid var(--color-border); }
+#tag-picker-sheet .tps-row.is-pressed { background: var(--bg-surface-sunken); }
+.tps-row-ghost .tps-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.tps-row-ghost .tps-row-new { padding: 2px 8px; border-radius: 999px; background: var(--bg-surface-sunken); font-size: var(--text-xs); color: var(--text-secondary); }
+.tps-row-ghost .tps-row-check { width: 20px; text-align: center; font-weight: 700; color: var(--color-primary); }
+.tps-row-ghost {
+  position: fixed;
+  z-index: 1;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-lift);
+  pointer-events: none;
+}
+#tag-picker-sheet .tps-create {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 10px var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#tag-picker-sheet .tps-create-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--text-on-primary);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* the boxes: high on the screen so the keyboard never covers them */
+.tps-layer.modal-backdrop.open { align-items: flex-start; }
+.tps-layer--box.modal-backdrop.open {
+  justify-content: center;
+  padding: calc(var(--safe-top) + 72px) var(--space-4) var(--space-4);
+}
+.tps-box {
+  width: 100%;
+  max-width: 380px;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-lift);
+}
+.tps-box-title { margin: 0; font-family: var(--font-family-display); font-size: 1.15rem; font-weight: 700; }
+.tps-box-sub { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+.tps-new-wrap { position: relative; margin-top: var(--space-4); }
+.tps-new-hash {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  font-weight: 600;
+  pointer-events: none;
+}
+.tps-new-wrap .tps-new-name { padding-left: 30px; }
+.tps-box-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-5); }
+.tps-box-actions .btn { width: 100%; }
+
+/* the long-press menu: the page dimmed, the pressed tag lifted above it */
+.tps-layer--menu.modal-backdrop.open {
+  background: rgba(15, 23, 42, 0.32);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.tps-menu {
+  position: fixed;
+  z-index: 2;
+  min-width: 220px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-lift);
+}
+.tps-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 46px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-base);
+  text-align: left;
+  cursor: pointer;
+}
+.tps-menu-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+.tps-menu-item:hover,
+.tps-menu-item:focus-visible { background: var(--bg-surface-sunken); outline: none; }
+.tps-menu-item--danger { color: var(--color-expense); }
