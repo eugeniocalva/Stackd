@@ -68,6 +68,21 @@ describe('Components.MoneyPad (MP-2)', () => {
     expect(window.Store.parseMoneyInput(field.value)).toBe(7);
   });
 
+  it('the drawn caret is placed again when the sum font switches on and off', () => {
+    const sync = vi.fn();
+    field._amountCaret = { sync };
+    keys('8');
+    expect(sync).not.toHaveBeenCalled();
+    keys('+');
+    expect(field.classList.contains('is-sum')).toBe(true);
+    expect(sync).toHaveBeenCalledTimes(1);
+    keys('2');
+    expect(sync).toHaveBeenCalledTimes(1);
+    P().press('enter');
+    expect(field.classList.contains('is-sum')).toBe(false);
+    expect(sync).toHaveBeenCalledTimes(2);
+  });
+
   it('⌫ removes an operator with its spaces; AC empties', () => {
     keys('9', '+');
     P().press('back');

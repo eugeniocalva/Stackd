@@ -6017,3 +6017,28 @@ body.moneypad-open .modal-backdrop.open > .modal-content { margin-bottom: var(--
 .amount-input.is-sum { font-size: var(--text-2xl); font-family: var(--font-family-body); }
 .mp-k--op svg { width: 22px; height: 22px; stroke-width: 2.25; }
 
+
+/* 1.4.0 (UN-1, docs/upcoming-note-plan.md): Analytics' upcoming note — always
+   two lines, centred: info icon + sentence, then "Upcoming total: ±amount". */
+.upcoming-note {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  text-align: center;
+  margin-bottom: var(--space-4);
+}
+.upcoming-note-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.upcoming-note-line > i, .upcoming-note-line > svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.upcoming-note-amt {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

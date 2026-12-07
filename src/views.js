@@ -338,10 +338,13 @@ window.Views = {
       const endShortLabel = new Date(rangeEnd + 'T00:00:00').toLocaleDateString(window.Store.getLocale(), { month: 'short', day: 'numeric' });
       const upcomingSign = window.Store.moneySign(upcoming.net, aggSel.currency); // 1.3.2 (BUG-221)
       const upcomingNetStr = `${upcomingSign > 0 ? '+' : (upcomingSign < 0 ? '-' : '')}${window.Store.formatCurrency(Math.abs(upcoming.net), aggSel.currency)}`;
+      // 1.4.0 (UN-1, docs/upcoming-note-plan.md): always two lines — the
+      // sentence (info icon first), then "Upcoming total: ±amount", the
+      // amount never split.
       const upcomingNoteHtml = (upcoming.count > 0 && rangeEnd > todayStr) ? `
-            <div style="display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: var(--space-4);">
-              <i data-lucide="clock" style="width: 13px; height: 13px; flex-shrink: 0;"></i>
-              <span>${window.I18n.t(balanceMode === 'end' ? 'analytics.upcomingIncluded' : 'analytics.upcomingExcluded', { count: upcoming.count, net: upcomingNetStr })}</span>
+            <div class="upcoming-note" id="analytics-upcoming-note">
+              <div class="upcoming-note-line"><i data-lucide="info" aria-hidden="true"></i><span>${window.I18n.t(balanceMode === 'end' ? 'analytics.upcomingIncluded' : 'analytics.upcomingExcluded', { count: upcoming.count })}</span></div>
+              <div class="upcoming-note-total">${window.I18n.t('analytics.upcomingTotal', { net: `<span class="upcoming-note-amt">${esc(upcomingNetStr)}</span>` })}</div>
             </div>` : '';
       const balanceModeToggleHtml = straddlesToday ? `
             <div style="display: flex; justify-content: center; margin-bottom: var(--space-4);">

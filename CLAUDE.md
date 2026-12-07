@@ -797,6 +797,13 @@ microphone or speech engine of our own — voice is the keyboard's own mic.
 - **Pad.** `Components.MoneyPad` (init in `main.js`): a field with `data-moneypad` gets a live `.mp-result` line (every device) and, on a touch screen (`(pointer: coarse)`; tests force `window.__STACKD_MONEYPAD__`), the docked `#money-pad` instead of the keyboard (`inputmode="none"` while focused, restored after). Keys insert at the caret and fire `input`; they never take focus. Last key = `=` while the field holds a sum, `✓` otherwise. Done / leaving the field / Back (`Router.handleBack` → `'pad'`, before sheets) commit the result. The pad lives in `<body>` (z 10050), not `#modal-container` (KB-1 would close it). A new money field adds `data-moneypad` and reads with `parseMoneyInput`.
 - Fields: `tx-amount`, `tx-received-amount`, `bdg-amount`, `dsim-principal`, `dsim-down`, `dsim-er-amount`, `dsim-ex-amount`. Edit Account's opening balance is NOT one (it fills digits from the right and has its own sign button).
 
+## Analytics upcoming note (1.4.0)
+
+`docs/upcoming-note-plan.md` is the reference. Comment tag `// 1.4.0 (UN-N)`.
+The note under Analytics' balance is always two centred lines: info icon +
+sentence (`analytics.upcomingIncluded/Excluded`), then
+`analytics.upcomingTotal` ("Upcoming total: ±amount", the amount never wraps).
+
 ## User journey (UJ, 2026-11-08)
 
 `docs/user-journey-plan.md` is the reference. `docs/user-journey/inventory.md`

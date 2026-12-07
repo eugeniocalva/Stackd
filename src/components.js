@@ -3336,7 +3336,12 @@ window.Components = {
       const r = S.evalMoneyInput(field.value);
       const line = this._result(field);
       const t = (k) => window.I18n.t(k);
+      const wasSum = field.classList.contains('is-sum');
       field.classList.toggle('is-sum', r.isSum);
+      // 1.4.0 (MP-2): the drawn caret (AmountCaret) measured the field on the
+      // same input event, before the sum font switched: place it again with
+      // the field's new font and height, or it sits off the digits.
+      if (wasSum !== r.isSum && field._amountCaret) field._amountCaret.sync();
       if (r.error && r.isSum) {
         line.textContent = t(r.error === 'div0' ? 'moneypad.errDiv0' : 'moneypad.errInvalid');
         line.className = 'mp-result is-error';
@@ -3367,7 +3372,8 @@ window.Components = {
 
     _build() {
       const t = (k) => window.I18n.t(k);
-      const key = (k, label, cls, aria) => `<button type="button" class="mp-k${cls ? ' ' + cls : ''}" data-k="${k}" tabindex="-1" aria-label="${aria}">${label}</button>`;
+      // a digit key is named by its own text (no aria-label: "undefined" before 1.4.0)
+      const key = (k, label, cls, aria) => `<button type="button" class="mp-k${cls ? ' ' + cls : ''}" data-k="${k}" tabindex="-1"${aria ? ` aria-label="${aria}"` : ''}>${label}</button>`;
       const el = document.createElement('div');
       el.id = 'money-pad';
       el.className = 'money-pad';
