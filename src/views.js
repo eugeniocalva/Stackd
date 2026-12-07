@@ -2744,7 +2744,7 @@ window.Views = {
           <div class="amount-input-group">
             <span id="currency-symbol" style="color: var(--text-tertiary); font-size: var(--text-2xl); font-family: var(--font-family-display);" aria-hidden="true">${window.Store.getCurrencySymbol(window.Store.getAccountCurrency(initialAccount))}</span>
             <label for="tx-amount" class="visually-hidden">${window.I18n.t('form.amount')}</label>
-            <input type="text" id="tx-amount" class="amount-input ${initialType === 'expense' ? 'text-expense' : (initialType === 'income' ? 'text-income' : 'text-transfer')}" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${escapeAttr(initialAmount)}" style="width: auto; max-width: 200px;">
+            <input type="text" id="tx-amount" data-moneypad class="amount-input ${initialType === 'expense' ? 'text-expense' : (initialType === 'income' ? 'text-income' : 'text-transfer')}" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${escapeAttr(initialAmount)}" style="width: auto; max-width: 200px;">
           </div>
           
           <div class="card" style="margin-bottom: var(--space-6);">
@@ -2767,7 +2767,7 @@ window.Views = {
               <label class="form-label" id="label-received" for="tx-received-amount"></label>
               <div style="display: flex; align-items: center; gap: var(--space-2);">
                 <span id="received-currency-symbol" aria-hidden="true" style="color: var(--text-tertiary); font-weight: 700;"></span>
-                <input type="text" id="tx-received-amount" class="form-control" placeholder="0.00" inputmode="decimal" autocomplete="off"
+                <input type="text" id="tx-received-amount" data-moneypad class="form-control" placeholder="0.00" inputmode="decimal" autocomplete="off"
                        data-ccy="${escapeAttr(initialReceivedCcy || window.Store.getAccountCurrency(initialToAccount))}" value="${escapeAttr(initialReceived)}">
               </div>
               <p id="tx-received-hint" style="margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--text-tertiary);"></p>
@@ -3616,7 +3616,7 @@ window.Views = {
         const type = typeInput.value;
         // 1.0.2 (BUG-50): the field is text; Store.parseAmount reads it in the UI
         // language (NaN = can't be read without guessing, null = empty).
-        const amount = window.Store.parseAmount(amountInput.value);
+        const amount = window.Store.parseMoneyInput(amountInput.value);
         const categoryId = categorySelect.value;
         // [field, i18n key, showFieldError opts, t() params] — first one gets focus.
         const invalid = [];
@@ -3639,7 +3639,7 @@ window.Views = {
         const crossCurrency = type === 'transfer' && !!toSel && toSel !== fromSel && !window.Store._sameCurrency(fromSel, toSel);
         let receivedAmount;
         if (crossCurrency && receivedEl) {
-          receivedAmount = window.Store.parseAmount(receivedEl.value);
+          receivedAmount = window.Store.parseMoneyInput(receivedEl.value);
           if (Number.isNaN(receivedAmount)) invalid.push([receivedEl, 'form.amountInvalid', {}, { example: window.Store.amountExample() }]);
           else if (receivedAmount === null || receivedAmount <= 0) invalid.push([receivedEl, 'form.receivedRequired', {}]);
         }
@@ -4676,7 +4676,7 @@ Object.assign(window.Views, {
               <label class="form-label" for="bdg-amount">${window.I18n.t('budget.monthlyLimit')}</label>
               <div style="position: relative;">
                 <span style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); font-size: 1.5rem; pointer-events: none;" aria-hidden="true">${currSym}</span>
-                <input type="text" id="bdg-amount" class="form-control" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${shownLimit ? Math.round(shownLimit * 100) / 100 : ''}" style="font-size: 1.5rem; padding-left: ${40 + (Array.from(currSym).length - 1) * 15}px; font-weight: 600;">
+                <input type="text" id="bdg-amount" data-moneypad class="form-control" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${shownLimit ? Math.round(shownLimit * 100) / 100 : ''}" style="font-size: 1.5rem; padding-left: ${40 + (Array.from(currSym).length - 1) * 15}px; font-weight: 600;">
               </div>
               ${hasLimit ? `<div id="bdg-applies-from" style="font-size: var(--text-sm); color: var(--text-secondary); margin-top: var(--space-2);"${this._appliesFromShown(budget.startDate, viewed) ? '' : ' hidden'}>${window.I18n.t('budget.appliesFrom', { month: esc(this._monthLabel(viewed)) })}</div>` : ''}
             </div>
@@ -4789,7 +4789,7 @@ Object.assign(window.Views, {
             // 1.0.2 (BUG-50): same reader as the transaction form; an error keeps
             // the editor open (D-U2-9: a negative limit is refused too). Empty
             // saves 0, the "no limit" sentinel Remove limit also sends.
-            const amt = amtElem ? window.Store.parseAmount(amtElem.value) : null;
+            const amt = amtElem ? window.Store.parseMoneyInput(amtElem.value) : null;
             if (Number.isNaN(amt) || amt < 0) {
               showFieldError(amtElem, window.I18n.t('form.amountInvalid', { example: window.Store.amountExample() }));
               return;
@@ -7990,7 +7990,7 @@ Object.assign(window.Views, {
     // format. A decimal duration and a blank rate reach the engine as typed,
     // so E_DURATION / E_RATE fire instead of a truncated or 0% loan.
     buildConfig(d) {
-      const money = (v) => { const n = window.Store.parseAmount(v); return n === null ? 0 : n; };
+      const money = (v) => { const n = window.Store.parseMoneyInput(v); return n === null ? 0 : n; };
       const dur = String(d.duration == null ? '' : d.duration).trim();
       return {
         type: d.type,
@@ -8152,14 +8152,14 @@ Object.assign(window.Views, {
           <div class="amount-input-group">
             <span style="color: var(--text-tertiary); font-size: var(--text-2xl); font-family: var(--font-family-display);" aria-hidden="true">${window.Store.getCurrencySymbol()}</span>
             <label for="dsim-principal" class="visually-hidden">${window.I18n.t('debt.loanAmount')}</label>
-            <input type="text" id="dsim-principal" class="amount-input text-expense" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${escapeAttr(d.principal)}" style="width: auto; max-width: 220px;">
+            <input type="text" id="dsim-principal" data-moneypad class="amount-input text-expense" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${escapeAttr(d.principal)}" style="width: auto; max-width: 220px;">
           </div>
 
           <div class="card" style="margin-bottom: var(--space-4);">
             ${d.type === 'mortgage' ? `
               <div class="form-group">
                 <label class="form-label" for="dsim-down">${window.I18n.t('debt.downPayment')} <span id="dsim-down-pct" style="color: var(--text-tertiary); font-weight: 500;"></span></label>
-                <input type="text" id="dsim-down" class="form-control" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${escapeAttr(d.downPayment)}">
+                <input type="text" id="dsim-down" data-moneypad class="form-control" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${escapeAttr(d.downPayment)}">
               </div>` : ''}
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
               <div class="form-group">
@@ -8278,7 +8278,7 @@ Object.assign(window.Views, {
         const pctEl = $('dsim-down-pct');
         if (!pctEl) return;
         // 1.0.3 (BUG-145): read like the simulation will (null/NaN → no hint)
-        const p = window.Store.parseAmount(d.principal), dp = window.Store.parseAmount(d.downPayment);
+        const p = window.Store.parseMoneyInput(d.principal), dp = window.Store.parseMoneyInput(d.downPayment);
         pctEl.textContent = Number.isFinite(p) && Number.isFinite(dp) && p > 0 && dp > 0 ?`(${window.Store.formatPercent(dp / p * 100, { digits: 1 })})` : ''; // 1.0.1 (BUG-09)
       };
       const bind = (id, prop, evt = 'input') => {
@@ -8401,7 +8401,7 @@ Object.assign(window.Views, {
           window.Components.Modal.show({
             title: window.I18n.t('debt.addEarlyRepaymentTitle'),
             content: `
-              <div class="form-group"><label class="form-label" for="dsim-er-amount">${window.I18n.t('form.amount')}</label><input type="text" id="dsim-er-amount" class="form-control" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+              <div class="form-group"><label class="form-label" for="dsim-er-amount">${window.I18n.t('form.amount')}</label><input type="text" id="dsim-er-amount" data-moneypad class="form-control" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
               <div class="form-group"><label class="form-label" for="dsim-er-freq">${window.I18n.t('debt.frequency')}</label>
                 <select id="dsim-er-freq" class="form-control" style="appearance: none;">
                   <option value="once">${window.I18n.t('debt.freqOnce')}</option>
@@ -8417,7 +8417,7 @@ Object.assign(window.Views, {
             saveText: window.I18n.t('common.add'),
             onSave: (close) => {
               sheetStart();
-              const amount = window.Store.parseAmount(sheetEl('dsim-er-amount').value);
+              const amount = window.Store.parseMoneyInput(sheetEl('dsim-er-amount').value);
               const frequency = sheetEl('dsim-er-freq').value;
               const date = sheetEl('dsim-er-date').value;
               const endDate = sheetEl('dsim-er-end').value || null;
@@ -8443,7 +8443,7 @@ Object.assign(window.Views, {
             title: window.I18n.t('debt.addExtraCostTitle'),
             content: `
               <div class="form-group"><label class="form-label" for="dsim-ex-name">${window.I18n.t('common.name')}</label><input type="text" id="dsim-ex-name" class="form-control" placeholder="${window.I18n.t('debt.insurancePlaceholder')}"></div>
-              <div class="form-group"><label class="form-label" for="dsim-ex-amount">${window.I18n.t('form.amount')}</label><input type="text" id="dsim-ex-amount" class="form-control" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+              <div class="form-group"><label class="form-label" for="dsim-ex-amount">${window.I18n.t('form.amount')}</label><input type="text" id="dsim-ex-amount" data-moneypad class="form-control" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
               <div class="form-group"><label class="form-label" for="dsim-ex-freq">${window.I18n.t('debt.frequency')}</label>
                 <select id="dsim-ex-freq" class="form-control" style="appearance: none;">
                   <option value="once">${window.I18n.t('debt.freqOnce')}</option>
@@ -8454,7 +8454,7 @@ Object.assign(window.Views, {
             onSave: (close) => {
               sheetStart();
               const name = sheetEl('dsim-ex-name').value.trim();
-              const amount = window.Store.parseAmount(sheetEl('dsim-ex-amount').value);
+              const amount = window.Store.parseMoneyInput(sheetEl('dsim-ex-amount').value);
               const frequency = sheetEl('dsim-ex-freq').value;
               const date = sheetEl('dsim-ex-date').value;
               if (!name) return sheetReject('dsim-ex-name', 'debt.err.costName');

@@ -4919,6 +4919,97 @@ window.Store = {
     const r = Math.round(n * 100) / 100;
     return neg ? -r : r;
   },
+
+  // 1.4.0 (MP-1, docs/money-pad-plan.md): a typed amount that may be a sum.
+  // A plain number reads exactly as parseAmount; otherwise + − × ÷ (also
+  // * and / from a computer keyboard) and parentheses, × ÷ before + −, a minus
+  // at the start or after '(' negates. Each number goes through parseAmount
+  // (the language's separators). A trailing operator is ignored and missing
+  // ')' at the end are closed. → {value, isSum, error: null|'div0'|'invalid'};
+  // value is null for an empty field. Form readers use parseMoneyInput;
+  // imports and Quick add keep parseAmount (a file's "-12" is never a sum).
+  MONEY_OPS: '+-−*×/÷()',
+  evalMoneyInput(raw) {
+    const text = String(raw == null ? '' : raw).trim();
+    const plain = (v) => ({ value: v, isSum: false, error: Number.isNaN(v) ? 'invalid' : null });
+    if (!text) return { value: null, isSum: false, error: null };
+    const body = text.replace(/^[-−]\s*/, '');
+    if (![...body].some(c => this.MONEY_OPS.includes(c))) return plain(this.parseAmount(text));
+    // tokens: numbers and the operators + - * / ( )
+    const norm = { '−': '-', '×': '*', '÷': '/' };
+    const toks = [];
+    let buf = '';
+    const flush = () => {
+      const s = buf.trim();
+      buf = '';
+      if (!s) return true;
+      const v = this.parseAmount(s);
+      if (typeof v !== 'number' || Number.isNaN(v)) return false;
+      toks.push({ n: v });
+      return true;
+    };
+    for (const c of text) {
+      if (this.MONEY_OPS.includes(c)) {
+        if (!flush()) return { value: NaN, isSum: true, error: 'invalid' };
+        toks.push({ op: norm[c] || c });
+      } else buf += c;
+    }
+    if (!flush()) return { value: NaN, isSum: true, error: 'invalid' };
+    // a trailing operator (or an open '(') is ignored; missing ')' are closed
+    while (toks.length && toks[toks.length - 1].op && toks[toks.length - 1].op !== ')') toks.pop();
+    let depth = 0;
+    for (const t of toks) {
+      if (t.op === '(') depth++;
+      else if (t.op === ')' && --depth < 0) return { value: NaN, isSum: true, error: 'invalid' };
+    }
+    while (depth-- > 0) toks.push({ op: ')' });
+    if (!toks.length) return { value: null, isSum: true, error: null };
+    let i = 0;
+    let div0 = false;
+    const peek = () => toks[i];
+    const expr = () => {
+      let v = term();
+      while (peek() && (peek().op === '+' || peek().op === '-')) {
+        const op = toks[i++].op;
+        const r = term();
+        v = op === '+' ? v + r : v - r;
+      }
+      return v;
+    };
+    const term = () => {
+      let v = factor();
+      while (peek() && (peek().op === '*' || peek().op === '/')) {
+        const op = toks[i++].op;
+        const r = factor();
+        if (op === '/' && r === 0) div0 = true;
+        v = op === '*' ? v * r : (r === 0 ? NaN : v / r);
+      }
+      return v;
+    };
+    const factor = () => {
+      const t = toks[i++];
+      if (!t) return NaN;
+      if (t.op === '-') return -factor();
+      if (t.op === '+') return factor();
+      if (t.op === '(') {
+        const v = expr();
+        if (!peek() || peek().op !== ')') return NaN;
+        i++;
+        return v;
+      }
+      return typeof t.n === 'number' ? t.n : NaN;
+    };
+    const v = expr();
+    if (div0) return { value: NaN, isSum: true, error: 'div0' };
+    if (i !== toks.length || !Number.isFinite(v)) return { value: NaN, isSum: true, error: 'invalid' };
+    const r = Math.round(v * 100) / 100;
+    return { value: r === 0 ? 0 : r, isSum: true, error: null };
+  },
+  parseMoneyInput(raw) {
+    if (typeof raw === 'number') return this.parseAmount(raw);
+    const r = this.evalMoneyInput(raw);
+    return r.error ? NaN : r.value;
+  },
   // 1.0.3 (BUG-46, Opening Balance field): a currency's minor-unit digits
   // (JPY 0, EUR 2), from Intl, capped at 2 because every amount is kept in
   // cents. Unknown code / old WebView → 2. Cached per code.

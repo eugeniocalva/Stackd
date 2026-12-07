@@ -439,3 +439,16 @@ describe('1.3.0 (PL-4) — stackd-privacy plugin wiring', () => {
     expect(plist).not.toContain('NSMotionUsageDescription');
   });
 });
+
+// 1.4.0 (KB-4, docs/keyboard-plan.md): the iOS keyboard has no ‹ › ✓ bar.
+describe('1.4.0 (KB-4) — no form accessory bar on iOS', () => {
+  const swift = read('ios/App/App/SceneDelegate.swift');
+  it('the bridge view controller removes the web view\'s inputAccessoryView once loaded', () => {
+    expect(swift).toMatch(/override func capacitorDidLoad\(\)[\s\S]*hideFormAccessoryBar\(\)/);
+    expect(swift).toContain('import WebKit');
+    expect(swift).toContain('hasPrefix("WKContent")');
+    expect(swift).toContain('#selector(getter: UIResponder.inputAccessoryView)');
+    expect(swift).toMatch(/\{ _ in nil \}/);
+    expect(swift).toContain('object_setClass(content, cls)');
+  });
+});

@@ -223,7 +223,7 @@ input[type="time"].form-control {
   line-height: normal; /* iOS mishandles min-height + UA line-height combos */
   padding-right: var(--space-3);
   font-family: inherit;
-  color-scheme: light dark;
+  color-scheme: inherit; /* 1.4.0 (KB-3): the app theme, not the phone's */
 }
 
 /* iOS Safari renders the value through THIS pseudo — the previous fix only
@@ -5917,3 +5917,103 @@ body.keyboard-active .bottom-nav.qa-focused .nav-fab {
 .tps-menu-item:hover,
 .tps-menu-item:focus-visible { background: var(--bg-surface-sunken); outline: none; }
 .tps-menu-item--danger { color: var(--color-expense); }
+
+/* 1.4.0 (KB-3, docs/keyboard-plan.md): the keyboard, native pickers and
+   scrollbars follow the APP's theme (data-theme on <html>), not the phone's:
+   a light app gets a light keyboard, a dark app a dark one. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* 1.4.0 (MP-2, docs/money-pad-plan.md): the calculator pad for money fields —
+   docked at the bottom instead of the phone's keyboard, above every sheet.
+   Digits neutral, operators tinted in a column on the right, = / Done in the
+   primary colour; the live result line sits under the field. */
+.money-pad {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10050;
+  padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--safe-bottom));
+  padding-left: calc(var(--space-3) + var(--safe-left));
+  padding-right: calc(var(--space-3) + var(--safe-right));
+  border-top: 1px solid var(--color-border);
+  border-radius: 24px 24px 0 0;
+  background: var(--bg-surface);
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.10);
+  transform: translateY(105%);
+  visibility: hidden;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.22s;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.money-pad.open {
+  transform: translateY(0);
+  visibility: visible;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+}
+.money-pad .mp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.mp-k {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg-surface-sunken);
+  color: var(--text-primary);
+  font-family: var(--font-family-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mp-k:active { filter: brightness(0.92); }
+.mp-k svg { width: 24px; height: 24px; }
+.mp-k--fn { background: transparent; color: var(--text-secondary); font-size: 1.15rem; }
+.mp-k--fn:active { background: var(--bg-surface-sunken); filter: none; }
+.mp-k--op {
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  color: var(--text-primary);
+  font-size: 1.6rem;
+}
+.mp-k--enter { background: var(--color-primary); color: var(--text-on-primary); font-size: 1.5rem; }
+@media (prefers-reduced-motion: reduce) {
+  .money-pad, .money-pad.open { transition: none; }
+}
+
+/* the page and sheets leave room for the pad */
+body.moneypad-open .view-container,
+body.keyboard-active.moneypad-open .view-container { padding-bottom: calc(var(--mp-h, 300px) + var(--space-4)); }
+body.moneypad-open .modal-backdrop.open > .modal-content { margin-bottom: var(--mp-h, 300px); }
+
+/* the live result under a money field; a sum takes a smaller type */
+.mp-result {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.amount-input-group + .mp-result {
+  /* right under the digits: the group keeps its own space-12 margins */
+  margin: calc(var(--space-2) - var(--space-12)) 0 var(--space-8);
+  text-align: center;
+  font-size: var(--text-base);
+}
+.mp-result.is-empty { display: none; }
+.mp-result.is-error { color: var(--color-expense); }
+/* a sum in the big field: the body font (Manrope draws ÷ like a +) */
+.amount-input.is-sum { font-size: var(--text-2xl); font-family: var(--font-family-body); }
+.mp-k--op svg { width: 22px; height: 22px; stroke-width: 2.25; }
+

@@ -780,6 +780,23 @@ microphone or speech engine of our own — voice is the keyboard's own mic.
 - Everything the menu does is **silent** (`EDIT_TAG` / `DELETE_TAG` / `UNLINK_TAG` take `silent`): the form under the picker keeps its fields. `onTagsManaged({from: to|null})` lets the form follow a rename / merge / delete even when the picker is closed with ✕.
 - The New tag box, Delete box and menu are their own `.modal-backdrop.tps-layer` (z 10001; `TagEditSheet` opened from the picker is 10002), so Back closes the top one first. A long-press release must not close the menu (600 ms guard on its backdrop; a visually-hidden `[data-back-dismiss]` serves Back).
 
+## Keyboard out of the way (1.4.0)
+
+`docs/keyboard-plan.md` is the reference (decisions K1–K4). Comment tag `// 1.4.0 (KB-N)`.
+
+- **Sheets close the keyboard (KB-1).** `KeyboardManager._watchSheets` watches `#modal-container`: a new `.modal-backdrop` (or one turning `.open`) blurs a text field OUTSIDE it (`KeyboardManager.dismiss(except)`). A sheet that focuses its own field keeps it. New sheets get this for free — mount them in `#modal-container`.
+- **Touch closes it (KB-2).** With the iOS accessory bar gone, a touch tap outside any control (`KEEP_SELECTOR`: fields, buttons, labels, roles, `.toggle-switch`, `.amount-input-group`, `[data-kb-keep]`) or a drag over 12 px that starts outside the field blurs it. Mouse use is unchanged. New log still focuses the amount on open (K1).
+- **Theme colours (KB-3).** `:root { color-scheme }` follows `data-theme` (end of `components.css`), so WebKit's keyboard and native pickers follow the app theme; date/time fields `inherit` it.
+- **No ‹ › ✓ bar (KB-4).** `StackdBridgeViewController.hideFormAccessoryBar()` (`ios/App/App/SceneDelegate.swift`) gives WKWebView's content view a subclass whose `inputAccessoryView` is nil — no Keyboard plugin. `nativeWiring.test.js` checks it. Only visible in an iOS build.
+
+## Money pad (1.4.0)
+
+`docs/money-pad-plan.md` is the reference (decisions M1–M4). Comment tag `// 1.4.0 (MP-N)`.
+
+- **Sums.** `Store.evalMoneyInput(text)` → `{value, isSum, error: null|'div0'|'invalid'}`; `Store.parseMoneyInput` is the reader for every typed money field (+ − × ÷, `*` `/`, parentheses, × ÷ first, a leading/after-`(` minus negates, trailing operator ignored, missing `)` closed, each number through `parseAmount`). Imports and Quick add keep `parseAmount` — never read a file's amount as a sum.
+- **Pad.** `Components.MoneyPad` (init in `main.js`): a field with `data-moneypad` gets a live `.mp-result` line (every device) and, on a touch screen (`(pointer: coarse)`; tests force `window.__STACKD_MONEYPAD__`), the docked `#money-pad` instead of the keyboard (`inputmode="none"` while focused, restored after). Keys insert at the caret and fire `input`; they never take focus. Last key = `=` while the field holds a sum, `✓` otherwise. Done / leaving the field / Back (`Router.handleBack` → `'pad'`, before sheets) commit the result. The pad lives in `<body>` (z 10050), not `#modal-container` (KB-1 would close it). A new money field adds `data-moneypad` and reads with `parseMoneyInput`.
+- Fields: `tx-amount`, `tx-received-amount`, `bdg-amount`, `dsim-principal`, `dsim-down`, `dsim-er-amount`, `dsim-ex-amount`. Edit Account's opening balance is NOT one (it fills digits from the right and has its own sign button).
+
 ## User journey (UJ, 2026-11-08)
 
 `docs/user-journey-plan.md` is the reference. `docs/user-journey/inventory.md`

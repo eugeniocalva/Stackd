@@ -62,6 +62,10 @@ test.describe('Android Back on the Goals limit editor (1.0.2 BUG-86)', () => {
     await nav(page, 'budget').click();
     await page.click('.budget-cat-row[data-id="cat_groceries"]');
     await page.fill('#bdg-amount', '200');
+    // 1.4.0 (MP-2): on this touch device the money pad is up; Back closes it
+    // first (keeping 200), as the phone's Back closes a keyboard
+    expect(await back(page)).toBe('pad');
+    await expect(page.locator('#bdg-amount')).toHaveValue('200');
     expect(await back(page)).toBe('confirm');
     await expect(page.locator('#modal-title')).toHaveText('Discard changes?');
     await page.click('#modal-save-btn');

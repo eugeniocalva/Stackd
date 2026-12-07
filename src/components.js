@@ -3263,6 +3263,253 @@ window.Components = {
     }
   },
 
+  // 1.4.0 (MP-2, docs/money-pad-plan.md): the calculator pad for every money
+  // field. A field with [data-moneypad] gets a live "= result" line under it
+  // (every device) and, on a touch screen, this pad instead of the phone's
+  // keyboard (inputmode="none" while focused). Keys insert at the caret and
+  // fire the field's own `input` event; they never take the focus. The sum is
+  // read by Store.evalMoneyInput; Done, leaving the field or Android Back put
+  // the result in. The pad lives in <body> (not #modal-container, whose sheets
+  // close the keyboard — KB-1) above every sheet.
+  MoneyPad: {
+    _el: null,
+    _field: null,
+    _wired: false,
+
+    // a touch screen gets the pad; a computer types (tests force it on)
+    usesPad() {
+      if (window.__STACKD_MONEYPAD__ !== undefined) return !!window.__STACKD_MONEYPAD__;
+      return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    },
+
+    init() {
+      if (this._wired || typeof document === 'undefined') return;
+      this._wired = true;
+      document.addEventListener('focusin', (e) => {
+        const f = e.target && e.target.closest && e.target.closest('[data-moneypad]');
+        if (f && f.tagName === 'INPUT') this._focus(f);
+      });
+      document.addEventListener('focusout', (e) => {
+        if (!this._field || e.target !== this._field) return;
+        // focus moving on (or gone): commit after the browser settles it
+        setTimeout(() => { if (this._field && document.activeElement !== this._field) this.close(); }, 0);
+      });
+      document.addEventListener('input', (e) => {
+        if (e.target && e.target.matches && e.target.matches('[data-moneypad]')) this._refresh(e.target);
+      });
+    },
+
+    isOpen() { return !!(this._el && this._el.classList.contains('open')); },
+
+    _sep() {
+      const S = window.Store;
+      return (S && typeof S._numberSeparators === 'function' && S._numberSeparators().decimal) || '.';
+    },
+
+    _fmt(v) {
+      const S = window.Store;
+      const frac = Math.abs(v % 1) > 1e-9;
+      try {
+        return new Intl.NumberFormat(S.getLocale(), { useGrouping: false, minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 }).format(v).replace('−', '-');
+      } catch (e) { return String(v); }
+    },
+
+    _result(field) {
+      let el = field._mpResult;
+      if (el && el.isConnected) return el;
+      el = document.createElement('div');
+      el.className = 'mp-result';
+      el.setAttribute('aria-live', 'polite');
+      // after the box that holds the field and its sign (an absolutely placed
+      // € centred on that box would move down if the line went inside it)
+      const group = field.closest('.amount-input-group');
+      const box = field.parentElement;
+      const anchor = group || (box && !box.classList.contains('form-group') && box.children.length <= 3 ? box : field);
+      anchor.insertAdjacentElement('afterend', el);
+      field._mpResult = el;
+      return el;
+    },
+
+    // the live line and the last key follow the field's text
+    _refresh(field) {
+      const S = window.Store;
+      const r = S.evalMoneyInput(field.value);
+      const line = this._result(field);
+      const t = (k) => window.I18n.t(k);
+      field.classList.toggle('is-sum', r.isSum);
+      if (r.error && r.isSum) {
+        line.textContent = t(r.error === 'div0' ? 'moneypad.errDiv0' : 'moneypad.errInvalid');
+        line.className = 'mp-result is-error';
+      } else if (r.isSum && r.value !== null) {
+        line.textContent = '= ' + this._fmt(r.value);
+        line.className = 'mp-result';
+      } else {
+        line.textContent = '';
+        line.className = 'mp-result is-empty';
+      }
+      if (this._el && this._field === field) {
+        const enter = this._el.querySelector('[data-k="enter"]');
+        const sum = r.isSum; // a broken sum keeps = (it does nothing until fixed)
+        enter.textContent = sum ? '=' : '✓';
+        enter.setAttribute('aria-label', t(sum ? 'moneypad.equals' : 'moneypad.done'));
+      }
+    },
+
+    _focus(field) {
+      this._refresh(field);
+      if (!this.usesPad()) return;
+      if (this._field && this._field !== field) this._commit(this._field);
+      this._field = field;
+      if (!field.dataset.mpIm) field.dataset.mpIm = field.getAttribute('inputmode') || '';
+      field.setAttribute('inputmode', 'none');
+      this.open();
+    },
+
+    _build() {
+      const t = (k) => window.I18n.t(k);
+      const key = (k, label, cls, aria) => `<button type="button" class="mp-k${cls ? ' ' + cls : ''}" data-k="${k}" tabindex="-1" aria-label="${aria}">${label}</button>`;
+      const el = document.createElement('div');
+      el.id = 'money-pad';
+      el.className = 'money-pad';
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-label', t('moneypad.label'));
+      el.setAttribute('data-kb-keep', '');
+      el.innerHTML = `<div class="mp-grid">
+        ${key('clear', 'AC', 'mp-k--fn', t('moneypad.clear'))}
+        ${key('(', '(', 'mp-k--fn', t('moneypad.openParen'))}
+        ${key(')', ')', 'mp-k--fn', t('moneypad.closeParen'))}
+        ${key('÷', '<i data-lucide="divide" aria-hidden="true"></i>', 'mp-k--op', t('moneypad.divide'))}
+        ${key('7', '7')}${key('8', '8')}${key('9', '9')}
+        ${key('×', '<i data-lucide="x" aria-hidden="true"></i>', 'mp-k--op', t('moneypad.times'))}
+        ${key('4', '4')}${key('5', '5')}${key('6', '6')}
+        ${key('−', '<i data-lucide="minus" aria-hidden="true"></i>', 'mp-k--op', t('moneypad.minus'))}
+        ${key('1', '1')}${key('2', '2')}${key('3', '3')}
+        ${key('+', '<i data-lucide="plus" aria-hidden="true"></i>', 'mp-k--op', t('moneypad.plus'))}
+        ${key('dec', '', '', t('moneypad.decimal'))}
+        ${key('0', '0')}
+        ${key('back', '<i data-lucide="delete" aria-hidden="true"></i>', 'mp-k--fn', t('moneypad.delete'))}
+        ${key('enter', '✓', 'mp-k--enter', t('moneypad.done'))}
+      </div>`;
+      // keys never take the focus from the field
+      el.addEventListener('pointerdown', (e) => e.preventDefault());
+      el.addEventListener('mousedown', (e) => e.preventDefault());
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-k]');
+        if (b && this._field) this.press(b.dataset.k);
+      });
+      document.body.appendChild(el);
+      if (window.StackdHydrateIcons) window.StackdHydrateIcons(el);
+      this._el = el;
+      return el;
+    },
+
+    open() {
+      const el = this._el && this._el.isConnected ? this._el : this._build();
+      el.querySelector('[data-k="dec"]').textContent = this._sep();
+      el.classList.add('open');
+      document.body.classList.add('moneypad-open');
+      document.documentElement.style.setProperty('--mp-h', (el.offsetHeight || 300) + 'px');
+      if (this._field) this._refresh(this._field);
+      // the field sits above the pad
+      const f = this._field;
+      setTimeout(() => {
+        if (!f || !f.isConnected || this._field !== f) return;
+        const r = f.getBoundingClientRect();
+        const top = el.getBoundingClientRect().top;
+        if (r.bottom > top - 48) { try { f.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) { f.scrollIntoView(); } }
+      }, 60);
+    },
+
+    // puts the sum's result in the field (a valid sum only)
+    _commit(field) {
+      if (!field || !field.isConnected) return;
+      const r = window.Store.evalMoneyInput(field.value);
+      if (r.isSum && !r.error && r.value !== null) {
+        field.value = this._fmt(r.value);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      } else if (r.isSum && !r.error) {
+        field.value = '';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    },
+
+    close() {
+      const f = this._field;
+      this._field = null;
+      if (f) {
+        this._commit(f);
+        if (f.dataset.mpIm !== undefined) {
+          if (f.dataset.mpIm) f.setAttribute('inputmode', f.dataset.mpIm); else f.removeAttribute('inputmode');
+          delete f.dataset.mpIm;
+        }
+        if (document.activeElement === f) f.blur();
+      }
+      if (this._el) this._el.classList.remove('open');
+      document.body.classList.remove('moneypad-open');
+    },
+
+    // a key: digits, the decimal separator, + − × ÷ ( ), ⌫, AC, = / ✓
+    press(k) {
+      const f = this._field;
+      if (!f) return;
+      if (window.Components.Haptics) window.Components.Haptics.light();
+      if (k === 'enter') {
+        const r = window.Store.evalMoneyInput(f.value);
+        if (r.error) return;
+        if (r.isSum) { this._commit(f); this._caretEnd(f); this._refresh(f); return; }
+        this.close();
+        return;
+      }
+      const v = f.value;
+      const s = typeof f.selectionStart === 'number' ? f.selectionStart : v.length;
+      const e = typeof f.selectionEnd === 'number' ? f.selectionEnd : v.length;
+      let before = v.slice(0, s);
+      let after = v.slice(e);
+      const OPS = '+−×÷';
+      const lastChar = (str) => str.replace(/\s+$/, '').slice(-1);
+      if (k === 'clear') { before = ''; after = ''; }
+      else if (k === 'back') {
+        if (s !== e) { /* the selection goes */ }
+        else if (/\s[+−×÷]\s?$/.test(before)) before = before.replace(/\s[+−×÷]\s?$/, '');
+        else before = before.slice(0, -1);
+      } else if (/^[0-9]$/.test(k)) before += k;
+      else if (k === 'dec') {
+        const sep = this._sep();
+        const chunk = before.split(/[+−×÷()\s-]/).pop();
+        if (chunk.includes(sep)) return;
+        before += (chunk ? '' : '0') + sep;
+      } else if (k === '(') {
+        before += '(';
+      } else if (k === ')') {
+        const open = (before.match(/\(/g) || []).length - (before.match(/\)/g) || []).length;
+        const lc = lastChar(before);
+        if (open <= 0 || !lc || OPS.includes(lc) || lc === '(') return;
+        before += ')';
+      } else if (OPS.includes(k)) {
+        const trimmed = before.replace(/\s+$/, '');
+        const lc = trimmed.slice(-1);
+        if (k === '−' && (!trimmed || lc === '(' || '+×÷'.includes(lc))) {
+          before = trimmed + (trimmed && lc !== '(' ? ' ' : '') + '−'; // a negative number
+        } else {
+          if (!trimmed || lc === '(') return; // nothing to apply it to
+          const base = OPS.includes(lc) ? trimmed.slice(0, -1).replace(/\s+$/, '') : trimmed;
+          if (!base || base.slice(-1) === '(') return;
+          before = base + ' ' + k + ' ';
+          after = after.replace(/^\s+/, '');
+        }
+      }
+      f.value = before + after;
+      const pos = before.length;
+      try { f.setSelectionRange(pos, pos); } catch (err) { /* no selection API */ }
+      f.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+
+    _caretEnd(f) {
+      const n = f.value.length;
+      try { f.setSelectionRange(n, n); } catch (err) { /* no selection API */ }
+    }
+  },
+
   // 1.2.0 (UX-8): the big amount fields draw their own caret. iOS WebKit
   // leaves the system caret behind when the form scrolls with the field
   // focused (it ended up below the digits), so the system caret is hidden

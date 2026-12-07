@@ -40,6 +40,93 @@ window.KeyboardManager = {
     }
 
     this.initialHeight = window.innerHeight;
+
+    this._watchSheets();
+    this._watchTouches();
+  },
+
+  // 1.4.0 (KB, docs/keyboard-plan.md): the keyboard stays out of the way.
+  // A text field is one that raises a keyboard: never a checkbox, a radio, a
+  // range, a button, a file or a date/time field (those open a native picker).
+  NO_KEYBOARD_TYPES: ['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'file', 'color', 'hidden',
+    'date', 'time', 'month', 'week', 'datetime-local'],
+  _isTextField(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.isContentEditable) return true;
+    if (el.tagName === 'TEXTAREA') return !el.readOnly;
+    if (el.tagName !== 'INPUT' || el.readOnly) return false;
+    return !this.NO_KEYBOARD_TYPES.includes(String(el.type || 'text').toLowerCase());
+  },
+
+  // Closes the keyboard: the focused text field loses focus (`except` = a
+  // sheet that owns the field, which keeps it).
+  dismiss(except) {
+    const a = document.activeElement;
+    if (!this._isTextField(a)) return false;
+    if (except && except.contains && except.contains(a)) return false;
+    a.blur();
+    return true;
+  },
+
+  // KB-1: any sheet or picker that appears in #modal-container (a new
+  // .modal-backdrop, or one turning .open) closes the keyboard of a field
+  // OUTSIDE it, so its list is never hidden behind the keyboard. A sheet that
+  // focuses its own field keeps that focus. Back to the field = a tap on it.
+  _watchSheets() {
+    const box = document.getElementById('modal-container');
+    if (!box || typeof window.MutationObserver !== 'function') return;
+    const sheetOf = (n) => {
+      if (!n || n.nodeType !== 1) return null;
+      if (n.classList.contains('modal-backdrop')) return n;
+      return n.querySelector ? n.querySelector('.modal-backdrop') : null;
+    };
+    this._sheetObserver = new window.MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === 'childList') {
+          for (const n of r.addedNodes) {
+            const sheet = sheetOf(n);
+            if (sheet) { this.dismiss(sheet); return; }
+          }
+        } else if (r.type === 'attributes') {
+          const el = r.target;
+          const was = String(r.oldValue || '').split(/\s+/).includes('open');
+          if (!was && el.classList.contains('modal-backdrop') && el.classList.contains('open')) { this.dismiss(el); return; }
+        }
+      }
+    });
+    this._sheetObserver.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  },
+
+  // KB-2: iOS's "Done" bar is hidden (KB-4), so on a touch screen a tap
+  // outside any control, or a drag of more than SCROLL_PX that starts outside
+  // the field, closes the keyboard. Controls keep their own tap (no layout
+  // jump under the finger before it lands).
+  SCROLL_PX: 12,
+  KEEP_SELECTOR: 'input, textarea, select, button, a[href], label, [role="button"], [role="checkbox"], [role="switch"], [role="option"], [role="menuitem"], [role="tab"], [role="slider"], [contenteditable], [data-kb-keep], .toggle-switch, .amount-input-group',
+  _watchTouches() {
+    let start = null;
+    document.addEventListener('touchstart', (e) => {
+      start = null;
+      const a = document.activeElement;
+      if (!this._isTextField(a) || !e.touches || e.touches.length !== 1) return;
+      const t = e.target;
+      const onField = t === a || (a.contains && a.contains(t));
+      if (onField) return;
+      const keep = !!(t && t.closest && t.closest(this.KEEP_SELECTOR));
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY, keep, moved: false };
+    }, { passive: true, capture: true });
+    document.addEventListener('touchmove', (e) => {
+      if (!start || start.moved || !e.touches || !e.touches.length) return;
+      const dx = e.touches[0].clientX - start.x;
+      const dy = e.touches[0].clientY - start.y;
+      if (Math.hypot(dx, dy) > this.SCROLL_PX) { start.moved = true; this.dismiss(); }
+    }, { passive: true, capture: true });
+    document.addEventListener('touchend', () => {
+      const s = start;
+      start = null;
+      if (s && !s.moved && !s.keep) this.dismiss();
+    }, { passive: true, capture: true });
+    document.addEventListener('touchcancel', () => { start = null; }, { passive: true, capture: true });
   },
 
   _isField(el) {

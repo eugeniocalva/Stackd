@@ -227,6 +227,9 @@ window.Router = {
     const lock = window.AppLock;
     if (lock && typeof lock.isOpen === 'function' && lock.isOpen()) return lock.handleBack();
 
+    // 1.4.0 (MP-2): the calculator pad closes (and puts its result in) first
+    if (C && C.MoneyPad && C.MoneyPad.isOpen()) { C.MoneyPad.close(); return 'pad'; }
+
     if (C && C.dismissTopSheet && C.dismissTopSheet()) return 'sheet';
 
     const nav = document.getElementById('bottom-nav');
