@@ -804,6 +804,18 @@ The note under Analytics' balance is always two centred lines: info icon +
 sentence (`analytics.upcomingIncluded/Excluded`), then
 `analytics.upcomingTotal` ("Upcoming total: ±amount", the amount never wraps).
 
+## App icon (1.4.0)
+
+`docs/app-icon-plan.md` is the reference. Comment tag `// 1.4.0 (AI-N)`.
+The logo is 58% of the icon's width (`LOGO_WIDTH` in `tools/assets.cjs`, the
+only place the logo SVG lives). `node tools/assets.cjs icons` renders the
+sources in `assets/` (light, foreground, background, dark, tinted, monochrome);
+`npm run assets:gen` = @capacitor/assets (splash) **then `tools/app-icon.cjs`**,
+which writes every icon file: iPhone Light / Dark (see-through) / Tinted in
+`AppIcon.appiconset`, Android adaptive layers at 72 dp with a `<monochrome>`
+(Themed) layer and a full-bleed background. Never run `capacitor-assets`
+alone: it drops Dark, Tinted and Themed. `appIcon.test.js` guards the files.
+
 ## User journey (UJ, 2026-11-08)
 
 `docs/user-journey-plan.md` is the reference. `docs/user-journey/inventory.md`
