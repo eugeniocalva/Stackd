@@ -116,18 +116,20 @@ struct StackdProvider: TimelineProvider {
 }
 
 // The app's colours (src/styles/variables.css), light and dark.
+// 1.4.0 (DB-3, docs/dark-black-plan.md): dark follows the black theme's card
+// grey and neutral greys (was navy 161E2E and slate).
 enum Palette {
     static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }
-    static let bg = dyn(0xFFFFFF, 0x161E2E)
-    static let text = dyn(0x1A1E21, 0xF8FAFC)
-    static let text2 = dyn(0x475569, 0x94A3B8)
-    static let track = dyn(0xE2E8F0, 0x1F293D)
+    static let bg = dyn(0xFFFFFF, 0x161616)
+    static let text = dyn(0x1A1E21, 0xF5F5F5)
+    static let text2 = dyn(0x475569, 0xA1A1AA)
+    static let track = dyn(0xE2E8F0, 0x262626)
     static let income = dyn(0x059669, 0x34D399)
     static let expense = dyn(0xDC2626, 0xF87171)
     static let transfer = dyn(0x2F62A8, 0x8AB4F0)
-    static let bar = dyn(0x64748B, 0x94A3B8)
+    static let bar = dyn(0x64748B, 0xA1A1AA)
     // Quick add's filled circles: the same in both themes.
     static let addExpense = Color(UIColor(hex: 0xEF4444))
     static let addIncome = Color(UIColor(hex: 0x059669))

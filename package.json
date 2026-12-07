@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "assets:gen": "capacitor-assets generate && node tools/app-icon.cjs",
+    "assets:gen": "capacitor-assets generate --ios --android && node tools/app-icon.cjs && node tools/launch-screen.cjs",
     "version:sync": "node tools/version.cjs",
     "version:check": "node tools/version.cjs --check"
   },

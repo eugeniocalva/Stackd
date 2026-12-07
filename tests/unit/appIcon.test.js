@@ -2,7 +2,7 @@
 // 1.4.0 (AI-3, docs/app-icon-plan.md) — the app icon files: the logo at 58% of
 // the icon's width, iPhone Light / Dark / Tinted, Android adaptive + Themed.
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { createRequire } from 'module';
 
@@ -72,19 +72,18 @@ describe('App icon (1.4.0 AI)', () => {
     }
   });
 
-  it('Android: both adaptive icons carry the Themed (monochrome) layer; the launch-screen icon is its own', () => {
+  it('Android: both adaptive icons carry the Themed (monochrome) layer', () => {
     for (const f of ['ic_launcher', 'ic_launcher_round']) {
       const xml = lf(readFileSync(at(`${RES}/mipmap-anydpi-v26/${f}.xml`), 'utf8'));
       expect(xml).toBe(ADAPTIVE_XML);
       expect(xml).toContain('<monochrome>');
       expect(xml).toContain('@mipmap/ic_launcher_monochrome');
     }
-    expect(existsSync(at(`${RES}/mipmap-anydpi-v26/ic_stackd.xml`))).toBe(true);
   });
 
-  it('`npm run assets:gen` ends with the icon step, so @capacitor/assets never wins', () => {
+  it('`npm run assets:gen` runs the icon step after @capacitor/assets, so that tool never wins', () => {
     const pkg = JSON.parse(readFileSync(at('package.json'), 'utf8'));
-    expect(pkg.scripts['assets:gen']).toMatch(/capacitor-assets generate && node tools\/app-icon\.cjs$/);
+    expect(pkg.scripts['assets:gen']).toMatch(/^capacitor-assets generate --ios --android && node tools\/app-icon\.cjs( |$)/);
   });
 
   it.skipIf(!sharp)('the logo is 58% of the icon\'s width and centred, in every version', async () => {

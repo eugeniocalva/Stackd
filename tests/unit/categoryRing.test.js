@@ -73,7 +73,8 @@ describe('CategoryPalette', () => {
     expect(P.SLOTS).toHaveLength(12); // 1.3.2 (AB-3)
     expect(new Set(P.SLOTS).size).toBe(12);
     for (const slot of P.SLOTS) {
-      for (const bg of ['#ffffff', '#161e2e', '#eef2f5', '#111827']) {
+      // cards and icon discs, light and dark (1.4.0 DB: the black theme's #161616 / #0c0c0c)
+      for (const bg of ['#ffffff', '#161616', '#eef2f5', '#0c0c0c']) {
         expect(contrast(slot, bg), `${slot} on ${bg}`).toBeGreaterThanOrEqual(3);
       }
       expect(contrast(slot, '#ffffff'), `white icon on ${slot}`).toBeGreaterThanOrEqual(3);

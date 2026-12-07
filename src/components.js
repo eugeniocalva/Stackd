@@ -2727,18 +2727,20 @@ window.Components = {
 
     // v0.72: the per-chart isDark/hex pairs were copy-pasted at every chart site;
     // widgets read them from here so themes stay consistent as widgets are added.
+    // 1.4.0 (DB-2, docs/dark-black-plan.md): the dark side follows the black
+    // theme's neutral greys (was navy #161e2e and slate).
     _themeColors() {
       const isDark = (window.Store && window.Store.state && window.Store.state.activeTheme === 'dark');
       return {
         isDark,
-        tooltipBg: isDark ? '#161e2e' : '#ffffff',
-        tooltipTitle: isDark ? '#94a3b8' : '#64748b',
-        tooltipBody: isDark ? '#f8fafc' : '#334155',
-        tooltipBorder: isDark ? 'rgba(51, 65, 85, 0.8)' : '#e2e8f0',
-        gridColor: isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(226, 232, 240, 0.6)',
+        tooltipBg: isDark ? '#161616' : '#ffffff',
+        tooltipTitle: isDark ? '#a1a1aa' : '#64748b',
+        tooltipBody: isDark ? '#f5f5f5' : '#334155',
+        tooltipBorder: isDark ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0',
+        gridColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(226, 232, 240, 0.6)',
         // v0.83: was '#94a3b8' for BOTH themes — 2.56:1 on light cards, well
         // under WCAG AA. The ExpandedGraphModal already used this exact pair.
-        tickColor: isDark ? '#94a3b8' : '#64748b',
+        tickColor: isDark ? '#a1a1aa' : '#64748b',
         // 1.2.0 (UX-1/UX-3): trend pair (= --trend-up / --trend-down, the
         // financial income/expense tokens), their rgb triplets for alpha
         // fills, the dotted baseline and the surface (end-dot ring).
@@ -2746,10 +2748,10 @@ window.Components = {
         trendDown: isDark ? '#f87171' : '#ef4444',
         trendUpRgb: isDark ? '52,211,153' : '16,185,129',
         trendDownRgb: isDark ? '248,113,113' : '239,68,68',
-        baseline: isDark ? '#64748b' : '#94a3b8',
-        surface: isDark ? '#161e2e' : '#ffffff',
+        baseline: isDark ? '#71717a' : '#94a3b8',
+        surface: isDark ? '#161616' : '#ffffff',
         // 1.2.2 (HG-6): the quiet grid's hairline (the zero line uses baseline)
-        hairline: isDark ? 'rgba(51, 65, 85, 0.4)' : 'rgba(226, 232, 240, 0.9)'
+        hairline: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(226, 232, 240, 0.9)'
       };
     },
 
@@ -6508,13 +6510,14 @@ window.Components = {
         const isQuarter = activeInterval === 'quarter';
 
         const isDark = (window.Store && window.Store.state && window.Store.state.activeTheme === 'dark');
-        const tooltipBg = isDark ? '#161e2e' : '#ffffff';
-        const tooltipTitle = isDark ? '#94a3b8' : '#64748b';
-        const tooltipBody = isDark ? '#f8fafc' : '#1a1e21';
-        const tooltipBorder = isDark ? 'rgba(51, 65, 85, 0.8)' : '#e2e8f0';
-        const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(0, 0, 0, 0.05)';
-        const legendColor = isDark ? '#f8fafc' : '#1a1e21';
-        const tickColor = isDark ? '#94a3b8' : '#64748b';
+        // 1.4.0 (DB-2): the black theme's neutral greys (was navy/slate)
+        const tooltipBg = isDark ? '#161616' : '#ffffff';
+        const tooltipTitle = isDark ? '#a1a1aa' : '#64748b';
+        const tooltipBody = isDark ? '#f5f5f5' : '#1a1e21';
+        const tooltipBorder = isDark ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0';
+        const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)';
+        const legendColor = isDark ? '#f5f5f5' : '#1a1e21';
+        const tickColor = isDark ? '#a1a1aa' : '#64748b';
 
         // 1.2.0 (UX-1): the Home curve's look — trend colour (end of the
         // series vs its first point) and a fading gradient fill; the
@@ -6548,7 +6551,7 @@ window.Components = {
           cubicInterpolationMode: 'monotone',
           pointRadius: activeInterval === 'weekly' ? 3 : 4,
           pointHoverRadius: 7,
-          pointBackgroundColor: isDark ? '#161e2e' : '#ffffff',
+          pointBackgroundColor: isDark ? '#161616' : '#ffffff',
           pointBorderWidth: 3,
           pointBorderColor: trendColor
         }];

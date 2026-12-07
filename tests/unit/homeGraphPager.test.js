@@ -224,7 +224,7 @@ describe('Home charts (UX-1 / UX-3)', () => {
     mount();
     ds = lineCharts()[0].config.data.datasets[0];
     expect(ds.borderColor).toBe('#34d399');
-    expect(ds.pointBorderColor).toBe('#161e2e');
+    expect(ds.pointBorderColor).toBe('#161616'); // 1.4.0 (DB): the black theme's card
   });
 
   it('draws a dotted baseline at the range start, hidden from the tooltip', () => {

@@ -6,7 +6,7 @@
     "SplashScreen": {
       "launchShowDuration": 30000,
       "launchAutoHide": false,
-      "backgroundColor": "#ffffff",
+      "backgroundColor": "#000000",
       "showSpinner": false
     }
   }

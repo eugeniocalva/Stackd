@@ -1328,8 +1328,8 @@ window.Widgets = {
         // ring is drawn full.
         const overspent = Math.round((spent - limit) * 100) > 0;
         const colors = overspent
-          ? (theme.isDark ? ['#f87171', '#1f293d'] : ['#ef4444', '#f1f5f9'])
-          : (theme.isDark ? ['#94a3b8', '#1f293d'] : ['#64748b', '#e2e8f0']);
+          ? (theme.isDark ? ['#f87171', '#262626'] : ['#ef4444', '#f1f5f9'])
+          : (theme.isDark ? ['#a1a1aa', '#262626'] : ['#64748b', '#e2e8f0']); // 1.4.0 (DB-2): black theme
         const data = overspent || (limit === 0 && spent === 0) ? [1, 0] : [spent, Math.max(limit - spent, 0)];
 
         // 1.2.0 (UX-7): the shared ring look; index 1 is the remaining

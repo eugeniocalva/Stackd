@@ -31,11 +31,21 @@
               window.Capacitor.isNativePlatform()) {
             document.documentElement.classList.add('native-boot');
           }
+          // 1.4.0 (LS-2): the launch page is black, so iOS starts the status bar
+          // white (Info.plist); once the splash is hidden it follows the phone's
+          // mode again. main.js calls this when it hides the splash.
+          window.__stackdLaunchDone = function () {
+            try {
+              var p = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StackdLaunch;
+              if (p && p.done) { var r = p.done(); if (r && r.catch) r.catch(function () {}); }
+            } catch (e) { /* the clock stays white: cosmetic only */ }
+          };
           setTimeout(function () {
             try {
               var sp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SplashScreen;
               if (sp && sp.hide) sp.hide();
             } catch (e) { /* nothing to hide */ }
+            window.__stackdLaunchDone();
           }, 8000);
         } catch (e) { /* never block boot */ }
       })();
@@ -79,8 +89,8 @@
       /* v0.81: theme-aware splash — dark users used to get a white splash
          snapping to a dark app at fade end. invert(1) flips the monochrome
          logo; the wordmark recolors explicitly. */
-      :root[data-theme="dark"] #splash-screen { background: #0b0f19; }
-      :root[data-theme="dark"] #splash-title { color: #f8fafc; }
+      :root[data-theme="dark"] #splash-screen { background: #000000; } /* 1.4.0 (DB-2): black theme */
+      :root[data-theme="dark"] #splash-title { color: #f5f5f5; }
       :root[data-theme="dark"] #splash-logo { filter: invert(1); }
       /* v0.81: on native the held NATIVE splash is the only splash — the web
          one never paints (single continuous splash, no logo jump). */
@@ -136,13 +146,13 @@
     <script defer src="src/utils/keyboard.js?v=85"></script>
     <script defer src="src/attachments.js?v=82"></script>
     <script defer src="src/loan-engine.js?v=1"></script>
-    <script defer src="src/store.js?v=128"></script>
+    <script defer src="src/store.js?v=129"></script>
     <script defer src="src/quick-add.js?v=3"></script>
-    <script defer src="src/components.js?v=137"></script>
-    <script defer src="src/widgets.js?v=126"></script>
+    <script defer src="src/components.js?v=138"></script>
+    <script defer src="src/widgets.js?v=127"></script>
     <script defer src="src/widgets-native.js?v=126"></script>
     <script defer src="src/insights.js?v=126"></script>
-    <script defer src="src/views.js?v=131"></script>
+    <script defer src="src/views.js?v=132"></script>
     <script defer src="src/router.js?v=124"></script>
     <script defer src="src/export.js?v=83"></script>
     <script defer src="src/import.js?v=124"></script>
@@ -150,7 +160,7 @@
     <script defer src="src/bank-connect.js?v=77"></script>
     <script defer src="src/pro.js?v=75"></script>
     <script defer src="src/app-lock.js?v=3"></script>
-    <script defer src="src/main.js?v=91"></script>
+    <script defer src="src/main.js?v=92"></script>
     <!-- 1.2.0 (UX-10): pdf-lib (Receipts PDF export). Last on purpose: it is
          the largest script and nothing needs window.PDFLib before a tap. -->
     <script defer src="src/libs/pdf-lib.min.js"></script>

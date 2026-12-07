@@ -38,6 +38,7 @@ class StackdBridgeViewController: CAPBridgeViewController {
             webView?.scrollView.bottomEdgeEffect.isHidden = true
         }
         hideFormAccessoryBar()
+        bridge?.registerPluginInstance(StackdLaunchPlugin())
     }
 
     // 1.4.0 (KB-4, docs/keyboard-plan.md): no ‹ › ✓ bar over the keyboard.
@@ -60,5 +61,26 @@ class StackdBridgeViewController: CAPBridgeViewController {
             noBar = made
         }
         if let cls = noBar { object_setClass(content, cls) }
+    }
+}
+
+// 1.4.0 (LS-2, docs/launch-screen-plan.md): the launch page is black in every
+// mode, so Info.plist starts the status bar white (UIStatusBarStyleLightContent;
+// CAPBridgeViewController.setStatusBarDefaults applies the same key to this
+// controller, so it stays white while the splash is held). When the page hides
+// the splash it calls StackdLaunch.done(): the status bar follows the phone's
+// mode again, as before. Registered in StackdBridgeViewController.capacitorDidLoad,
+// before the page loads, so Capacitor.Plugins.StackdLaunch exists from the start.
+@objc(StackdLaunchPlugin)
+public class StackdLaunchPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "StackdLaunchPlugin"
+    public let jsName = "StackdLaunch"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "done", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func done(_ call: CAPPluginCall) {
+        bridge?.statusBarStyle = .default
+        call.resolve()
     }
 }

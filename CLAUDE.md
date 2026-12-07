@@ -816,6 +816,33 @@ which writes every icon file: iPhone Light / Dark (see-through) / Tinted in
 (Themed) layer and a full-bleed background. Never run `capacitor-assets`
 alone: it drops Dark, Tinted and Themed. `appIcon.test.js` guards the files.
 
+## Launch screen (1.4.0)
+
+`docs/launch-screen-plan.md` is the reference. Comment tag `// 1.4.0 (LS-N)`.
+The launch screen is the one-line lockup (logo left of "Stack'd") in white on
+pure black, in every mode, on iPhone and Android (the web build keeps its own
+`#splash-screen`). `node tools/assets.cjs splash` draws it; iOS shows the
+2732 px square scaled to the screen height, so the lockup is 553 px wide there
+(44% of an iPhone 16 Pro). Android's launch theme (`values/styles.xml`, no
+night override) shows `@drawable/splash_lockup` from `tools/launch-screen.cjs`.
+iOS starts the status bar white (`Info.plist` UIStatusBarStyleLightContent);
+`main.js` hands it back through `window.__stackdLaunchDone()` →
+`StackdLaunch.done()` (plugin in `SceneDelegate.swift`) when it hides the
+splash. `npm run assets:gen` reformats one element of `AndroidManifest.xml`:
+discard that change.
+
+## Dark theme on black (1.4.0)
+
+`docs/dark-black-plan.md` is the reference. Comment tag `// 1.4.0 (DB-N)`.
+The dark theme sits on pure black with neutral greys (no blue tint): page
+`#000000`, cards and sheets `#161616`, inner tiles and inputs `#0c0c0c`, pills
+`#262626`, text `#f5f5f5` / `#a1a1aa` / `#8a8a93`. It was navy (`#0b0f19`,
+`#161e2e`, slate). Colours set in JS for the dark side (`_themeColors()`, the
+expanded graph, ring tracks) and the phone widgets (`Snapshot.swift`,
+Android `values-night`) follow the same values. `darkTheme.test.js` fails on
+any navy/slate surface colour left in code. A new dark colour must keep text
+≥ 4.5 : 1 on the page, the cards and the inner tiles.
+
 ## User journey (UJ, 2026-11-08)
 
 `docs/user-journey-plan.md` is the reference. `docs/user-journey/inventory.md`

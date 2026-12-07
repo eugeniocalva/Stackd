@@ -803,6 +803,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (sp && sp.hide) {
         try { sp.hide({ fadeOutDuration: 300 }); } catch (e) { /* head safety timer covers us */ }
       }
+      // 1.4.0 (LS-2): the status bar was white over the black launch page
+      if (typeof window.__stackdLaunchDone === 'function') window.__stackdLaunchDone();
       const splash = document.getElementById('splash-screen');
       if (splash) splash.remove(); // never painted (.native-boot); drop the node
       setTimeout(_finishBoot, 350);

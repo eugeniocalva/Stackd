@@ -76,7 +76,7 @@ what that tool can't make, and repairs what it would undo if it ran on its own:
   - The foreground is re-made at full resolution. Today `capacitor-assets` makes it
     at 48 dp, and the icon's 16.7% inset stretches it to 72 dp (1.5×, slightly soft).
   - The old-style `ic_launcher.png` / `_round.png` (Android 7) follow the new size.
-  - `ic_stackd*` (the Android launch screen icon) is not touched.
+  - `ic_stackd*` (the Android launch screen icon) is not touched (later removed by the launch screen round, `docs/launch-screen-plan.md`).
 
 ### AI-3 · Checks
 - Unit test (`appIcon.test.js`), reading the files:
@@ -122,7 +122,7 @@ Nothing is committed before the owner's OK on the screenshots; no TestFlight bui
   only the foreground and Themed layers keep the 16.7% inset.
 - Android sizes: foreground / background / monochrome at 72 dp (54…288 px),
   the Android 7 square and round icons at 48 dp (36…192 px). `ic_stackd*`
-  (Android launch screen) untouched.
+  (Android launch screen) untouched here; the launch screen round removed it.
 - iPhone: `AppIcon-512@2x.png` (RGB, no alpha), `-dark.png` (RGBA, see-through),
   `-tinted.png` (grayscale RGB, no alpha); `Contents.json` with the
   `luminosity` appearances. Not compiled yet: the next iOS CI build is the

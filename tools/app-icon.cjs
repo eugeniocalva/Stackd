@@ -6,8 +6,7 @@
 // It runs after @capacitor/assets, which only knows a single light icon: this
 // step adds what that tool can't make (iPhone Dark + Tinted, Android Themed)
 // and replaces its icon files, so running the whole chain again never loses
-// them. The splash screens and Android's launch-screen icon (ic_stackd*) are
-// not touched.
+// them. The launch screens are not touched (tools/launch-screen.cjs, 1.4.0 LS).
 const fs = require('fs');
 const path = require('path');
 // sharp comes with @capacitor/assets (a devDependency); loaded on first use,

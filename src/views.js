@@ -4932,7 +4932,7 @@ Object.assign(window.Views, {
           const { totalAllocated, totalSpent } = totals;
           const slices = totals.slices || [];
           const isDark = state.activeTheme === 'dark';
-          const trackColor = isDark ? '#1f293d' : '#e2e8f0';
+          const trackColor = isDark ? '#262626' : '#e2e8f0'; // 1.4.0 (DB-2): black theme
 
           // 1.2.2 (HG-8): the slices (5 biggest + Others at most, biggest
           // first, palette colours), then the remaining budget as the track —

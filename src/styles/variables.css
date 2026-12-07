@@ -142,24 +142,26 @@
 
 :root[data-theme="dark"],
 html.dark {
-  /* Colors - Modern Mobile-First Dark Theme */
-  --bg-base: #0b0f19;          /* Slate 950 deep base */
-  --bg-surface: #161e2e;       /* Slate 900 card surface */
-  --bg-surface-elevated: rgba(22, 30, 46, 0.85); /* Glass elevated card base */
-  --bg-surface-sunken: #111827; /* Sunken container/input background */
-  --bg-surface-dim: #1f293d;    /* Dimmed backdrop surface */
+  /* 1.4.0 (DB-1, docs/dark-black-plan.md): the dark theme sits on pure black
+     with neutral greys (no blue tint), like the launch screen. Was navy
+     (#0b0f19 page, #161e2e cards, slate greys). */
+  --bg-base: #000000;          /* page */
+  --bg-surface: #161616;       /* cards and sheets */
+  --bg-surface-elevated: rgba(22, 22, 22, 0.85); /* Glass elevated card base */
+  --bg-surface-sunken: #0c0c0c; /* Sunken container/input background */
+  --bg-surface-dim: #262626;    /* Dimmed backdrop surface, pills */
   
-  --text-primary: #f8fafc;     /* Slate 50 near-white high contrast */
-  --text-secondary: #94a3b8;   /* Slate 400 crisp subtext (WCAG AAA 7.1:1) */
-  --text-tertiary: #64748b;    /* Slate 500 muted text */
-  --text-placeholder: #475569; /* Slate 600 input placeholder */
+  --text-primary: #f5f5f5;     /* near-white: 16.6:1 on the card */
+  --text-secondary: #a1a1aa;   /* 7.1:1 on the card */
+  --text-tertiary: #8a8a93;    /* 5.3:1 on the card */
+  --text-placeholder: #6b6b73; /* input placeholder */
   
   /* Primary Accent & Action Tokens for Dark Mode */
-  --color-primary: #f8fafc;    /* High contrast primary white on dark */
-  --color-primary-dim: #e2e8f0;
-  --color-primary-bg: #1f293d;  /* Dark pill background */
+  --color-primary: #f5f5f5;    /* High contrast primary white on dark */
+  --color-primary-dim: #e4e4e7;
+  --color-primary-bg: #262626;  /* Dark pill background */
   --color-accent: #38bdf8;     /* Electric sky blue for active controls */
-  --text-on-primary: #0b0f19;  /* Dark text on light primary buttons */
+  --text-on-primary: #000000;  /* Dark text on light primary buttons */
   
   --grad-primary: #38bdf8;
   --grad-surface: transparent;
@@ -179,21 +181,21 @@ html.dark {
   --color-warning-bg: rgba(120, 53, 15, 0.35);
   --color-warning-text: #fcd34d; /* Amber 300 readable on dark warning-bg */
 
-  --color-balance-val: #f8fafc;
+  --color-balance-val: #f5f5f5;
   --color-tx-expense: var(--text-primary);
-  --color-transfer-val: #8ab4f0; /* 7.8:1 on the dark surface */
-  --color-balance-bg: #161e2e;
+  --color-transfer-val: #8ab4f0; /* 8.5:1 on the dark card */
+  --color-balance-bg: #161616;
   
   /* Glassmorphism Tokens - Dark Mode */
-  --glass-bg: rgba(22, 30, 46, 0.82);
+  --glass-bg: rgba(22, 22, 22, 0.82);
   --glass-border: rgba(255, 255, 255, 0.1);
   --glass-blur: 16px;
   --color-overlay: rgba(0, 0, 0, 0.7);
 
-  --bg-header: rgba(11, 15, 25, 0.85);
+  --bg-header: rgba(0, 0, 0, 0.85);
   --header-scrolled-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   
-  --color-border: rgba(51, 65, 85, 0.6);
+  --color-border: rgba(255, 255, 255, 0.10);
   --border-color: var(--color-border);
 
   /* 1.2.0 (UX round) visual layer — dark twins */

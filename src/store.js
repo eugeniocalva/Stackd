@@ -18,7 +18,8 @@ const DEFAULT_CATEGORIES = [
 
 window.Store = {
   // v0.65: every color holds >=3:1 (WCAG graphics) against both card surfaces
-  // (#ffffff light, #161e2e dark) — used for chart lines, icon glyphs, accents.
+  // (#ffffff light, #161616 dark since 1.4.0 DB, was #161e2e) — used for chart
+  // lines, icon glyphs, accents.
   // v0.89 P8d: the account "type" is a closed enum, and the ENGLISH value is
   // what gets stored on the record (and exported) — only its label is
   // localized, by stable value. Anything unrecognised (older/imported data)
