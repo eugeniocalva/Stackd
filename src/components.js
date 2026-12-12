@@ -4103,10 +4103,21 @@ window.Components = {
     // ── The shared tap-to-focus controller (Goals P1, Analytics P2) ──────────
     // A ring: slices [{ id, name, icon, value, color, members? }] drawn
     // biggest first, then (Goals only) the track value; in a square box.
+    // 1.4.0 (RC-1, docs/ring-clip-plan.md): the padding a box needs so the
+    // focused arc (FOCUS_IN.dOut scaled by outer / 82) stays inside the canvas.
+    // 7 for Goals' 180 px box (unchanged); the 280 px Analytics ring used 7 too
+    // and its focused slice grew ~10 px past an 8 px margin, so the canvas cut
+    // it flat. Leaves a pixel for antialiasing.
+    padFor(box) {
+      const grow = this.FOCUS_IN.dOut / 82;
+      const outerMax = (box / 2 - 1.5) / (1 + grow);
+      return Math.max(7, Math.ceil((box - 2 - 2 * outerMax) / 2));
+    },
+
     layout(slices, track, box, opts) {
       const size = box || 180;
       const values = slices.map(sl => sl.value).concat(track == null ? [] : [track]);
-      const geo = this.geometry(values, Object.assign({ box: size }, opts && opts.cutout ? { cutout: opts.cutout } : {})); // 1.3.2 (AB-2)
+      const geo = this.geometry(values, Object.assign({ box: size, padding: this.padFor(size) }, opts && opts.cutout ? { cutout: opts.cutout } : {})); // 1.3.2 (AB-2); 1.4.0 (RC-1)
       const zones = this.hitZones(geo.arcs, values.map((v, i) => i < slices.length));
       return { geo, zones, count: values.length, hasTrack: track != null, box: size, scale: geo.outer / 82 };
     },
@@ -4816,7 +4827,7 @@ window.Components = {
           responsive: true,
           maintainAspectRatio: false,
           events: [],
-          layout: { padding: 7 },
+          layout: { padding: CR.padFor(pass.ring.box) }, // 1.4.0 (RC-1): room for the focused slice
           plugins: { legend: { display: false }, tooltip: { enabled: false } }
         },
         plugins: [CR.labelPlugin(ringLabels), CR.plugin()]

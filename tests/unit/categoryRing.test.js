@@ -116,6 +116,18 @@ describe('CategoryRing.fold, geometry and tap zones', () => {
   beforeEach(boot);
   const items = (n) => Array.from({ length: n }, (_, i) => ({ id: `c${i}`, value: 100 - i }));
 
+  // 1.4.0 (RC-1, docs/ring-clip-plan.md): the focused slice never leaves the canvas
+  it('every ring size keeps room for its focused slice; Goals keeps its 7 px', () => {
+    const CR = C().CategoryRing;
+    expect(CR.padFor(180)).toBe(7);
+    for (let box = 160; box <= 320; box += 4) {
+      const ring = CR.layout([{ id: 'a', value: 3 }, { id: 'b', value: 1 }], null, box, { cutout: 0.58 });
+      const focusedOuter = ring.geo.outer + CR.FOCUS_IN.dOut * ring.scale;
+      expect(focusedOuter, `box ${box}`).toBeLessThanOrEqual(box / 2 - 1);
+      expect(ring.geo.outer, `box ${box}`).toBeGreaterThan(box / 2 - 14); // the ring stays the box's size
+    }
+  });
+
   it('up to 6 categories keep their own slice; from 7 the 5 biggest do and the rest fold into Others (never one member)', () => {
     const CR = C().CategoryRing;
     expect(CR.fold(items(6)).named).toHaveLength(6);
@@ -680,7 +692,7 @@ describe('the Analytics ring', () => {
     expect(chart.config.plugins.map(p => p.id)).toEqual(['stackdRingLabels', 'stackdRingFocus']);
     expect(abox().classList.contains('ring-box--xl')).toBe(true);
     expect(abox().style.width).toBe('280px');
-    expect(D()._ringPass.ring.geo.outer).toBe(132); // (280 - 14 - 2) / 2
+    expect(D()._ringPass.ring.geo.outer).toBe(129); // (280 - 20 - 2) / 2: 1.4.0 (RC-1) padding 10 keeps the focused slice inside
     expect(rv().querySelectorAll('#analytics-ring-box .ring-arc-btn')).toHaveLength(7);
     expect(rv().querySelectorAll('#analytics-ring-box .ring-badge')).toHaveLength(0);
     expect(rv().querySelector('.ring-arc-group').getAttribute('aria-label')).toBe('Categories. Choose one to see its share.');

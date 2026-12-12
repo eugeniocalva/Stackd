@@ -254,10 +254,12 @@ test.describe('Goals ring: tap to focus', () => {
       p.afterDatasetDraw = orig;
       return { seen, after: ch.getDatasetMeta(0).data.map(e => [r1(e.outerRadius), r1(e.innerRadius)]) };
     });
-    // resting 132 / 76.6 (cutout 58 %); x(132 / 82): focused +9.7 / -6.4, the others -3.2 / +6.4
-    expect(radii.after[0]).toEqual([132, 76.6]);
-    expect(radii.seen[1]).toEqual([141.7, 70.1]);
-    expect(radii.seen[0]).toEqual([128.8, 83]);
+    // 1.4.0 (RC-1): padding 10 — resting 129 / 74.8 (cutout 58 %); x(129 / 82): focused
+    // +9.4 / -6.3, the others -3.1 / +6.3; the focused 138.4 stays inside the 140 px half-box
+    expect(radii.after[0]).toEqual([129, 74.8]);
+    expect(radii.seen[1]).toEqual([138.4, 68.5]);
+    expect(radii.seen[0]).toEqual([125.9, 81.1]);
+    expect(radii.seen[1][0]).toBeLessThanOrEqual(140 - 1);
     await expect(page.locator('#analytics-cat-list .cat-swipe')).toHaveCount(7);
     await page.evaluate(() => window.Store.emit());
     await expect(ring).toHaveClass(/is-focused/);
