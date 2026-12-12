@@ -340,7 +340,7 @@ test.describe('Journey B1 — Nora, first-time user', () => {
     await expect(page).toHaveURL(/#settings$/);
     await expect(page.locator('h1.header-title')).toHaveText('Others');
     await expect(page.locator('#btn-manage-accounts .list-item-subtitle')).toHaveText('2 accounts');
-    await expect(page.locator('a[href="#categories"] .list-item-subtitle')).toHaveText('14 categories');
+    await expect(page.locator('a[href="#categories"] .list-item-subtitle')).toHaveText('13 categories'); // 1.4.0 (OB-2): the opening-balance category is not counted
     await expect(page.locator('#purchases-settings-subtitle')).toHaveText('Free plan — up to 2 accounts and the default categories');
     const sections = page.locator('#router-view .section-title');
     for (const title of ['Manage', 'In-app purchases', 'Region Setting', 'Tab bar', 'Privacy', 'Appearance', 'Data', 'Support', 'Danger Zone']) {

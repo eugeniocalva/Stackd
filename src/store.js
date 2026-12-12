@@ -26,6 +26,29 @@ window.Store = {
   // falls through to the raw stored string rather than showing a bare key.
   ACCOUNT_TYPES: ['Bank', 'Debit card', 'Cash', 'Savings', 'Credit card', 'Investment', 'Wallet', 'Account'],
 
+  // 1.4.0 (OB-1, docs/opening-balance-plan.md): cat_balance only holds each
+  // account's opening balance — it belongs to the account, never to a list
+  // you pick, browse or budget (Categories, Goals, New Log, filters). Old
+  // hand-made entries in it still read, as "Balance correction".
+  SYSTEM_CATEGORY: 'cat_balance',
+  pickableCategories(list) {
+    return (list || this.state.categories || []).filter(c => c && c.id !== this.SYSTEM_CATEGORY);
+  },
+  // the name a category shows (the system one is labelled, never its stored name)
+  categoryLabel(cat) {
+    if (!cat) return '';
+    if (cat.id === this.SYSTEM_CATEGORY && window.I18n) return window.I18n.t('cat.balanceCorrection');
+    return cat.name;
+  },
+
+  // 1.4.0 (OB-3): a limit on the system category is no limit at all; boot
+  // drops one left from before. Idempotent; saves only when it changed.
+  _healSystemBudgets() {
+    const before = this.state.budgets.length;
+    this.state.budgets = this.state.budgets.filter(b => b.categoryId !== this.SYSTEM_CATEGORY);
+    if (this.state.budgets.length !== before) window.StackdDB.save('budgets', this.state.budgets);
+  },
+
   accountTypeLabel(value) {
     if (!value) return window.I18n ? window.I18n.t('accType.Account') : 'Account';
     if (!this.ACCOUNT_TYPES.includes(value) || !window.I18n) return value;
@@ -608,6 +631,7 @@ window.Store = {
     this._healRestoredImportKeys(); // 1.0.2 (BUG-32)
     this._healMultilineNotes(); // 1.0.2 (R1)
     this._healTagLinks(); // 1.2.0 (UX-9)
+    this._healSystemBudgets(); // 1.4.0 (OB-3)
     this._processRecurringTransactions();
     // 1.2.0 (UX-10): the settled attachment index, then the orphan sweep —
     // files no row references (a crash between a change and its cleanup, a
@@ -3893,6 +3917,7 @@ window.Store = {
       }
 
       case 'SAVE_BUDGET': {
+        if (payload && payload.categoryId === this.SYSTEM_CATEGORY) break; // 1.4.0 (OB-3): never budgeted
         // 1.0.3 (BUG-140, D3) optional `effectiveFrom` ('YYYY-MM', the month
         // viewed in Goals) and `limits` (a CSV restore) keep a limit history:
         // a changed limit applies from `effectiveFrom` on and replaces any

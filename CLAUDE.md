@@ -809,6 +809,23 @@ and the % pill from the old values to the new ones (`Components.CountUp`, 0.7 s,
 none under reduced motion; `AnalyticsView._rollFigures`, only when the mode alone
 changed). `docs/balance-switch-plan.md` is the reference.
 
+## Opening-balance category (1.4.0)
+
+`docs/opening-balance-plan.md`. `cat_balance` (stored name "Adjustment") only
+holds opening balances: it belongs to the account. Every list you pick, browse
+or budget from goes through `Store.pickableCategories()` (Categories, Goals,
+New Log, pickers, filters, tag move targets); names go through
+`Store.categoryLabel()` ("Balance correction" for an old hand-made entry).
+`SAVE_BUDGET` ignores it and `_healSystemBudgets()` drops a stored limit. A new
+category list must use `pickableCategories`.
+
+## Goals limit editor header (1.4.0)
+
+`docs/goals-editor-header-plan.md`. The limit editor wears the edit pages'
+header (`.bdg-editor-head`: icon + category name on one line with …, round ✕
+`#btn-bdg-back`); Save is the `#btn-bdg-save` "Save Changes" button at the end
+of the form. No page keeps the old centred ← title ✓ bar.
+
 ## App icon (1.4.0)
 
 `docs/app-icon-plan.md` is the reference. Comment tag `// 1.4.0 (AI-N)`.

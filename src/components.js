@@ -1334,7 +1334,7 @@ window.Components = {
         <div class="list-item-content" style="min-width: 0;${dimStyle}">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
             <div class="list-item-title" style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
-              <span class="tx-item-title-text" style="${ELLIPSIS}">${isOpeningBalance ? window.I18n.t('export.txType.opening_balance') : category ? esc(category.name) : (transaction.transferRef ? window.I18n.t('common.transfer') : window.I18n.t('common.uncategorized'))}</span>
+              <span class="tx-item-title-text" style="${ELLIPSIS}">${isOpeningBalance ? window.I18n.t('export.txType.opening_balance') : category ? esc(window.Store.categoryLabel(category)) : (transaction.transferRef ? window.I18n.t('common.transfer') : window.I18n.t('common.uncategorized'))}</span>
             </div>
             <div class="list-item-value ${amountClass}" style="flex-shrink: 0; white-space: nowrap;">${formattedAmount}</div>
           </div>
@@ -1846,7 +1846,7 @@ window.Components = {
     show(pageKey) {
       const filters = pageKey === 'history' ? window.Store.state.historyFilters : window.Store.state.analyticsFilters;
       const accounts = window.Store.orderedAccounts(); // 1.2.2 (HG-12): the user's order
-      const categories = window.Store.state.categories;
+      const categories = window.Store.pickableCategories(window.Store.state.categories); // 1.4.0 (OB-2)
       const esc = (v) => String(v == null ? '' : v)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -5647,7 +5647,7 @@ window.Components = {
       const moveTargets = () => {
         const from = catOf(removeCat);
         const hint = from && from.typeHint;
-        return cats().filter(c => c.id !== removeCat && (!hint || !c.typeHint || c.typeHint === hint))
+        return S.pickableCategories(cats()).filter(c => c.id !== removeCat && (!hint || !c.typeHint || c.typeHint === hint))
           .sort((a, b) => S.compareAlpha(a, b)).map(c => c.id);
       };
       const confirmHtml = () => {
@@ -6176,7 +6176,7 @@ window.Components = {
       modalBackdrop.setAttribute('aria-modal', 'true');
       modalBackdrop.setAttribute('aria-labelledby', 'csm-title');
 
-      const categories = window.Store.getState().categories || [];
+      const categories = window.Store.pickableCategories(window.Store.getState().categories || []); // 1.4.0 (OB-2)
       const filteredCategories = categories.filter(c => !typeHint || c.typeHint === typeHint || c.typeHint === 'both' || typeHint === 'both');
       const sortedCategories = [...filteredCategories].sort((a, b) => window.Store.compareAlpha(a, b));
 
@@ -6275,7 +6275,7 @@ window.Components = {
       modalBackdrop.id = 'expanded-graph-modal';
 
       const accounts = window.Store.orderedAccounts((state && state.accounts) ? state.accounts : (window.Store.state ? window.Store.state.accounts : [])); // 1.2.2 (HG-12)
-      const categories = (state && state.categories) ? state.categories : (window.Store.state ? window.Store.state.categories : []);
+      const categories = window.Store.pickableCategories((state && state.categories) ? state.categories : (window.Store.state ? window.Store.state.categories : [])); // 1.4.0 (OB-2)
 
       const savedFilters = (window.Store.state && window.Store.state.expandedGraphFilters)
         ? window.Store.state.expandedGraphFilters

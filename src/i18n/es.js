@@ -1497,6 +1497,7 @@ window.I18n.dicts.es = {
   // ── 1.0.1 (BUG-18) inline field errors ──
   'form.amountRequired': 'Introduce un importe mayor que cero.',
   'account.nameRequired': 'Introduce un nombre para la cuenta.',
+  'cat.balanceCorrection': 'Corrección de saldo',
   'cat.nameRequired': 'Introduce un nombre para la categoría.',
   // ── 1.0.1 (BUG-11) unique category names ──
   'cat.duplicateName': 'Ya existe una categoría llamada "{name}".',
