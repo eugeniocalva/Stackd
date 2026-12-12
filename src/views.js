@@ -121,7 +121,7 @@ function createCategoryOptions(categories, selectedId, includeDefaultOption = tr
   let options = [...categories]
     .sort((a, b) => window.Store.compareAlpha(a, b))
     .map(cat => 
-      `<option value="${cat.id}" ${cat.id === selectedId ? 'selected' : ''}>${esc(cat.name)}</option>` // 1.0.2 (BUG-24)
+      `<option value="${cat.id}" ${cat.id === selectedId ? 'selected' : ''}>${esc(window.Store.categoryLabel(cat))}</option>` // 1.0.2 (BUG-24); 1.4.0 (OB-2) label
     ).join('');
 
   if (includeDefaultOption) {
@@ -2959,7 +2959,8 @@ window.Views = {
       const updateCategories = () => {
         const type = typeInput.value;
         const latestCategories = window.Store.getState().categories;
-        let filteredCategories = latestCategories.filter(c => c.typeHint === type || c.typeHint === 'both');
+        // 1.4.0 (OB-2): never the opening-balance category (an edited old correction keeps it below)
+        let filteredCategories = window.Store.pickableCategories(latestCategories).filter(c => c.typeHint === type || c.typeHint === 'both');
         if (editedTx && editedTx.categoryId && type === editedType && !filteredCategories.some(c => c.id === editedTx.categoryId)) {
           const stored = latestCategories.find(c => c.id === editedTx.categoryId);
           if (stored) filteredCategories = filteredCategories.concat(stored);
@@ -4157,9 +4158,11 @@ Object.assign(window.Views, {
           </div>`;
       };
 
-      const income = state.categories.filter(c => c.typeHint === 'income').sort((a, b) => window.Store.compareAlpha(a, b));
-      const expense = state.categories.filter(c => c.typeHint === 'expense').sort((a, b) => window.Store.compareAlpha(a, b));
-      const both = state.categories.filter(c => c.typeHint === 'both').sort((a, b) => window.Store.compareAlpha(a, b));
+      // 1.4.0 (OB-2): the opening-balance category is not a category you browse
+      const listed = window.Store.pickableCategories(state.categories);
+      const income = listed.filter(c => c.typeHint === 'income').sort((a, b) => window.Store.compareAlpha(a, b));
+      const expense = listed.filter(c => c.typeHint === 'expense').sort((a, b) => window.Store.compareAlpha(a, b));
+      const both = listed.filter(c => c.typeHint === 'both').sort((a, b) => window.Store.compareAlpha(a, b));
 
       return `
         <div class="container" style="padding-bottom: 100px;">
@@ -4460,7 +4463,8 @@ Object.assign(window.Views, {
       // 1.2.0 (UX-7): the summary ring is split per budgeted category.
       const segments = [];
 
-      let displayedCategories = state.categories.filter(c => c.typeHint === this.currentBudgetFilter || c.typeHint === 'both');
+      // 1.4.0 (OB-3): never a limit on the opening-balance category
+      let displayedCategories = window.Store.pickableCategories(state.categories).filter(c => c.typeHint === this.currentBudgetFilter || c.typeHint === 'both');
 
       // Sort categories: Budgeted first, then alphabetical
       displayedCategories.sort((a, b) => {
@@ -4702,17 +4706,14 @@ Object.assign(window.Views, {
 
       return `
         <div class="absolute-pane animate-slide-up" style="background: var(--bg-body); z-index: 100;">
-          <div class="header-nav" style="display: flex; justify-content: space-between; align-items: center; padding: var(--space-4); background: var(--bg-surface); border-bottom: 1px solid var(--border-color);">
-            <button class="btn btn-icon" id="btn-bdg-back" style="color: var(--text-secondary);">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-            </button>
-            <h2 style="font-size: 1.1rem; margin: 0; display: flex; align-items: center; gap: 8px;"><i data-lucide="${cat.icon}" style="width: 20px; height: 20px;"></i> ${esc(cat.name)}</h2>
-            <button class="btn btn-icon" id="btn-bdg-save" style="color: var(--color-accent);">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-          </div>
-
-          <div class="container" style="padding-top: var(--space-6); padding-bottom: 100px;">
+          <div class="container" style="padding-bottom: 100px;">
+            <!-- 1.4.0 (GE-1, docs/goals-editor-header-plan.md): the edit pages' header —
+                 the category's icon + name on one line (… when too long), the round ✕;
+                 Save is the button at the end of the form (was ← name ✓) -->
+            <div class="bdg-editor-head">
+              <h1 class="header-title bdg-editor-title"><i data-lucide="${escapeAttr(cat.icon)}" aria-hidden="true"></i><span>${esc(cat.name)}</span></h1>
+              <button type="button" class="page-close" id="btn-bdg-back" aria-label="${window.I18n.t('common.close')}"><i data-lucide="x" aria-hidden="true"></i></button>
+            </div>
             <div class="form-group">
               <label class="form-label" for="bdg-amount">${window.I18n.t('budget.monthlyLimit')}</label>
               <div style="position: relative;">
@@ -4744,8 +4745,10 @@ Object.assign(window.Views, {
               </label>
             </div>
 
+            <button type="button" id="btn-bdg-save" class="btn btn-primary" style="width: 100%; margin-top: var(--space-6);">${window.I18n.t('account.saveChanges')}</button>
+
             ${budget.amount ? `
-            <button id="btn-bdg-delete" class="btn" style="width: 100%; margin-top: var(--space-6); color: var(--color-expense); background: var(--color-expense-bg); border: none;">${window.I18n.t('budget.removeLimit')}</button>
+            <button id="btn-bdg-delete" class="btn" style="width: 100%; margin-top: var(--space-3); color: var(--color-expense); background: var(--color-expense-bg); border: none;">${window.I18n.t('budget.removeLimit')}</button>
             ` : ''}
 
             <style>
@@ -5723,7 +5726,7 @@ Object.assign(window.Views, {
                 <div class="list-item-icon" style="margin: 0;"><i data-lucide="tag"></i></div>
                 <div>
                   <div class="list-item-title">${window.I18n.t('others.categories')}</div>
-                  <div class="list-item-subtitle">${window.I18n.t('others.categoryCount', { count: state.categories.length })}</div>
+                  <div class="list-item-subtitle">${window.I18n.t('others.categoryCount', { count: window.Store.pickableCategories(state.categories).length })}</div>
                 </div>
               </div>
               <i data-lucide="chevron-right" style="color: var(--text-tertiary); width: 20px; height: 20px;"></i>

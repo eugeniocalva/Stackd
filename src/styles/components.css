@@ -6042,3 +6042,11 @@ body.moneypad-open .modal-backdrop.open > .modal-content { margin-bottom: var(--
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* 1.4.0 (GE-1, docs/goals-editor-header-plan.md): the Goals limit editor's header —
+   the edit pages' title row; the category name stays on one line. */
+.bdg-editor-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-4); margin-bottom: var(--space-6); }
+.bdg-editor-title { display: flex; align-items: center; gap: var(--space-3); margin: 0; min-width: 0; }
+.bdg-editor-title > svg, .bdg-editor-title > [data-lucide] { width: 0.9em; height: 0.9em; flex-shrink: 0; }
+.bdg-editor-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.page-close { border: 0; padding: 0; cursor: pointer; }
