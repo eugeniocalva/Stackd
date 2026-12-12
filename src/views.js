@@ -304,6 +304,13 @@ window.Views = {
       // pass and needs the same context + bar-chart series — stash, don't
       // recompute (each computeNetFlowData is a 12-bucket scan).
       this._pass = { ctx, chartData, currency: aggSel.currency };
+      // 1.4.0 (CU-2): the figures this render shows, and the ones it replaces
+      // when only the Today / period-end switch moved (same period, accounts
+      // and currency): attachEvents turns the old into the new.
+      const figKey = JSON.stringify([filters.period, filters.accounts || [], aggSel.currency]);
+      const last = this._figures;
+      this._figures = { key: figKey, mode: balanceMode, hero: currentBalance, net: deltaC, pct, color };
+      this._rollFrom = (last && last.key === figKey && last.mode !== balanceMode) ? last : null;
 
       const donutData = window.Store.computeCategoryDistribution(effectiveFilters, 'expense');
       const donutHtml = window.Components.CategoryDonutChart.render(donutData, 'expense', aggSel.currency); // 1.0.2 (BUG-63)
@@ -344,8 +351,8 @@ window.Views = {
       const upcomingNoteHtml = (upcoming.count > 0 && rangeEnd > todayStr) ? `
             <div class="upcoming-note" id="analytics-upcoming-note">
               <div class="upcoming-note-line"><i data-lucide="info" aria-hidden="true"></i><span>${window.I18n.t(balanceMode === 'end' ? 'analytics.upcomingIncluded' : 'analytics.upcomingExcluded', { count: upcoming.count })}</span></div>
-              <div class="upcoming-note-total">${window.I18n.t('analytics.upcomingTotal', { net: `<span class="upcoming-note-amt">${esc(upcomingNetStr)}</span>` })}</div>
-            </div>` : '';
+              ${balanceMode === 'end' ? '' : `<div class="upcoming-note-total">${window.I18n.t('analytics.upcomingTotal', { net: `<span class="upcoming-note-amt">${esc(upcomingNetStr)}</span>` })}</div>`}
+            </div>` : ''; // 1.4.0 (CU-3): the period-end view's figure already holds the total
       const balanceModeToggleHtml = straddlesToday ? `
             <div style="display: flex; justify-content: center; margin-bottom: var(--space-4);">
               <div class="chart-toggle-group" id="balance-mode-toggle">
@@ -371,22 +378,20 @@ window.Views = {
             <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: var(--color-primary); opacity: 0.05; border-radius: 30px; filter: blur(40px);"></div>
             
             <p class="section-title" style="margin-bottom: var(--space-1); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.75rem; opacity: 0.8;">${isProjected ? window.I18n.t('analytics.projectedBalance', { date: endShortLabel }) : (clampToToday ? window.I18n.t('analytics.totalNetBalanceToday') : window.I18n.t('analytics.totalNetBalance'))}</p>
-            <h2 style="font-family: var(--font-family-display); font-size: ${heroFontSize}; font-weight: 800; margin-bottom: ${upcomingNoteHtml ? 'var(--space-2)' : 'var(--space-4)'}; color: var(--text-primary); letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums;">
-              ${balanceStr}
-            </h2>
+            <h2 style="font-family: var(--font-family-display); font-size: ${heroFontSize}; font-weight: 800; margin-bottom: ${upcomingNoteHtml ? 'var(--space-2)' : 'var(--space-4)'}; color: var(--text-primary); letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums;" id="analytics-hero-value">${balanceStr}</h2>
             ${upcomingNoteHtml}
 
             <!-- DYNAMIC DELTA BADGE -->
             <div style="display: inline-flex; align-items: center; gap: var(--space-1); padding: 6px 12px; border-radius: 20px; background: ${bgColor}; color: ${textColor}; font-weight: 700; font-size: 0.85rem; margin-bottom: var(--space-6);">
               <i data-lucide="${pctIcon}" style="width: 14px; height: 14px;"></i>
-              <span${noBasisAttr}>${pctText}</span>
+              <span id="analytics-pct-value"${noBasisAttr}>${pctText}</span>
               <span style="opacity: 0.8; font-weight: 500; margin-left: 2px;">${deltaLabel}</span>
             </div>
             ${balanceModeToggleHtml}
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-2);">
               <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-4); background: var(--bg-surface-sunken); border-radius: var(--radius-lg); min-width: 0;">
                 <span class="text-secondary" style="font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; opacity: 0.7;">${window.I18n.t('history.netChange')}</span>
-                <span style="${statValueStyle} color: ${color};">${deltaStr}</span>
+                <span id="analytics-net-value" style="${statValueStyle} color: ${color};">${deltaStr}</span>
               </div>
               <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-4); background: var(--bg-surface-sunken); border-radius: var(--radius-lg); min-width: 0;">
                 <span class="text-secondary" style="font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; opacity: 0.7;">${window.I18n.t('analytics.previous')}</span>
@@ -422,6 +427,8 @@ window.Views = {
 
       window.Components.CategoryDonutChart.attachEvents(container, ctx.effectiveFilters, currency, { animate: !!isEntry });
 
+      this._rollFigures(container);
+
       // v0.64 - Today / period-end balance mode toggle
       container.querySelectorAll('#balance-mode-toggle .chart-toggle-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -433,6 +440,37 @@ window.Views = {
       });
 
       window.StackdHydrateIcons();
+    },
+
+    // 1.4.0 (CU-2, docs/balance-switch-plan.md): after a Today / period-end
+    // switch the big balance, the Net change and the % pill count from their
+    // old values to the new ones; the Net change colour turns with its sign.
+    _rollFigures(container) {
+      const from = this._rollFrom;
+      this._rollFrom = null;
+      const to = this._figures;
+      const CU = window.Components && window.Components.CountUp;
+      if (!from || !to || !CU) return;
+      const S = window.Store;
+      const ccy = (this._pass && this._pass.currency) || undefined;
+      const money = (v) => S.formatCurrency(v, ccy);
+      const signed = (v) => { const c = Math.round(v * 100) / 100; return `${c > 0 ? '+' : ''}${S.formatCurrency(c, ccy)}`; };
+      const pctFmt = (v) => S.formatPercent(v, { digits: 1, signed: true });
+      const go = (id, a, b, format) => {
+        if (a === null || b === null || a === undefined || b === undefined) return;
+        CU.run(container.querySelector('#' + id), { from: a, to: b, format });
+      };
+      go('analytics-hero-value', from.hero, to.hero, money);
+      go('analytics-net-value', from.net, to.net, signed);
+      go('analytics-pct-value', from.pct, to.pct, pctFmt);
+      const net = container.querySelector('#analytics-net-value');
+      if (net && from.color !== to.color && !CU.reduced()) {
+        net.style.transition = 'none';
+        net.style.color = from.color;
+        void net.offsetWidth;
+        net.style.transition = `color ${CU.MS}ms ease`;
+        net.style.color = to.color;
+      }
     },
 
     // v0.80: the bar chart and donut are tracked on their components; release

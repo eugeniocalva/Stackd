@@ -3526,6 +3526,38 @@ window.Components = {
   // scrolls with the digits, and it splits the text at the selection, so the
   // bar sits where the cursor really is. Nothing of the value reaches markup:
   // the copy is built with textContent.
+  // 1.4.0 (CU-1, docs/balance-switch-plan.md): a figure that changes in place
+  // (Analytics' Today ↔ period-end switch) counts from its old value to the
+  // new one in MS (0.7 s, easing out) instead of jumping. textContent only;
+  // the final text is the element's aria-label while it counts. Reduced
+  // motion: no animation.
+  CountUp: {
+    MS: 700,
+    reduced() {
+      try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+    },
+    // el shows the final text; it counts there from `from` (format(from))
+    run(el, { from, to, format, ms }) {
+      if (!el || typeof from !== 'number' || typeof to !== 'number' || typeof format !== 'function') return;
+      const toText = el.textContent.trim();
+      if (format(from) === toText || this.reduced()) return;
+      const dur = ms || this.MS;
+      const clock = () => ((window.performance && performance.now) ? performance.now() : Date.now());
+      const t0 = clock();
+      const ease = (k) => 1 - Math.pow(1 - k, 3);
+      el.setAttribute('aria-label', toText);
+      el.textContent = format(from);
+      const step = () => {
+        if (!el.isConnected) return;
+        const k = Math.min(1, (clock() - t0) / dur);
+        if (k >= 1) { el.textContent = toText; el.removeAttribute('aria-label'); return; }
+        el.textContent = format(from + (to - from) * ease(k));
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  },
+
   AmountCaret: {
     attach(input) {
       if (!input || input._amountCaret || typeof document === 'undefined') return null;

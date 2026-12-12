@@ -44,7 +44,8 @@ test.describe('Analytics upcoming note (1.4.0 UN)', () => {
     ]);
     await page.click('#balance-mode-toggle [data-mode="end"]');
     await expect(note.locator('.upcoming-note-line')).toHaveText('Includes 19 upcoming transactions');
-    await expect(note.locator('.upcoming-note-total')).toHaveText('Upcoming total: +€3,731.00');
+    // 1.4.0 (CU-3): the period-end figure already holds the total — one line
+    await expect(note.locator('.upcoming-note-total')).toHaveCount(0);
   });
 
   test('Italian: the same two lines in the app language', async ({ page }) => {

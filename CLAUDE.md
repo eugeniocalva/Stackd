@@ -803,6 +803,11 @@ microphone or speech engine of our own — voice is the keyboard's own mic.
 The note under Analytics' balance is always two centred lines: info icon +
 sentence (`analytics.upcomingIncluded/Excluded`), then
 `analytics.upcomingTotal` ("Upcoming total: ±amount", the amount never wraps).
+Since 1.4.0 CU the period-end view shows only the first line (its figure holds
+the total). Switching Today ↔ period end counts the big balance, the Net change
+and the % pill from the old values to the new ones (`Components.CountUp`, 0.7 s,
+none under reduced motion; `AnalyticsView._rollFigures`, only when the mode alone
+changed). `docs/balance-switch-plan.md` is the reference.
 
 ## App icon (1.4.0)
 
