@@ -151,10 +151,10 @@ Stack'd is a personal finance tracker that keeps your money on your phone. Walle
 WHAT IT DOES
 
 - Wallets for the accounts you actually keep: bank, card, cash, savings, credit card, each in its own currency.
-- Log an expense, an income or a transfer in a few taps, with a note and tags. Each category keeps its own tags, so the right ones come first.
+- Log an expense, an income or a transfer in a few taps, or type one line ("24.80 lunch yesterday") and Quick add fills it in. Amount fields open a calculator. Each category keeps its own tags, so the right ones come first.
 - Attach receipts: take a photo, pick one from your library or add a PDF. Export every receipt of a period as one PDF.
 - Repeating logs: set rent or a salary once and the whole series is written out ahead of time. Edit one occurrence, this and the following ones, or the entire series.
-- Goals: a monthly budget per category, showing what is spent, what is still committed by repeating logs, and how the month will actually end.
+- Goals: a monthly budget per category, with today marked on each bar, rollover budgets that carry what's left (or what's over) into next month, and how the month will actually end.
 - Debt simulator: enter an amount, a rate and a duration and read the full schedule, instalment by instalment. Track a real loan and progress follows your payments.
 - Import a bank statement as CSV, camt.053 or MT940. Stack'd maps the columns, skips what you already logged, pairs transfers between your own wallets, and shows a review before anything is saved. The file itself is never kept.
 - A home screen you compose yourself: your balance as a trend line you can swipe to each month's net, nine widget types (one shows every account at a glance) that you arrange with a long press, plus Smart Insights that point out what changed this month.
@@ -190,10 +190,10 @@ Stack'd est un gestionnaire de finances personnelles qui garde votre argent sur 
 CE QU'IL FAIT
 
 - Des portefeuilles pour les comptes que vous tenez vraiment : banque, carte, espèces, épargne, carte de crédit, chacun dans sa devise.
-- Enregistrez une dépense, un revenu ou un virement en quelques touches, avec une note et des tags. Chaque catégorie garde ses propres tags, proposés en premier.
+- Enregistrez une dépense, un revenu ou un virement en quelques touches, ou tapez une ligne (« 24,80 déjeuner hier ») et l'Ajout rapide la remplit. Les montants s'ouvrent sur une calculatrice. Chaque catégorie garde ses propres étiquettes, proposées en premier.
 - Joignez vos tickets : prenez une photo, choisissez-en une dans votre photothèque ou ajoutez un PDF. Exportez tous les tickets d'une période en un seul PDF.
 - Écritures récurrentes : réglez un loyer ou un salaire une fois et toute la série est écrite à l'avance. Modifiez une occurrence, celle-ci et les suivantes, ou la série entière.
-- Objectifs : un budget mensuel par catégorie, qui montre ce qui est dépensé, ce qui est déjà engagé par les écritures récurrentes, et comment le mois va réellement se terminer.
+- Objectifs : un budget mensuel par catégorie, avec aujourd'hui marqué sur chaque barre, des budgets avec report qui reportent le reste (ou le dépassement) sur le mois suivant, et comment le mois va réellement se terminer.
 - Simulateur de prêt : saisissez un montant, un taux et une durée, et lisez tout l'échéancier, mensualité par mensualité. Suivez un prêt réel et la progression suit vos paiements.
 - Importez un relevé bancaire en CSV, camt.053 ou MT940. Stack'd associe les colonnes, ignore ce que vous avez déjà saisi, apparie les virements entre vos propres portefeuilles et affiche une revue avant tout enregistrement. Le fichier lui-même n'est jamais conservé.
 - Un écran d'accueil que vous composez vous-même : votre solde en courbe de tendance, à faire glisser pour voir le net de chaque mois, neuf types de widgets (dont un avec tous vos comptes d'un coup d'œil) à réorganiser d'un appui prolongé, avec des analyses qui pointent ce qui a changé ce mois-ci.
@@ -229,10 +229,10 @@ Stack'd è un gestore di finanze personali che tiene i tuoi soldi sul telefono. 
 COSA FA
 
 - Portafogli per i conti che tieni davvero: banca, carta, contanti, risparmi, carta di credito, ciascuno nella sua valuta.
-- Registra una spesa, un'entrata o un trasferimento in pochi tocchi, con una nota e dei tag. Ogni categoria ha i suoi tag, proposti per primi.
+- Registra una spesa, un'entrata o un trasferimento in pochi tocchi, oppure scrivi una riga ("24,80 pranzo ieri") e l'Aggiunta rapida la compila. I campi importo aprono una calcolatrice. Ogni categoria ha i suoi tag, proposti per primi.
 - Allega gli scontrini: scatta una foto, scegline una dalla libreria o aggiungi un PDF. Esporta tutti gli scontrini di un periodo in un unico PDF.
 - Voci ricorrenti: imposta l'affitto o lo stipendio una volta e l'intera serie viene scritta in anticipo. Modifica una singola occorrenza, questa e le successive, o tutta la serie.
-- Obiettivi: un budget mensile per categoria, che mostra quanto è già speso, quanto è impegnato dalle voci ricorrenti e come finirà davvero il mese.
+- Obiettivi: un budget mensile per categoria, con oggi segnato su ogni barra, budget con riporto che portano l'avanzo (o lo sforamento) al mese dopo, e come finirà davvero il mese.
 - Simulatore di prestito: inserisci importo, tasso e durata e leggi tutto il piano di ammortamento, rata per rata. Segui un prestito reale e l'avanzamento segue i tuoi pagamenti.
 - Importa un estratto conto in CSV, camt.053 o MT940. Stack'd associa le colonne, salta ciò che hai già registrato, abbina i trasferimenti tra i tuoi portafogli e mostra una revisione prima di salvare. Il file non viene mai conservato.
 - Una schermata iniziale che componi tu: il saldo come curva di tendenza, da scorrere per vedere il netto di ogni mese, nove tipi di widget (uno mostra tutti i conti a colpo d'occhio) da riordinare tenendo premuto, più gli spunti che segnalano cosa è cambiato questo mese.
@@ -268,10 +268,10 @@ Stack'd es un gestor de finanzas personales que guarda tu dinero en tu teléfono
 QUÉ HACE
 
 - Carteras para las cuentas que de verdad tienes: banco, tarjeta, efectivo, ahorro, tarjeta de crédito, cada una en su moneda.
-- Registra un gasto, un ingreso o una transferencia en unos toques, con una nota y etiquetas. Cada categoría tiene sus propias etiquetas, que aparecen primero.
+- Registra un gasto, un ingreso o una transferencia en unos toques, o escribe una línea («24,80 comida ayer») y el Añadido rápido la rellena. Los importes abren una calculadora. Cada categoría tiene sus propias etiquetas, que aparecen primero.
 - Adjunta recibos: haz una foto, elige una de tu fototeca o añade un PDF. Exporta todos los recibos de un periodo en un solo PDF.
 - Registros periódicos: configura el alquiler o la nómina una vez y toda la serie queda escrita por adelantado. Edita una sola vez, esta y las siguientes, o toda la serie.
-- Objetivos: un presupuesto mensual por categoría que muestra lo ya gastado, lo que comprometen los registros periódicos y cómo va a terminar el mes de verdad.
+- Objetivos: un presupuesto mensual por categoría, con hoy marcado en cada barra, presupuestos con arrastre que pasan lo que sobra (o lo que se pasa) al mes siguiente, y cómo va a terminar el mes de verdad.
 - Simulador de préstamos: introduce importe, tipo y plazo y lee el cuadro de amortización completo, cuota a cuota. Sigue un préstamo real y el avance acompaña a tus pagos.
 - Importa un extracto bancario en CSV, camt.053 o MT940. Stack'd asigna las columnas, omite lo que ya registraste, empareja las transferencias entre tus carteras y muestra una revisión antes de guardar nada. El archivo nunca se conserva.
 - Una pantalla de inicio que compones tú: tu saldo como línea de tendencia, que deslizas para ver el neto de cada mes, nueve tipos de widgets (uno muestra todas tus cuentas de un vistazo) que reordenas manteniendo pulsado, más ideas que señalan qué ha cambiado este mes.
@@ -307,10 +307,10 @@ O Stack'd é um gestor de finanças pessoais que guarda o seu dinheiro no seu te
 O QUE FAZ
 
 - Carteiras para as contas que tem mesmo: banco, cartão, dinheiro, poupança, cartão de crédito, cada uma na sua moeda.
-- Registe uma despesa, um rendimento ou uma transferência em poucos toques, com uma nota e etiquetas. Cada categoria tem as suas etiquetas, que aparecem primeiro.
+- Registe uma despesa, um rendimento ou uma transferência em poucos toques, ou escreva uma linha («24,80 almoço ontem») e a Adição rápida preenche-a. Os montantes abrem uma calculadora. Cada categoria tem as suas etiquetas, que aparecem primeiro.
 - Anexe recibos: tire uma foto, escolha uma da fototeca ou adicione um PDF. Exporte todos os recibos de um período num único PDF.
 - Registos recorrentes: defina a renda ou o salário uma vez e toda a série fica escrita com antecedência. Edite uma ocorrência, esta e as seguintes, ou a série inteira.
-- Objetivos: um orçamento mensal por categoria, que mostra o que já gastou, o que está comprometido pelos registos recorrentes e como o mês vai realmente acabar.
+- Objetivos: um orçamento mensal por categoria, com hoje marcado em cada barra, orçamentos com transição que passam o que sobra (ou o que excede) para o mês seguinte, e como o mês vai realmente acabar.
 - Simulador de empréstimos: introduza um valor, uma taxa e um prazo e leia todo o plano de pagamentos, prestação a prestação. Acompanhe um empréstimo real e o progresso segue os seus pagamentos.
 - Importe um extrato bancário em CSV, camt.053 ou MT940. O Stack'd associa as colunas, ignora o que já registou, emparelha transferências entre as suas carteiras e mostra uma revisão antes de guardar. O ficheiro nunca é conservado.
 - Um ecrã inicial que compõe a seu gosto: o seu saldo como linha de tendência, que desliza para ver o líquido de cada mês, nove tipos de widgets (um mostra todas as contas de relance) que reorganiza mantendo premido, além de sugestões que apontam o que mudou este mês.
@@ -398,6 +398,10 @@ Under 500 characters each (Play's limit). Both stores carry 1.2.2, so this cover
 - **it** (459): Nuovo Blocco app: proteggi Stack'd con un PIN e sblocca con il volto o l'impronta. Tutte le valute sono disponibili. Statistiche mostra ogni categoria sull'anello con la sua quota; tocca una categoria per vederne etichette e transazioni. Il ripristino di un backup chiede se aggiungere o sostituire i dati, dopo una copia di sicurezza. Scuoti per nascondere funziona appena apri l'app. Correzioni a pagamenti ricorrenti, prestiti, importazioni e ricevute PDF.
 - **es** (477): Nuevo bloqueo de la app: protege Stack'd con un PIN y desbloquea con tu cara o tu huella. Ya están disponibles todas las monedas. Estadísticas muestra cada categoría en el anillo con su parte; toca una categoría para ver sus etiquetas y transacciones. Restaurar una copia de seguridad pregunta si añadir o reemplazar los datos, tras una copia previa. Agitar para ocultar funciona nada más abrir la app. Correcciones en pagos recurrentes, préstamos, importaciones y recibos PDF.
 - **pt** (491): Novo bloqueio da app: proteja o Stack'd com um PIN e desbloqueie com o rosto ou a impressão digital. Todas as moedas estão disponíveis. Estatísticas mostra cada categoria no anel com a sua parte; toque numa categoria para ver as etiquetas e as transações. Restaurar uma cópia de segurança pergunta se quer juntar ou substituir os dados, depois de uma cópia prévia. Agitar para ocultar funciona logo ao abrir a app. Correções em pagamentos recorrentes, empréstimos, importações e recibos PDF.
+
+## 1g. What's new — 1.4.0 · paste into both stores
+
+In `docs/release-1.4.0-plan.md` §2 (with the Play format). 1.4.0 also changed bullets 2 (logging) and 5 (Goals) of every full description above.
 
 ## 2a. Apple — App Privacy for THIS release · answers ready, you enter them
 

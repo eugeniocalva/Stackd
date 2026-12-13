@@ -58,7 +58,9 @@ const TARGETS = {
 // store page and stackdplatform.com should look like one product. Set
 // STACKD_SHOT_THEME=light to switch.
 const THEME = process.env.STACKD_SHOT_THEME === 'light' ? 'light' : 'dark';
-const BG = THEME === 'dark' ? '#0b0f19' : '#f4f7f9';
+// 1.4.0: the dark theme sits on pure black (docs/dark-black-plan.md).
+const BG = THEME === 'dark' ? '#000000' : '#f4f7f9';
+const BG_LIGHT = '#f4f7f9';
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf('--' + name);
@@ -69,17 +71,31 @@ const arg = (name, fallback) => {
 // make clear what needs buying (docs/store-listing.md §1 does), and a
 // screenshot with a hard-coded price goes stale in every other storefront.
 // Bank Connect is absent from this build (A-04), so nothing here shows it.
+// 1.4.0 (owner, 2026-12-13): + Quick add, the money pad and one light-theme
+// Home. Apple takes all nine (max 10); Play allows 8 phone screenshots, so
+// its upload is 01–08 (the loan simulator, 09, is Apple-only).
 const SCREENS = [
   { name: 'home', hash: '#dashboard', drive: 'range6m' },
-  { name: 'history', hash: '#transactions', settle: 1200 },
-  { name: 'goals', hash: '#budget' },
-  // 1.3.1: framed on the category ring and list (every category, shares on
-  // the slices) — the Analytics breakdown is what this release adds.
+  { name: 'quick-add', hash: '#dashboard', drive: 'quickAdd' },
+  { name: 'goals', hash: '#budget', drive: 'goalsRows' },
   { name: 'analytics', hash: '#analytics', drive: 'ring' },
+  { name: 'history', hash: '#transactions', settle: 1200 },
+  { name: 'money-pad', hash: '#add', drive: 'moneyPad' },
   // 1.2.2 (HG-7): the 5th tab.
   { name: 'insights', hash: '#insights' },
+  { name: 'home-light', hash: '#dashboard', drive: 'range6m', theme: 'light' },
   { name: 'debt', hash: '#debt-sim', drive: 'debt' }
 ];
+
+// Quick add's line, in each language's own words (QuickAdd.W / CAT_WORDS).
+const QA_LINE = {
+  en: '24.80 lunch revolut yesterday',
+  fr: '24,80 déjeuner revolut hier',
+  it: '24,80 pranzo revolut ieri',
+  es: '24,80 comida revolut ayer',
+  pt: '24,80 almoço revolut ontem'
+};
+
 
 (async () => {
   const langs = arg('lang') ? [arg('lang')] : LANGS;
@@ -132,8 +148,52 @@ const SCREENS = [
 
       for (let i = 0; i < SCREENS.length; i++) {
         const s = SCREENS[i];
+        if (s.theme) {
+          await page.evaluate(th => window.Store.dispatch('SET_THEME', th), s.theme);
+          await page.waitForTimeout(400);
+        }
         await page.evaluate(h => window.Router.navigate(h), s.hash);
         await page.waitForTimeout(900);
+
+        if (s.drive === 'quickAdd') {
+          await page.click('#nav-fab-toggle');
+          await page.waitForTimeout(500);
+          await page.fill('#qa-line', QA_LINE[lang]);
+          await page.waitForSelector('.qa-preview');
+          await page.waitForTimeout(400);
+        }
+        if (s.drive === 'moneyPad') {
+          await page.evaluate(() => { window.__STACKD_MONEYPAD__ = true; });
+          await page.waitForSelector('#tx-amount');
+          await page.selectOption('#tx-category', 'cat_dining');
+          // New Log focused the amount on open, before the pad was on: refocus it
+          await page.evaluate(() => document.activeElement && document.activeElement.blur());
+          await page.click('#tx-amount');
+          for (const k of ['1', '2', 'dec', '5', '0', '+', '8', '×', '2']) await page.click(`#money-pad [data-k="${k}"]`);
+          await page.waitForTimeout(300);
+        }
+        if (s.drive === 'goalsRows') {
+          // the rows (bar with the %, today's tick, the rollover line) under the summary ring
+          // one rollover budget, so the ↻ line shows (the seed's are monthly)
+          await page.evaluate(() => {
+            const S = window.Store;
+            if (!S.getState().budgets.some(b => b.categoryId === 'cat_dining' && b.isCumulative)) S.dispatch('SAVE_BUDGET', { categoryId: 'cat_dining', isCumulative: true });
+          });
+          await page.waitForTimeout(300);
+          await page.waitForSelector('.budget-cat-row .bdg-bar');
+          // the Expenses / Income switch just under the sticky bar: the rows fill the shot
+          await page.evaluate(() => {
+            const row = document.querySelector('.budget-cat-row');
+            const tabs = row.parentElement && row.parentElement.previousElementSibling;
+            const anchor = (tabs && tabs.getBoundingClientRect().height < 90) ? tabs : row;
+            const bar = document.querySelector('.history-header-sticky');
+            const top = bar ? bar.getBoundingClientRect().bottom : 0;
+            const want = anchor.getBoundingClientRect().top - top - 16;
+            document.getElementById('router-view').scrollTop += want;
+            document.scrollingElement.scrollTop += want;
+          });
+          await page.waitForTimeout(400);
+        }
 
         if (s.drive === 'debt') {
           // The simulator is empty until it has run, and an empty form makes
@@ -172,14 +232,32 @@ const SCREENS = [
             });
           });
         }
-        await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
+        // keep the pad's field focused (the pad hides on blur); blur everything else
+        if (s.drive !== 'moneyPad') await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
         await page.waitForTimeout(1200); // charts animate in
 
         const file = path.join(dir, `${String(i + 1).padStart(2, '0')}-${s.name}.png`);
         const buf = await page.screenshot();
         // flatten() drops the alpha channel both stores refuse.
-        await sharp(buf).flatten({ background: BG }).png({ compressionLevel: 9 }).toFile(file);
+        await sharp(buf).flatten({ background: s.theme === 'light' ? BG_LIGHT : BG }).png({ compressionLevel: 9 }).toFile(file);
         written.push(file);
+        // leave each shot as the next one expects to find the app
+        if (s.drive === 'quickAdd') {
+          await page.fill('#qa-line', '');
+          await page.evaluate(() => document.getElementById('nav-overlay').click()); // the overlay closes the menu
+          await page.waitForTimeout(400);
+        }
+        if (s.drive === 'moneyPad') {
+          await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); window.__STACKD_MONEYPAD__ = false; });
+          await page.evaluate(() => window.Router.leave ? window.Router.leave('#dashboard') : window.Router.navigate('#dashboard'));
+          await page.waitForTimeout(500);
+          const dlg = await page.$('#modal-container .modal-backdrop');
+          if (dlg) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
+        }
+        if (s.theme) {
+          await page.evaluate(th => window.Store.dispatch('SET_THEME', th), THEME);
+          await page.waitForTimeout(400);
+        }
       }
       console.log(' ', platform, lang, 'ok');
     }

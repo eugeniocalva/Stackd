@@ -12,7 +12,7 @@
 // search.png, one per listing language, no alpha.
 //
 // Look: the dark ground of the screenshots and the Play feature graphic
-// (#0b0f19), the white mark, the store name, the App Store subtitle of that
+// (#000000 since 1.4.0), the white mark, the store name, the App Store subtitle of that
 // language (docs/store-listing.md §1b) and three real screens of the app:
 // Home, Smart Insights and Goals, from the 6.3" set. Flat, no gradients.
 const path = require('path');
@@ -23,7 +23,7 @@ const sharp = require('sharp');
 const ROOT = path.resolve(__dirname, '..', '..');
 const SHOTS = path.join(__dirname, 'out', 'apple-6.3');
 const OUT = path.join(__dirname, 'out', 'apple-banners');
-const BG = '#0b0f19';
+const BG = '#000000'; // 1.4.0: pure black, the new dark theme
 const NAME = "Stack'd Finance";
 
 // App Store subtitles, docs/store-listing.md §1b (30 characters max there).
@@ -34,7 +34,7 @@ const SUBTITLE = {
   es: 'Finanzas privadas, sin cuenta',
   pt: 'Finanças privadas, offline'
 };
-const SCREENS = ['01-home.png', '05-insights.png', '03-goals.png'];
+const SCREENS = ['01-home.png', '07-insights.png', '03-goals.png']; // 1.4.0 numbering
 
 const markSvg = `
 <svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
@@ -63,11 +63,11 @@ const STYLE = `
   html, body { margin: 0; background: ${BG}; overflow: hidden; }
   body { font-family: 'Manrope', system-ui, sans-serif; color: #ffffff; }
   .phone { position: relative; border-radius: 9% / 4.2%; overflow: hidden; flex: none;
-           box-shadow: 0 0 0 6px #273147; background: #000; }
+           box-shadow: 0 0 0 6px #262626; background: #000; }
   .phone img { width: 100%; height: 100%; display: block; }
   .mark { flex: none; }
   .name { font-weight: 800; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
-  .sub { font-weight: 600; color: #a7b3c6; line-height: 1.15; }
+  .sub { font-weight: 600; color: #a1a1aa; line-height: 1.15; }
 `;
 
 // The product page crops the header to its middle (the owner's preview,

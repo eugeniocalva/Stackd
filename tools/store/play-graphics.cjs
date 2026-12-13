@@ -23,7 +23,7 @@
 // Feature graphic: dark ground, the mark in white, and the store NAME only.
 // No tagline on purpose: one image then serves all five listing languages,
 // and there is nothing to translate or let drift from the listing copy. The
-// ground is the same #0b0f19 as the dark screenshots and the website hero,
+// ground is the same pure black (1.4.0) as the dark screenshots and the website hero,
 // so the store page reads as one product. Flat colour, no gradient or glow.
 // Play may overlay a play button on the centre if a video is ever added, so
 // the content sits in a band that survives that.
@@ -34,7 +34,7 @@ const sharp = require('sharp');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const OUT = path.join(__dirname, 'out', 'play');
-const BG = '#0b0f19';
+const BG = '#000000'; // 1.4.0: pure black, the new dark theme
 const NAME = "Stack'd Finance";
 
 // The mark from tools/assets.cjs, recoloured for a dark ground: white layers

@@ -29,7 +29,7 @@ const { chromium } = require('playwright');
 const BASE = process.env.STACKD_URL || 'http://localhost:3000';
 const OUT = path.resolve(__dirname, 'out', 'iap-review');
 const THEME = process.env.STACKD_SHOT_THEME === 'light' ? 'light' : 'dark';
-const BG = THEME === 'dark' ? '#0b0f19' : '#f4f7f9';
+const BG = THEME === 'dark' ? '#000000' : '#f4f7f9'; // 1.4.0: pure black
 
 (async () => {
   const sharp = require('sharp');
