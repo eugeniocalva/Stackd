@@ -4506,6 +4506,14 @@ Object.assign(window.Views, {
         });
       }
 
+      // 1.4.0 (GR-2, docs/goals-rows-plan.md): today's tick, current month only
+      const todayYMD = window.Store._todayYMD();
+      const todayPct = selectedMonth === todayYMD.slice(0, 7)
+        ? (parseInt(todayYMD.slice(8, 10), 10) / new Date(parseInt(yearStr), parseInt(monthStr), 0).getDate()) * 100
+        : null;
+      // 1.4.0 (GR-4): budgets that carry (the same test as getBudgetForMonth)
+      const rollingIds = new Set((state.budgets || []).filter(b => b.isCumulative && b.startDate).map(b => b.categoryId));
+
       const categoryCards = displayedCategories.map(cat => {
         const bdg = bdgOf.get(cat.id);
         const hasBudget = bdg.allocated > 0;
@@ -4527,20 +4535,24 @@ Object.assign(window.Views, {
         // limit the bar is full (it was empty while the row said "Over by").
         const pct = usedPct === null ? (isOver ? 100 : 0) : Math.min(usedPct, 100);
         const barColor = isOver ? 'var(--color-expense)' : 'var(--color-primary)';
-        // Text colours use the AA-contrast pairs (as the Home budgets widget
-        // since v0.83) now that the label can carry an overspend figure.
-        const pctColor = isOver || pct >= 90 ? 'var(--color-expense-val)' : pct >= 75 ? 'var(--color-warning-text)' : 'var(--text-secondary)';
 
-        let carryOverBadge = '';
+        // 1.4.0 (GR-4): a rollover budget wears ↻ after its name and a line
+        // under the amount: its own limit plus what it carries (signed both
+        // ways, decided in cents — 1.0.1 BUG-13), or "nothing carried yet".
+        // A monthly budget has neither. Replaces the "+€x rollover" chip.
+        const rolling = hasBudget && rollingIds.has(cat.id);
         const coC = hasBudget ? Math.round(bdg.carryover * 100) : 0;
-        if (coC !== 0) {
-          // 1.0.1 (BUG-13): signed both ways (formatCurrency keeps the '-'); a
-          // deficit carried in takes the expense colour, a surplus stays neutral.
-          const amount = `${coC > 0 ? '+' : ''}${window.Store.formatCurrency(coC / 100)}`;
-          const tone = coC < 0
-            ? 'background: var(--color-expense-bg); color: var(--color-expense-text);'
-            : 'background: var(--bg-surface-sunken); color: var(--text-secondary);';
-          carryOverBadge = `<span class="budget-rollover-badge${coC < 0 ? ' is-deficit' : ''}" style="font-size: 0.7rem; padding: 2px 6px; ${tone} border-radius: 12px; margin-left: 6px;">${window.I18n.t('budget.rolloverBadge', { amount })}</span>`;
+        const rolloverIcon = rolling
+          ? `<span class="bdg-rollover-icon"><i data-lucide="repeat" aria-hidden="true"></i><span class="visually-hidden">${window.I18n.t('budget.rolloverAria')}</span></span>`
+          : '';
+        let rolloverLine = '';
+        if (rolling) {
+          const base = window.Store.formatCurrency(bdg.allocated);
+          const amount = window.Store.formatCurrency(Math.abs(coC) / 100);
+          const text = coC > 0 ? window.I18n.t('budget.carriedIn', { base, amount })
+            : coC < 0 ? window.I18n.t('budget.carriedOut', { base, amount })
+              : window.I18n.t('budget.rolloverNone');
+          rolloverLine = `<div class="list-item-subtitle bdg-rollover-line${coC < 0 ? ' is-deficit' : ''}">${text}</div>`;
         }
         const overByHtml = isOver
           ? ` <span class="budget-over-by" style="color: var(--color-expense-val); font-weight: 600;">· ${window.I18n.t('budget.overBy', { amount: window.Store.formatCurrency(overC / 100) })}</span>`
@@ -4555,18 +4567,13 @@ Object.assign(window.Views, {
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div class="list-item-icon" style="color: ${escapeAttr(ringColors[cat.id] || '')};"><i data-lucide="${escapeAttr(cat.icon)}"></i></div>
                   <div>
-                    <div class="list-item-title">${esc(cat.name)}${carryOverBadge}</div>
+                    <div class="list-item-title">${esc(cat.name)}${rolloverIcon}</div>
                     <div class="list-item-subtitle">${spentFormatted} <span style="color: var(--text-tertiary);">${window.I18n.t('budget.ofLimit', { limit: limitFormatted })}</span>${overByHtml}</div>
+                    ${rolloverLine}
                   </div>
                 </div>
-                <div class="budget-row-ring-wrap">
-                  ${this._rowRing(pct, barColor)}
-                  <div class="budget-used-pct" style="font-size: 0.66rem; font-weight: 700; color: ${pctColor};">${window.Store.formatPercent(usedPct)}</div>
-                </div>
               </div>
-              <div style="width: 100%; height: 8px; background: var(--bg-surface-sunken); border-radius: 4px; overflow: hidden; margin-top: 4px;">
-                <div style="height: 100%; width: ${pct}%; background: ${barColor}; border-radius: 4px; transition: width 0.4s ease;"></div>
-              </div>
+              ${this._barHtml(pct, barColor, usedPct === null ? '' : window.Store.formatPercent(usedPct), todayPct)}
             </div>
           `;
         } else {
@@ -4582,9 +4589,7 @@ Object.assign(window.Views, {
                 </div>
                 <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">${window.I18n.t('budget.setBtn')}</div>
               </div>
-              <div style="width: 100%; height: 8px; background: var(--bg-surface-sunken); border-radius: 4px; overflow: hidden; margin-top: 4px;">
-                <div style="height: 100%; width: 0%; border-radius: 4px;"></div>
-              </div>
+              ${this._barHtml(0, '', '', null)}
             </div>
           `;
         }
@@ -5048,6 +5053,12 @@ Object.assign(window.Views, {
         // same entry-only rule).
         const list = container.querySelector('.budget-list');
         if (list && isEntry) list.classList.add('is-entering');
+        // 1.4.0 (GR-1): place the % labels now and on every resize
+        this._layoutBars(container);
+        if (!this._onBarsResize && typeof window.addEventListener === 'function') {
+          this._onBarsResize = () => this._layoutBars(document.getElementById('router-view'));
+          window.addEventListener('resize', this._onBarsResize);
+        }
 
         container.querySelectorAll('.budget-cat-row').forEach(row => {
           row.addEventListener('click', () => {
@@ -5160,6 +5171,10 @@ Object.assign(window.Views, {
       // 1.2.2 (HG-8): leaving Goals drops the focus and its timers
       this._ringFocus = null;
       this._ringClearTimers();
+      if (this._onBarsResize) {
+        if (typeof window.removeEventListener === 'function') window.removeEventListener('resize', this._onBarsResize);
+        this._onBarsResize = null;
+      }
       if (this._budgetChart) window.Components.CategoryRing.stop(this._budgetChart);
       if (this._budgetChart) {
         try { this._budgetChart.destroy(); } catch (e) { /* already gone */ }
@@ -5182,14 +5197,43 @@ Object.assign(window.Views, {
       window.Store.emit();
     },
 
-    // 1.2.0 (UX-7): a row's usage ring (36x36 viewBox, starts at 12 o'clock
-    // through the CSS rotation). pct is the bar's capped 0-100 width.
-    _rowRing(pct, color) {
-      const r = 15.5;
-      const c = Math.round(2 * Math.PI * r * 100) / 100;
+    // 1.4.0 (GR-1/2/3, docs/goals-rows-plan.md): a row's 24 px bar. pct is
+    // the capped 0-100 fill width; label the usage text ('' = none); todayPct
+    // the tick's position (null = not the current month). The label starts
+    // inside the fill at its right end; _layoutBars moves it clear of the tick
+    // or outside a fill too short to hold it (it needs measured widths).
+    _barHtml(pct, color, label, todayPct) {
       const p = Math.max(0, Math.min(100, Number(pct) || 0));
-      const offset = Math.round(c * (1 - p / 100) * 100) / 100;
-      return `<svg class="budget-row-ring" viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle class="budget-row-ring-track" cx="18" cy="18" r="${r}"></circle><circle class="budget-row-ring-fill" cx="18" cy="18" r="${r}" style="stroke: ${color}; stroke-dasharray: ${c}; stroke-dashoffset: ${offset}; --ring-c: ${c};${p === 0 ? ' stroke-opacity: 0;' : ''}"></circle></svg>`;
+      return `<div class="bdg-bar" aria-hidden="true" data-fill="${p}"${todayPct === null ? '' : ` data-today="${todayPct}"`}>` +
+        `<div class="bdg-bar-fill" style="width: ${p}%;${color ? ` background: ${color};` : ''}"></div>` +
+        (label ? `<span class="bdg-bar-label" style="right: calc(${100 - p}% + 8px);">${label}</span>` : '') +
+        (todayPct === null ? '' : `<span class="bdg-bar-today" style="left: ${todayPct}%;"></span>`) +
+        `</div>`;
+    },
+
+    _layoutBars(root) {
+      (root || document).querySelectorAll('.bdg-bar').forEach(bar => {
+        const label = bar.querySelector('.bdg-bar-label');
+        if (!label) return;
+        const w = bar.clientWidth;
+        if (!w) return;
+        const fillPx = w * (parseFloat(bar.dataset.fill) || 0) / 100;
+        const todayPx = bar.dataset.today === undefined ? null : w * parseFloat(bar.dataset.today) / 100;
+        const lw = label.offsetWidth;
+        const GAP = 8;
+        const clash = (l) => todayPx !== null && todayPx > l - 6 && todayPx < l + lw + 6;
+        // inside, at the fill's right end; left of the tick when they would touch
+        let left = fillPx - GAP - lw;
+        if (clash(left)) left = todayPx - 7 - lw;
+        let outside = left < GAP;
+        if (outside) {
+          left = fillPx + GAP;
+          if (clash(left)) left = todayPx + 7;
+        }
+        label.style.right = 'auto';
+        label.style.left = `${Math.round(left)}px`;
+        label.classList.toggle('is-outside', outside);
+      });
     },
 
     // 1.0.3 (BUG-140/58) the month viewed in Goals ('YYYY-MM')

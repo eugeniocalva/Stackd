@@ -129,7 +129,7 @@ describe('Budget spend exclusions (1.0.2 BUG-55)', () => {
     const html = BudgetView().renderList({ ...Store().getState(), activeMonthFilter: '2026-10' });
     const row = rowFor(html, 'cat_groceries');
     expect(row).toContain('€40.00');
-    expect(row).toMatch(/class="budget-used-pct"[^>]*>40%</);
+    expect(row).toMatch(/class="bdg-bar-label"[^>]*>40%</);
     const total = html.slice(html.indexOf(window.I18n.t('budget.totalSpent')));
     expect(total).toMatch(/<strong>€40\.00<\/strong>/);
     expect(html).not.toContain('€65.00');

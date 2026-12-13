@@ -826,6 +826,16 @@ header (`.bdg-editor-head`: icon + category name on one line with …, round ✕
 `#btn-bdg-back`); Save is the `#btn-bdg-save` "Save Changes" button at the end
 of the form. No page keeps the old centred ← title ✓ bar.
 
+## Goals rows (1.4.0)
+
+`docs/goals-rows-plan.md`. Comment tag `// 1.4.0 (GR-N)`. A Goals row has no
+small ring: a 24 px bar (`BudgetView._barHtml`) carries the usage % inside the
+fill (`_layoutBars` moves it left of today's tick or outside a short fill;
+measured, so it runs after render and on resize) and, in the current month
+only, today's tick. Rollover budgets (`isCumulative && startDate`) wear ↻ and
+a line "base + carried over" / "Rollover · nothing carried yet"; monthly
+budgets have neither. The Home Budgets widget is unchanged.
+
 ## App icon (1.4.0)
 
 `docs/app-icon-plan.md` is the reference. Comment tag `// 1.4.0 (AI-N)`.

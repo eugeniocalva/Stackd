@@ -3369,58 +3369,6 @@ a:focus-visible,
   justify-content: center;
 }
 
-/* UX-7: Goals rows — the usage percentage sits inside a small ring (inline
-   SVG, one per row: canvases per row exhaust the Android WebView). */
-.budget-row-ring-wrap {
-  position: relative;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.budget-row-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  rotate: -90deg; /* the stroke starts at 12 o'clock */
-}
-
-.budget-row-ring-track,
-.budget-row-ring-fill {
-  fill: none;
-  stroke-width: 3.5;
-}
-
-.budget-row-ring-track {
-  stroke: var(--bg-surface-sunken);
-}
-
-.budget-row-ring-fill {
-  stroke-linecap: round;
-}
-
-.budget-row-ring-wrap .budget-used-pct {
-  position: relative;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-/* The entry sweep (BudgetView adds .is-entering on a Goals entry render
-   only), after the view-transition snapshot like the canvas ring. */
-@media (prefers-reduced-motion: no-preference) {
-  .budget-list.is-entering .budget-row-ring-fill {
-    animation: budgetRingIn 700ms var(--ease-spring) var(--dur-view) both;
-  }
-}
-
-@keyframes budgetRingIn {
-  from { stroke-dashoffset: var(--ring-c); }
-}
 
 /* ── 1.2.0 (UX-9 / UX-10) Tag picker, attachments ── */
 /* UX-10: the form's attachment strip, the History badge, the sheet and the viewer */
@@ -6050,3 +5998,92 @@ body.moneypad-open .modal-backdrop.open > .modal-content { margin-bottom: var(--
 .bdg-editor-title > svg, .bdg-editor-title > [data-lucide] { width: 0.9em; height: 0.9em; flex-shrink: 0; }
 .bdg-editor-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.page-close { border: 0; padding: 0; cursor: pointer; }
+
+/* ── 1.4.0 (GR, docs/goals-rows-plan.md) Goals rows: a 24 px bar with the
+   usage % inside the fill, today's tick (current month only), and the
+   rollover icon + line. The small usage ring is gone. ── */
+.bdg-bar {
+  position: relative;
+  width: 100%;
+  height: 24px;
+  margin-top: 4px;
+  border-radius: 12px;
+  background: var(--bg-surface-sunken);
+}
+
+.bdg-bar-fill {
+  height: 100%;
+  border-radius: 12px;
+  background: var(--color-primary);
+}
+
+.bdg-bar-label {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--bg-surface); /* the card colour, on the fill */
+  z-index: 1;
+}
+
+.bdg-bar-label.is-outside {
+  color: var(--text-secondary);
+}
+
+.bdg-bar-today {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--bg-surface); /* reads over the fill too */
+  z-index: 2;
+}
+
+.bdg-rollover-icon {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 6px;
+  color: var(--text-secondary);
+}
+
+.bdg-rollover-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.bdg-rollover-line {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+}
+
+.bdg-rollover-line.is-deficit {
+  color: var(--color-expense-text);
+}
+
+/* The fill grows in on a Goals entry render only (.is-entering), after the
+   view-transition snapshot; the label waits for it. */
+@media (prefers-reduced-motion: no-preference) {
+  .budget-list.is-entering .bdg-bar-fill {
+    animation: bdgBarIn 700ms var(--ease-spring) var(--dur-view) both;
+  }
+  .budget-list.is-entering .bdg-bar-label {
+    animation: bdgLabelIn 200ms ease calc(var(--dur-view) + 600ms) both;
+  }
+}
+
+@keyframes bdgBarIn {
+  from { width: 0; }
+}
+
+@keyframes bdgLabelIn {
+  from { opacity: 0; }
+}

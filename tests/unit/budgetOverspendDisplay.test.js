@@ -98,11 +98,11 @@ describe('BudgetView overspend & rollover display (1.0.1 BUG-13)', () => {
     spend('cat_entertainment', 15.99, '2026-09-12');
     spend('cat_entertainment', 15.99, '2026-10-03');
     const row = rowFor(render('2026-10'), 'cat_entertainment');
-    expect(row).toContain('-€5.99 rollover');
-    expect(row).toContain('background: var(--color-expense-bg); color: var(--color-expense-text);');
-    expect(row).not.toMatch(/>€5\.99 rollover/);
+    // 1.4.0 (GR-4): the rollover line, its own limit minus the deficit
+    expect(row).toContain('€10.00 − €5.99 carried over');
+    expect(row).toContain('bdg-rollover-line is-deficit');
     // €15.99 of €4.01 → the real usage, and how much over.
-    expect(row).toContain('>399%</div>');
+    expect(row).toContain('>399%</span>');
     expect(row).toContain('Over by €11.98');
     expect(row).toContain('width: 100%');
   });
@@ -110,8 +110,8 @@ describe('BudgetView overspend & rollover display (1.0.1 BUG-13)', () => {
   it('(b) keeps a surplus rollover neutral with a + sign', () => {
     budget('cat_entertainment', 10, { isCumulative: true, startDate: '2026-09' });
     const row = rowFor(render('2026-10'), 'cat_entertainment');
-    expect(row).toContain('+€10.00 rollover');
-    expect(row).toContain('background: var(--bg-surface-sunken); color: var(--text-secondary);');
+    expect(row).toContain('€10.00 + €10.00 carried over');
+    expect(row).not.toContain('is-deficit');
     expect(row).not.toContain('Over by');
   });
 
@@ -119,8 +119,8 @@ describe('BudgetView overspend & rollover display (1.0.1 BUG-13)', () => {
     budget('cat_transport', 40);
     spend('cat_transport', 78, '2026-09-08');
     const row = rowFor(render('2026-09'), 'cat_transport');
-    expect(row).toContain('>195%</div>');
-    expect(row).not.toContain('>100%</div>');
+    expect(row).toContain('>195%</span>');
+    expect(row).not.toContain('>100%</span>');
     expect(row).toContain('width: 100%');
     expect(row).toContain('Over by €38.00');
     expect(row).toContain('color: var(--color-expense-val)');
@@ -133,11 +133,11 @@ describe('BudgetView overspend & rollover display (1.0.1 BUG-13)', () => {
     spend('cat_transport', 40, '2026-10-02');
     const html = render('2026-10');
     const groceries = rowFor(html, 'cat_groceries');
-    expect(groceries).toContain('>17%</div>');
+    expect(groceries).toContain('>17%</span>');
     expect(groceries).toContain('€50.00');
     expect(groceries).not.toContain('Over by');
     const transport = rowFor(html, 'cat_transport');
-    expect(transport).toContain('>100%</div>');
+    expect(transport).toContain('>100%</span>');
     expect(transport).not.toContain('Over by');
   });
 
@@ -147,10 +147,10 @@ describe('BudgetView overspend & rollover display (1.0.1 BUG-13)', () => {
     spend('cat_entertainment', 30, '2026-08-10');
     spend('cat_entertainment', 5, '2026-09-10');
     const row = rowFor(render('2026-09'), 'cat_entertainment');
-    expect(row).toContain('>—</div>');
-    expect(row).not.toContain('>0%</div>');
+    // 1.4.0 (GR-1): no usage label (it was '—' in the ring)
+    expect(row).not.toContain('bdg-bar-label');
     expect(row).toContain('Over by €15.00');
-    expect(row).toContain('-€20.00 rollover');
+    expect(row).toContain('€10.00 − €20.00 carried over');
     // 1.0.3 (BUG-164): over a non-positive limit the bar is full (it was empty)
     expect(row).toContain('width: 100%');
     expect(row).not.toContain('width: 0%');
@@ -162,7 +162,7 @@ describe('BudgetView overspend & rollover display (1.0.1 BUG-13)', () => {
     budget('cat_entertainment', 10, { isCumulative: true, startDate: '2026-08' });
     spend('cat_entertainment', 20, '2026-08-10');
     const row = rowFor(render('2026-09'), 'cat_entertainment');
-    expect(row).toContain('>—</div>');
+    expect(row).not.toContain('bdg-bar-label');
     expect(row).not.toContain('Over by');
     expect(row).toContain('width: 0%');
   });
@@ -176,7 +176,7 @@ describe('BudgetView overspend & rollover display (1.0.1 BUG-13)', () => {
     const row = rowFor(render('2026-10'), 'cat_groceries');
     expect(row).not.toContain('rollover');
     expect(row).not.toContain('Over by');
-    expect(row).toContain('>100%</div>');
+    expect(row).toContain('>100%</span>');
   });
 
   it('localizes the over-by line and the percentage (Italian)', () => {
@@ -186,7 +186,7 @@ describe('BudgetView overspend & rollover display (1.0.1 BUG-13)', () => {
     spend('cat_transport', 78.5, '2026-09-08');
     const row = rowFor(render('2026-09'), 'cat_transport');
     const pct = new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: 0 }).format(78.5 / 40);
-    expect(row).toContain(`>${pct}</div>`);
+    expect(row).toContain(`>${pct}</span>`);
     expect(row).toContain('Sforato di');
   });
 });

@@ -309,32 +309,35 @@ describe('Goals ring and row rings', () => {
     expect(rv().querySelector('.budget-list').classList.contains('is-entering')).toBe(false);
   });
 
-  it('each budgeted row shows its usage inside a ring (bar and label strings kept)', () => {
+  // 1.4.0 (GR, docs/goals-rows-plan.md): the row ring is gone; the bar
+  // carries the usage % and, in the current month, today's tick.
+  it('each budgeted row shows its usage inside a 24 px bar, with today\'s tick in the current month', () => {
     budget('cat_groceries', 100);
     spend(50, 'cat_groceries');
     render(false);
     const row = rv().querySelector('.budget-cat-row[data-id="cat_groceries"]');
-    const wrap = row.querySelector('.budget-row-ring-wrap');
-    expect(wrap.querySelector('svg.budget-row-ring[aria-hidden="true"]')).not.toBeNull();
-    expect(wrap.querySelector('.budget-used-pct').textContent).toBe('50%');
-    const fill = wrap.querySelector('.budget-row-ring-fill');
-    const c = Math.round(2 * Math.PI * 15.5 * 100) / 100;
-    expect(fill.style.strokeDasharray).toBe(String(c));
-    expect(parseFloat(fill.style.strokeDashoffset)).toBeCloseTo(c / 2, 1);
-    expect(row.innerHTML).toContain('width: 50%');
-    // a row without a limit has no ring
-    expect(rv().querySelector('.budget-cat-row[data-id="cat_dining"] .budget-row-ring')).toBeNull();
+    expect(row.querySelector('.budget-row-ring, .budget-row-ring-wrap')).toBeNull();
+    const bar = row.querySelector('.bdg-bar[aria-hidden="true"]');
+    expect(bar.querySelector('.bdg-bar-fill').style.width).toBe('50%');
+    expect(bar.querySelector('.bdg-bar-label').textContent).toBe('50%');
+    // 15 Oct of 31 days
+    expect(parseFloat(bar.querySelector('.bdg-bar-today').style.left)).toBeCloseTo(15 / 31 * 100, 3);
+    // a row without a limit keeps an empty bar: no label, no tick
+    const dining = rv().querySelector('.budget-cat-row[data-id="cat_dining"] .bdg-bar');
+    expect(dining.querySelector('.bdg-bar-label')).toBeNull();
+    expect(dining.querySelector('.bdg-bar-today')).toBeNull();
   });
 
-  it('a full or over row ring is closed; an empty one is invisible', () => {
+  it('another month has no tick; an over row is full and red', () => {
     budget('cat_groceries', 100);
-    budget('cat_dining', 100);
-    spend(150, 'cat_groceries');
+    spend(150, 'cat_groceries', '2026-09-05');
+    S().dispatch('SET_MONTH_FILTER', '2026-09');
     render(false);
-    const full = rv().querySelector('.budget-cat-row[data-id="cat_groceries"] .budget-row-ring-fill');
-    expect(parseFloat(full.style.strokeDashoffset)).toBe(0);
-    expect(full.style.stroke).toBe('var(--color-expense)');
-    const empty = rv().querySelector('.budget-cat-row[data-id="cat_dining"] .budget-row-ring-fill');
-    expect(empty.getAttribute('style')).toContain('stroke-opacity: 0');
+    const bar = rv().querySelector('.budget-cat-row[data-id="cat_groceries"] .bdg-bar');
+    expect(bar.querySelector('.bdg-bar-today')).toBeNull();
+    const fill = bar.querySelector('.bdg-bar-fill');
+    expect(fill.style.width).toBe('100%');
+    expect(fill.style.background).toBe('var(--color-expense)');
+    expect(bar.querySelector('.bdg-bar-label').textContent).toBe('150%');
   });
 });
