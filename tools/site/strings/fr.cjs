@@ -15,11 +15,11 @@ module.exports = {
 
   home: {
     title: "Stack'd Development Studio",
-    description: "Stack'd Development Studio crée Stack'd, un gestionnaire de finances personnelles qui protège votre vie privée. Ni compte ni pistage : chaque compte, opération et budget reste sur votre appareil, et la seule chose qui passe en ligne est le lien bancaire que vous pouvez choisir d'activer.",
+    description: "Stack'd Development Studio crée Stack'd, un gestionnaire de finances personnelles qui protège votre vie privée. Ni compte ni pistage : chaque compte, opération et budget reste sur votre appareil, et il ne le quitte que lorsque vous l'exportez ou le sauvegardez vous-même.",
     hero: {
       eyebrow: "Stack'd · finances personnelles",
       h1: 'Vos comptes, gardés <em>sur votre téléphone</em>.',
-      lede: "Stack'd garde chaque compte, chaque opération et chaque budget sur votre appareil. Aucun compte utilisateur à créer, aucun cloud à synchroniser. La seule chose qui passe en ligne est le lien bancaire que vous pouvez choisir d'activer, et il vous montre chaque opération avant de l'enregistrer.",
+      lede: "Stack'd garde chaque compte, chaque opération et chaque budget sur votre appareil. Aucun compte utilisateur à créer, aucun cloud à synchroniser. Rien de ce que vous enregistrez ne passe en ligne : vos données ne quittent le téléphone que lorsque vous les exportez ou les sauvegardez vous-même.",
       play: 'Disponible sur Google Play',
       ios: "Télécharger dans l'App Store",
       facts: ['<b>0</b> compte utilisateur ni traceur', '<b>5</b> langues', '<b>CSV</b> en entrée et en sortie, toujours', '<b>Partout dans le monde</b> sur les deux stores'],

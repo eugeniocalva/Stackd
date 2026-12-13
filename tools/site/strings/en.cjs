@@ -23,11 +23,11 @@ module.exports = {
 
   home: {
     title: "Stack'd Development Studio",
-    description: "Stack'd Development Studio makes Stack'd, a privacy-first personal finance tracker. No accounts and no tracking: every wallet, log and budget stays on your device, and the only thing that goes online is the bank link you can choose to turn on.",
+    description: "Stack'd Development Studio makes Stack'd, a privacy-first personal finance tracker. No accounts and no tracking: every wallet, log and budget stays on your device, and it leaves only when you export it or back it up yourself.",
     hero: {
       eyebrow: "Stack'd · personal finance tracker",
       h1: 'Money tracking that <em>stays on your phone</em>.',
-      lede: "Stack'd keeps every wallet, every log and every budget on your device. There is no account to create and no cloud to sync with. The only thing that ever goes online is the bank link you can choose to turn on, and it shows you every transaction before saving it.",
+      lede: "Stack'd keeps every wallet, every log and every budget on your device. There is no account to create and no cloud to sync with. Nothing you record goes online: it leaves the phone only when you export it or back it up yourself.",
       play: 'Get it on Google Play',
       ios: "Download on the App Store",
       facts: ['<b>0</b> accounts or trackers', '<b>5</b> languages', '<b>CSV</b> in and out, always', '<b>Worldwide</b> on both stores'],
