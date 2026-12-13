@@ -94,7 +94,7 @@ const head = ({ lang, page, title, description, alternates = true, noindex = fal
   <meta name="description" content="${attr(description)}">
 ${links.join('\n')}
   <meta name="theme-color" content="#f4f7f9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b0f19" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="${ver('/img/icon-512.webp')}" type="image/webp">
   <link rel="apple-touch-icon" href="${ver('/img/icon.png')}">
   <link rel="stylesheet" href="${ver('/styles.css')}">
