@@ -42,12 +42,11 @@ module.exports = {
     },
     pricing: {
       eyebrow: 'Quanto costa',
-      h2: 'Gratis da usare, due cose da acquistare.',
-      intro: "Niente è in affitto e niente scade. Il piano gratuito è l'intera app in scala ridotta; i due prodotti a pagamento sono mostrati, con il loro prezzo, nell'app prima dell'acquisto.",
+      h2: 'Gratis da usare, una cosa da acquistare.',
+      intro: "Niente è in affitto e niente scade. Il piano gratuito è l'intera app in scala ridotta; l'unico prodotto a pagamento è mostrato, con il suo prezzo, nell'app prima dell'acquisto.",
       items: [
         { h: 'Gratis', p: "Fino a due conti e le categorie incluse nell'app. Tutto il resto c'è: movimenti ricorrenti, obiettivi, simulatore di prestiti, importazione degli estratti conto, widget, esportazione e importazione CSV, cinque lingue, tema chiaro e scuro." },
-        { h: "Stack'd Pro", p: "Un acquisto una tantum, addebitato una sola volta da Google o Apple al prezzo indicato nell'app. Toglie per sempre entrambi i limiti del piano gratuito: tutti i conti che ti servono e categorie tutte tue. Non è un abbonamento, non si rinnova mai e puoi ripristinarlo su qualsiasi dispositivo collegato allo stesso account dello store." },
-        { h: 'Bank Connect', p: "Il collegamento bancario facoltativo è un abbonamento, addebitato dallo store al prezzo indicato nell'app e annullabile in qualsiasi momento dalle impostazioni degli abbonamenti del tuo store. Tutto il resto di Stack'd funziona senza, e gli estratti conto importati da file funzioneranno sempre." }
+        { h: "Stack'd Pro", p: "Un acquisto una tantum, addebitato una sola volta da Google o Apple al prezzo indicato nell'app. Toglie per sempre entrambi i limiti del piano gratuito: tutti i conti che ti servono e categorie tutte tue. Non è un abbonamento, non si rinnova mai e puoi ripristinarlo su qualsiasi dispositivo collegato allo stesso account dello store." }
       ]
     },
     screens: {
@@ -64,7 +63,7 @@ module.exports = {
     privacy: {
       eyebrow: 'Privacy',
       h2: 'Non esce niente, a meno che tu non lo voglia.',
-      intro: "L'app funziona offline e l'unica copia dei tuoi dati è quella sul tuo dispositivo. L'unica eccezione è il collegamento bancario che attivi tu, e ti mostra ogni movimento prima di salvarlo. Questo è l'elenco della nostra <a href=\"{privacy}\">informativa sulla privacy</a>.",
+      intro: "L'app funziona offline e l'unica copia dei tuoi dati è quella sul tuo dispositivo. Questo è l'elenco della nostra <a href=\"{privacy}\">informativa sulla privacy</a>.",
       listLabel: "Cosa l'app non fa",
       nots: [
         'Nessun account o registrazione',
@@ -72,7 +71,7 @@ module.exports = {
         'Nessun caricamento dei file importati',
         'Nessuna analisi o tracciamento dell’uso',
         'Nessuna pubblicità o identificativo pubblicitario',
-        'Nessuna condivisione di dati oltre al collegamento bancario facoltativo'
+        'Nessuna condivisione di dati con nessuno'
       ],
       rights: [
         { eyebrow: "Accesso e portabilità", h: "Backup ed esportazione di tutto", p: "Il backup salva tutti i tuoi dati in un unico file, su iCloud Drive o sul telefono, quando tocchi Esegui backup ora o una volta al giorno, e li ripristina in un solo passaggio. Ogni dato esce anche come semplice CSV che si apre in qualsiasi foglio di calcolo." },
@@ -87,7 +86,7 @@ module.exports = {
         "La maggior parte delle app di finanza chiede le credenziali della banca il primo giorno e si ripaga con i tuoi dati. Per noi un'app per tenere i conti dovrebbe essere un taccuino privato con un'ottima aritmetica, ed è questo che facciamo."
       ],
       principles: [
-        { b: 'Prima il locale', p: "Ogni funzione, compresi l'importazione degli estratti conto e i piani di ammortamento, gira sul telefono, offline. Il collegamento bancario facoltativo inoltra i movimenti tramite un server nell'UE che non ne conserva nessuno." },
+        { b: 'Prima il locale', p: "Ogni funzione, compresi l'importazione degli estratti conto e i piani di ammortamento, gira sul telefono, offline." },
         { b: 'Numeri onesti', p: 'I saldi sono calcolati dai movimenti, mai memorizzati. I calcoli dei prestiti usano centesimi interi, così un piano di ammortamento torna al centesimo.' },
         { b: 'Formati aperti', p: 'Esportazione e importazione CSV di tutto, più gli standard bancari camt.053 e MT940. I tuoi dati non restano mai intrappolati.' },
         { b: 'Lavoro finito', p: "Cinque lingue, chiaro e scuro, Android e iOS nativi. I dettagli piccoli, come i margini di sicurezza dello schermo e la posizione di scorrimento, ricevono la stessa cura di quelli grandi." }
@@ -98,13 +97,13 @@ module.exports = {
 
   support: {
     title: "Assistenza · Stack'd",
-    description: "Aiuto per Stack'd: primi passi, backup, importazione degli estratti conto, acquisti e Bank Connect, e come contattare lo studio.",
+    description: "Aiuto per Stack'd: primi passi, backup, importazione degli estratti conto, acquisti, e come contattare lo studio.",
     eyebrow: "Stack'd · Assistenza",
     h1: 'Come possiamo aiutarti?',
     lede: "L'app ha il suo Manuale utente e le sue FAQ: tocca il pulsante +, poi Altro e impostazioni. Qui sotto trovi le risposte alle domande più comuni. Per tutto il resto, scrivi a {email} e ti risponderà una persona.",
     status: {
       h: 'Stato del servizio',
-      p: "Tutto funziona normalmente. Stack'd funziona offline, quindi l'app continua a funzionare qualunque cosa succeda qui; solo la Banca online dipende dal nostro server. Se qualcosa non va, lo scriviamo su questa riga."
+      p: "Tutto funziona normalmente. Stack'd funziona offline e non dipende da nessun nostro server, quindi continua a funzionare qualunque cosa succeda qui. Se qualcosa non va, lo scriviamo su questa riga."
     },
     tips: [
       { h: "Fai un backup prima di cambiare telefono", p: "Stack'd non tiene copie dei tuoi dati da nessuna parte se non sul tuo dispositivo. Prima di disinstallare l'app o passare a un nuovo telefono, apri Altro e impostazioni → <b>Backup</b>, tocca <b>Esegui backup ora</b> e ripristina quel file sul nuovo dispositivo. Su iPhone, un backup su iCloud Drive ti aspetta già lì." },
@@ -123,17 +122,14 @@ module.exports = {
       { q: 'Come gestisco le categorie?', a: "Vai su <b>Altro → Categorie</b> per vedere tutte le tue categorie, oppure tocca una categoria per vederne l'attività o modificarne nome, icona e colore. Stack'd include un set predefinito, che è quello del piano gratuito. Creare categorie tue fa parte di Stack'd Pro; una volta sbloccato Pro, lo fai dal pulsante +, poi <b>Aggiungi categoria</b>." },
       { q: "Come uso i tag?", a: "I tag sono etichette libere che scrivi nel campo <b>Tag</b> quando crei o modifichi un movimento; il selettore suggerisce quelli che usi già. In <b>Altro → Tag</b> puoi aggiungere un tag, rinominarne uno, unirne due dando all'uno il nome dell'altro, e collegare i tag alle categorie. Filtra la Cronologia per tag per vedere tutto ciò che ha quell'etichetta." },
       { q: 'Posso cambiare lingua o valuta?', a: "Sì, entrambe sono in Altro e impostazioni. L'interfaccia è disponibile in inglese, francese, italiano, spagnolo e portoghese e cambia all'istante. Ogni conto può avere la sua valuta; i conti in una valuta diversa da quella principale vengono mostrati a parte, senza conversione." },
-      { q: 'Come elimino tutti i miei dati?', a: "In Altro e impostazioni, nella Zona pericolosa, c'è il Ripristino totale, che cancella per sempre ogni conto, budget e movimento. Disinstallare l'app ha lo stesso effetto. Questo copre tutto ciò che registri, perché è salvato solo sul tuo dispositivo. Se hai usato Bank Connect, scollega prima ogni banca collegata: così viene eliminata la traccia del collegamento sul server. Per tutto ciò che riguarda queste tracce e che l'app non può fare da sola, scrivi a {email}." }
+      { q: 'Come elimino tutti i miei dati?', a: "In Altro e impostazioni, nella Zona pericolosa, c'è il Ripristino totale, che cancella per sempre ogni conto, budget e movimento. Disinstallare l'app ha lo stesso effetto. Questo copre tutto ciò che registri, perché è salvato solo sul tuo dispositivo. Per tutto ciò che riguarda queste tracce e che l'app non può fare da sola, scrivi a {email}." }
     ],
-    buyH: 'Acquisti e Bank Connect',
+    buyH: 'Acquisti',
     buy: [
-      { q: "Cosa è gratis e cosa è a pagamento?", a: "Stack'd è gratis, con due acquisti facoltativi. Il piano gratuito ti dà fino a due conti e le categorie incluse nell'app; tutto il resto, dai movimenti ricorrenti al simulatore di prestiti, all'importazione degli estratti conto, ai widget e all'esportazione CSV, è incluso. <b>Stack'd Pro</b> è un acquisto una tantum che toglie entrambi i limiti. <b>Bank Connect</b>, il collegamento bancario facoltativo, è un abbonamento. Entrambi i prezzi sono mostrati nell'app prima dell'acquisto, nella tua valuta." },
+      { q: "Cosa è gratis e cosa è a pagamento?", a: "Stack'd è gratis, con un acquisto facoltativo. Il piano gratuito ti dà fino a due conti e le categorie incluse nell'app; tutto il resto, dai movimenti ricorrenti al simulatore di prestiti, all'importazione degli estratti conto, ai widget e all'esportazione CSV, è incluso. <b>Stack'd Pro</b> è un acquisto una tantum che toglie entrambi i limiti. Il prezzo è mostrato nell'app prima dell'acquisto, nella tua valuta." },
       { q: "Cosa sblocca Stack'd Pro?", a: "Tutti i conti che ti servono e categorie tutte tue. Viene addebitato una sola volta da Google Play o dall'App Store tramite il tuo account dello store; non è un abbonamento e non si rinnova mai. Con il piano gratuito niente di ciò che hai già registrato viene mai nascosto o eliminato, è limitata solo la creazione di nuovi elementi, quindi sbloccare Pro più avanti non cambia nulla dei tuoi dati." },
       { q: "Ho acquistato Stack'd Pro. Come lo ritrovo su un nuovo telefono?", a: "Apri <b>Altro e impostazioni → Acquisti in-app</b> e tocca <b>Ripristina l'acquisto</b>. Qualsiasi dispositivo collegato allo stesso account Google o Apple che l'ha acquistato riottiene lo sblocco, senza altri costi. I tuoi dati non viaggiano con l'acquisto: spostali con un'esportazione e un'importazione CSV, come descritto sopra." },
-      { q: "Come annullo l'abbonamento a Bank Connect?", a: "Dallo store, non da Stack'd. Su Android, Google Play → il tuo profilo → <b>Pagamenti e abbonamenti → Abbonamenti</b>. Su iPhone, Impostazioni → il tuo nome → <b>Abbonamenti</b>. Il periodo in corso arriva alla sua scadenza, e gli aggiornamenti si fermano a quel punto." },
-      { q: 'Posso avere un rimborso?', a: "I rimborsi di entrambi i prodotti sono gestiti dallo store che ha ricevuto il pagamento, secondo le sue regole: Google Play o l'App Store. Non possiamo emetterli noi, perché il denaro non passa mai da noi. Se qualcosa non va nell'app, scrivici comunque e proveremo a sistemarlo." },
-      { q: 'Cosa succede ai miei collegamenti bancari se smetto di pagare?', a: "Gli aggiornamenti si fermano appena finisce l'abbonamento. Le connessioni vengono mantenute per 14 giorni, così un rinnovo riprende da dove eri rimasto; dopo vengono revocate e le loro tracce sul server vengono eliminate. I movimenti già importati restano nell'app, sul tuo dispositivo, così come sono." },
-      { q: 'Come scollego una banca?', a: "Apri <b>Altro e impostazioni → Banca online</b> e tocca <b>Scollega</b> accanto alla banca. In questo modo l'accesso viene revocato presso la tua banca e la traccia del collegamento viene eliminata dal server di Stack'd. I movimenti già importati sono tuoi e restano nell'app." }
+      { q: 'Posso avere un rimborso?', a: "I rimborsi sono gestiti dallo store che ha ricevuto il pagamento, secondo le sue regole: Google Play o l'App Store. Non possiamo emetterli noi, perché il denaro non passa mai da noi. Se qualcosa non va nell'app, scrivici comunque e proveremo a sistemarlo." }
     ],
     still: { h: 'Ancora bloccato?', p: 'Scrivici. La tua email serve solo per risponderti e non finisce mai in una lista.' }
   },

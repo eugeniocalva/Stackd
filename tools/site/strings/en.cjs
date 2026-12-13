@@ -50,12 +50,11 @@ module.exports = {
     },
     pricing: {
       eyebrow: 'What it costs',
-      h2: 'Free to use, two things to buy.',
-      intro: 'Nothing is rented from us and nothing expires. The free plan is the whole app on a smaller scale; the two paid products are shown, with their price, inside the app before you buy.',
+      h2: 'Free to use, one thing to buy.',
+      intro: 'Nothing is rented from us and nothing expires. The free plan is the whole app on a smaller scale; the one paid upgrade is shown, with its price, inside the app before you buy.',
       items: [
         { h: 'Free', p: 'Up to two wallets and the categories the app ships with. Everything else is there: repeating logs, goals, the debt simulator, statement import, widgets, CSV export and import, five languages, light and dark.' },
-        { h: "Stack'd Pro", p: 'A one-time purchase, billed once by Google or Apple at the price shown in the app. It lifts both free limits for good: as many wallets as you need, and categories of your own. It is not a subscription and never renews, and you can restore it on any device signed in to the same store account.' },
-        { h: 'Bank Connect', p: "The optional bank link is a subscription, billed by the store at the price shown in the app, and cancellable any time in your store's subscription settings. Everything else in Stack'd works without it, and statements you import by file always will." }
+        { h: "Stack'd Pro", p: 'A one-time purchase, billed once by Google or Apple at the price shown in the app. It lifts both free limits for good: as many wallets as you need, and categories of your own. It is not a subscription and never renews, and you can restore it on any device signed in to the same store account.' }
       ]
     },
     screens: {
@@ -72,7 +71,7 @@ module.exports = {
     privacy: {
       eyebrow: 'Privacy',
       h2: 'Nothing leaves, unless you say so.',
-      intro: 'The app works offline and the only copy of your data is the one on your device. The single exception is the bank link you turn on yourself, and it shows you every transaction before saving it. This is the list from our <a href="{privacy}">privacy policy</a>.',
+      intro: 'The app works offline and the only copy of your data is the one on your device. This is the list from our <a href="{privacy}">privacy policy</a>.',
       listLabel: 'What the app does not do',
       nots: [
         'No user accounts or registration',
@@ -80,7 +79,7 @@ module.exports = {
         'No uploading of imported files',
         'No analytics or usage tracking',
         'No advertising or ad identifiers',
-        'No data sharing beyond the optional bank link'
+        'No data sharing with anyone'
       ],
       rights: [
         { eyebrow: "Access and portability", h: "Back up and export everything", p: "Backup saves your whole ledger as one file, on iCloud Drive or on the phone, when you tap Back up now or once a day, and restores it in one step. Every record also leaves as plain CSV that opens in any spreadsheet." },
@@ -95,7 +94,7 @@ module.exports = {
         'Most finance apps ask for your bank login on day one and pay for themselves with your data. We think a tracker should be a private notebook with very good arithmetic, so that is what we make.'
       ],
       principles: [
-        { b: 'Local first', p: 'Every feature, including statement import and loan schedules, runs on the phone, offline. The optional bank link relays transactions through an EU server that stores none of them.' },
+        { b: 'Local first', p: 'Every feature, including statement import and loan schedules, runs on the phone, offline.' },
         { b: 'Honest numbers', p: 'Balances are computed from logs, never stored. Loan maths runs in whole cents, so a schedule adds up to the cent.' },
         { b: 'Open formats', p: 'CSV export and import of everything, plus the bank standards camt.053 and MT940. Your data is never trapped.' },
         { b: 'Finished work', p: 'Five languages, light and dark, native Android and iOS. Small details, like the safe area and the scroll position, get the same care as the big ones.' }
@@ -106,7 +105,7 @@ module.exports = {
 
   support: {
     title: "Support · Stack'd",
-    description: 'Help for Stack\'d: getting started, backups, bank statement import, purchases and Bank Connect, and how to reach the studio.',
+    description: 'Help for Stack\'d: getting started, backups, bank statement import, purchases, and how to reach the studio.',
     eyebrow: "Stack'd · Support",
     h1: 'How can we help?',
     lede: 'The app carries its own User Manual and FAQ under the + button, then Others &amp; Settings. The most common questions are answered below. For anything else, write to {email} and a person will reply.',
@@ -117,7 +116,7 @@ module.exports = {
     // docs/broker-runbook.md step 6.
     status: {
       h: 'Service status',
-      p: 'All running normally. Stack\'d works offline, so the app itself keeps working whatever happens here; only Online banking depends on our server. If something is wrong, we post it on this line.'
+      p: 'All running normally. Stack\'d works offline, and depends on no server of ours, so it keeps working whatever happens here. If something is wrong, we post it on this line.'
     },
     tips: [
       { h: "Back up before you switch phones", p: "Stack'd keeps no copy of your data anywhere but your device. Before uninstalling or moving to a new phone, open Others &amp; Settings → <b>Backup</b>, tap <b>Back up now</b> and restore that file on the new device. On iPhone, a backup on iCloud Drive is already there waiting." },
@@ -136,17 +135,14 @@ module.exports = {
       { q: 'How do I manage categories?', a: "Go to <b>Others → Categories</b> to see all your categories, or tap a category to see its activity or edit its name, icon and color. Stack'd ships with a default set, which is what the free plan uses. Creating categories of your own is part of Stack'd Pro; the + button, then <b>Add Category</b>, is where you do it once Pro is unlocked." },
       { q: "How do I use tags?", a: "Tags are free-form labels you type in the <b>Tags</b> field when creating or editing a transaction; the picker suggests the ones you already use. Under <b>Others → Tags</b> you can add a tag, rename one, merge two by renaming one onto the other, and link tags to categories. Filter History by tag to see everything with that label." },
       { q: 'Can I change the language or currency?', a: 'Yes, both are in Others &amp; Settings. The interface is available in English, French, Italian, Spanish and Portuguese and switches instantly. Each account can have its own currency; accounts in a currency other than your main one are shown separately rather than converted.' },
-      { q: 'How do I delete all my data?', a: 'Others &amp; Settings has a Factory Reset in the Danger Zone that erases every account, budget and transaction permanently. Uninstalling the app does the same. That covers everything you record, because it is stored only on your device. If you have used Bank Connect, disconnect each linked bank first: that deletes the server-side record of the link. For anything about those records the app cannot do itself, write to {email}.' }
+      { q: 'How do I delete all my data?', a: 'Others &amp; Settings has a Factory Reset in the Danger Zone that erases every account, budget and transaction permanently. Uninstalling the app does the same. That covers everything you record, because it is stored only on your device. For anything about those records the app cannot do itself, write to {email}.' }
     ],
-    buyH: 'Purchases and Bank Connect',
+    buyH: 'Purchases',
     buy: [
-      { q: 'What is free, and what is paid?', a: "Stack'd is free to use, with two optional purchases. The free plan gives you up to two wallets and the categories the app ships with; everything else, from repeating logs to the debt simulator, statement import, widgets and CSV export, is included. <b>Stack'd Pro</b> is a one-time purchase that lifts both of those limits. <b>Bank Connect</b>, the optional bank link, is a subscription. Both prices are shown in the app before you buy, in your own currency." },
+      { q: 'What is free, and what is paid?', a: "Stack'd is free to use, with one optional purchase. The free plan gives you up to two wallets and the categories the app ships with; everything else, from repeating logs to the debt simulator, statement import, widgets and CSV export, is included. <b>Stack'd Pro</b> is a one-time purchase that lifts both of those limits. Its price is shown in the app before you buy, in your own currency." },
       { q: "What does Stack'd Pro unlock?", a: 'As many wallets as you need, and categories of your own. It is billed once by Google Play or the App Store through your store account; it is not a subscription and never renews. Nothing you have already recorded is ever hidden or deleted on the free plan, only creating more is limited, so unlocking Pro later changes nothing about your existing data.' },
       { q: "I bought Stack'd Pro. How do I get it on a new phone?", a: 'Open <b>Others &amp; Settings → In-app purchases</b> and tap <b>Restore purchase</b>. Any device signed in to the same Google or Apple account that bought it gets the unlock back, at no further cost. Your data does not travel with the purchase: move that with a CSV export and import, as described above.' },
-      { q: 'How do I cancel the Bank Connect subscription?', a: "In your store, not in Stack'd. On Android, Google Play → your profile → <b>Payments &amp; subscriptions → Subscriptions</b>. On iPhone, Settings → your name → <b>Subscriptions</b>. The current period runs to its end, and refreshing stops when it does." },
-      { q: 'Can I get a refund?', a: 'Refunds for both products are handled by the store that took the payment, under its own rules: Google Play or the App Store. We cannot issue them ourselves, because the money never passes through us. If something is wrong with the app, write to us anyway and we will try to fix it.' },
-      { q: 'What happens to my bank links if I stop paying?', a: 'Refreshing stops as soon as the subscription ends. Your connections are kept for 14 days so that renewing picks up where you left off; after that they are revoked and the server-side records of them are deleted. Transactions already imported stay in the app, on your device, as they were.' },
-      { q: 'How do I disconnect a bank?', a: "Open <b>Others &amp; Settings → Online banking</b> and tap <b>Disconnect</b> next to the bank. That revokes the access at your bank and deletes the record of the link on the Stack'd server. Transactions already imported are yours and stay in the app." }
+      { q: 'Can I get a refund?', a: 'Refunds are handled by the store that took the payment, under its own rules: Google Play or the App Store. We cannot issue them ourselves, because the money never passes through us. If something is wrong with the app, write to us anyway and we will try to fix it.' }
     ],
     still: { h: 'Still stuck?', p: 'Write to us. Your email is used only to reply and never joins a list.' }
   },

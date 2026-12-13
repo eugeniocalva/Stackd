@@ -42,12 +42,11 @@ module.exports = {
     },
     pricing: {
       eyebrow: 'Ce que ça coûte',
-      h2: 'Gratuite, avec deux achats possibles.',
-      intro: "Rien n'est loué, rien n'expire. L'offre gratuite, c'est toute l'application à plus petite échelle ; les deux produits payants sont présentés, avec leur prix, dans l'application avant l'achat.",
+      h2: 'Gratuite, avec un achat possible.',
+      intro: "Rien n'est loué, rien n'expire. L'offre gratuite, c'est toute l'application à plus petite échelle ; le seul produit payant est présenté, avec son prix, dans l'application avant l'achat.",
       items: [
         { h: 'Gratuit', p: "Jusqu'à deux comptes et les catégories fournies avec l'application. Tout le reste est inclus : opérations récurrentes, objectifs, simulateur de prêt, import de relevés, widgets, export et import CSV, cinq langues, thème clair et sombre." },
-        { h: "Stack'd Pro", p: "Un achat unique, facturé une seule fois par Google ou Apple au prix affiché dans l'application. Il lève définitivement les deux limites de l'offre gratuite : autant de comptes que nécessaire, et vos propres catégories. Ce n'est pas un abonnement, il ne se renouvelle jamais, et vous pouvez le restaurer sur tout appareil connecté au même compte de la boutique." },
-        { h: 'Bank Connect', p: "Le lien bancaire facultatif est un abonnement, facturé par la boutique au prix affiché dans l'application et résiliable à tout moment dans les réglages d'abonnement de votre boutique. Tout le reste de Stack'd fonctionne sans lui, et les relevés importés par fichier fonctionneront toujours." }
+        { h: "Stack'd Pro", p: "Un achat unique, facturé une seule fois par Google ou Apple au prix affiché dans l'application. Il lève définitivement les deux limites de l'offre gratuite : autant de comptes que nécessaire, et vos propres catégories. Ce n'est pas un abonnement, il ne se renouvelle jamais, et vous pouvez le restaurer sur tout appareil connecté au même compte de la boutique." }
       ]
     },
     screens: {
@@ -64,7 +63,7 @@ module.exports = {
     privacy: {
       eyebrow: 'Confidentialité',
       h2: 'Rien ne sort, sauf si vous le décidez.',
-      intro: 'L\'application fonctionne hors ligne et la seule copie de vos données est celle de votre appareil. L\'unique exception est le lien bancaire que vous activez vous-même, et il vous montre chaque opération avant de l\'enregistrer. Voici la liste tirée de notre <a href="{privacy}">politique de confidentialité</a>.',
+      intro: 'L\'application fonctionne hors ligne et la seule copie de vos données est celle de votre appareil. Voici la liste tirée de notre <a href="{privacy}">politique de confidentialité</a>.',
       listLabel: "Ce que l'application ne fait pas",
       nots: [
         "Aucun compte utilisateur ni inscription",
@@ -72,7 +71,7 @@ module.exports = {
         'Aucun envoi des fichiers importés',
         "Aucune analyse d'audience ni suivi d'utilisation",
         'Aucune publicité ni identifiant publicitaire',
-        'Aucun partage de données hors du lien bancaire facultatif'
+        'Aucun partage de données avec qui que ce soit'
       ],
       rights: [
         { eyebrow: "Accès et portabilité", h: "Tout sauvegarder, tout exporter", p: "La sauvegarde enregistre toutes vos données dans un seul fichier, sur iCloud Drive ou sur le téléphone, quand vous touchez Sauvegarder maintenant ou une fois par jour, et les restaure en une étape. Chaque élément sort aussi en CSV simple, lisible par n'importe quel tableur." },
@@ -87,7 +86,7 @@ module.exports = {
         "La plupart des applications de finances demandent vos identifiants bancaires dès le premier jour et se financent avec vos données. Pour nous, un gestionnaire de budget doit être un carnet privé doté d'une très bonne arithmétique : c'est ce que nous faisons."
       ],
       principles: [
-        { b: "Local d'abord", p: "Chaque fonction, import de relevés et tableaux d'amortissement compris, tourne sur le téléphone, hors ligne. Le lien bancaire facultatif relaie les opérations via un serveur dans l'UE qui n'en conserve aucune." },
+        { b: "Local d'abord", p: "Chaque fonction, import de relevés et tableaux d'amortissement compris, tourne sur le téléphone, hors ligne." },
         { b: 'Des chiffres honnêtes', p: "Les soldes sont calculés à partir des opérations, jamais stockés. Les calculs de prêt se font en centimes entiers : un tableau d'amortissement tombe juste au centime près." },
         { b: 'Des formats ouverts', p: "Export et import CSV de tout, plus les standards bancaires camt.053 et MT940. Vos données ne sont jamais prisonnières." },
         { b: 'Du travail fini', p: "Cinq langues, clair et sombre, Android et iOS en natif. Les petits détails, comme la zone de sécurité de l'écran et la position de défilement, reçoivent le même soin que les grands." }
@@ -98,13 +97,13 @@ module.exports = {
 
   support: {
     title: "Assistance · Stack'd",
-    description: "Aide pour Stack'd : premiers pas, sauvegardes, import de relevés bancaires, achats et Bank Connect, et comment joindre le studio.",
+    description: "Aide pour Stack'd : premiers pas, sauvegardes, import de relevés bancaires, achats, et comment joindre le studio.",
     eyebrow: "Stack'd · Assistance",
     h1: 'Comment pouvons-nous vous aider ?',
     lede: "L'application contient son propre Manuel d'utilisation et sa FAQ : touchez le bouton +, puis Autres et réglages. Les questions les plus courantes ont leur réponse ci-dessous. Pour tout le reste, écrivez à {email} et une personne vous répondra.",
     status: {
       h: 'État du service',
-      p: "Tout fonctionne normalement. Stack'd marche hors ligne : l'application continue de fonctionner quoi qu'il arrive ici ; seule la Banque en ligne dépend de notre serveur. En cas de problème, nous l'indiquons sur cette ligne."
+      p: "Tout fonctionne normalement. Stack'd marche hors ligne  et ne dépend d'aucun serveur à nous : elle continue de fonctionner quoi qu'il arrive ici. En cas de problème, nous l'indiquons sur cette ligne."
     },
     tips: [
       { h: "Sauvegardez avant de changer de téléphone", p: "Stack'd ne garde aucune copie de vos données ailleurs que sur votre appareil. Avant de désinstaller l'application ou de passer à un nouveau téléphone, ouvrez Autres et réglages → <b>Sauvegarde</b>, touchez <b>Sauvegarder maintenant</b> et restaurez ce fichier sur le nouvel appareil. Sur iPhone, une sauvegarde sur iCloud Drive vous y attend déjà." },
@@ -123,17 +122,14 @@ module.exports = {
       { q: 'Comment gérer les catégories ?', a: "Allez dans <b>Autres → Catégories</b> pour voir toutes vos catégories, ou touchez une catégorie pour voir son activité ou modifier son nom, son icône et sa couleur. Stack'd est livré avec un jeu par défaut, celui de l'offre gratuite. Créer vos propres catégories fait partie de Stack'd Pro ; une fois Pro débloqué, cela se fait avec le bouton +, puis <b>Ajouter une catégorie</b>." },
       { q: "Comment utiliser les tags ?", a: "Les tags sont des libellés libres que vous saisissez dans le champ <b>Tags</b> lors de la création ou de la modification d'une opération ; le sélecteur propose ceux que vous utilisez déjà. Dans <b>Autres → Tags</b>, vous pouvez ajouter un tag, en renommer un, en fusionner deux en donnant à l'un le nom de l'autre, et relier des tags à des catégories. Filtrez l'Historique par tag pour voir tout ce qui porte ce libellé." },
       { q: 'Puis-je changer la langue ou la devise ?', a: "Oui, les deux se trouvent dans Autres et réglages. L'interface existe en anglais, français, italien, espagnol et portugais et change instantanément. Chaque compte peut avoir sa propre devise ; les comptes dans une devise autre que la principale sont affichés à part, sans conversion." },
-      { q: 'Comment supprimer toutes mes données ?', a: "Autres et réglages contient une Réinitialisation, dans la Zone sensible, qui efface définitivement chaque compte, budget et opération. Désinstaller l'application a le même effet. Cela couvre tout ce que vous enregistrez, puisque tout est stocké uniquement sur votre appareil. Si vous avez utilisé Bank Connect, déconnectez d'abord chaque banque liée : cela supprime la trace du lien sur le serveur. Pour tout ce qui concerne ces traces et que l'application ne peut pas faire elle-même, écrivez à {email}." }
+      { q: 'Comment supprimer toutes mes données ?', a: "Autres et réglages contient une Réinitialisation, dans la Zone sensible, qui efface définitivement chaque compte, budget et opération. Désinstaller l'application a le même effet. Cela couvre tout ce que vous enregistrez, puisque tout est stocké uniquement sur votre appareil. Pour tout ce qui concerne ces traces et que l'application ne peut pas faire elle-même, écrivez à {email}." }
     ],
-    buyH: 'Achats et Bank Connect',
+    buyH: 'Achats',
     buy: [
-      { q: "Qu'est-ce qui est gratuit, et qu'est-ce qui est payant ?", a: "Stack'd est gratuit, avec deux achats facultatifs. L'offre gratuite vous donne jusqu'à deux comptes et les catégories fournies avec l'application ; tout le reste, des opérations récurrentes au simulateur de prêt, en passant par l'import de relevés, les widgets et l'export CSV, est inclus. <b>Stack'd Pro</b> est un achat unique qui lève ces deux limites. <b>Bank Connect</b>, le lien bancaire facultatif, est un abonnement. Les deux prix sont affichés dans l'application avant l'achat, dans votre devise." },
+      { q: "Qu'est-ce qui est gratuit, et qu'est-ce qui est payant ?", a: "Stack'd est gratuit, avec un achat facultatif. L'offre gratuite vous donne jusqu'à deux comptes et les catégories fournies avec l'application ; tout le reste, des opérations récurrentes au simulateur de prêt, en passant par l'import de relevés, les widgets et l'export CSV, est inclus. <b>Stack'd Pro</b> est un achat unique qui lève ces deux limites. Son prix est affiché dans l'application avant l'achat, dans votre devise." },
       { q: "Que débloque Stack'd Pro ?", a: "Autant de comptes que nécessaire, et vos propres catégories. Il est facturé une seule fois par Google Play ou l'App Store via votre compte de la boutique ; ce n'est pas un abonnement et il ne se renouvelle jamais. Rien de ce que vous avez déjà enregistré n'est jamais masqué ni supprimé avec l'offre gratuite, seule la création de nouveaux éléments est limitée : débloquer Pro plus tard ne change donc rien à vos données." },
       { q: "J'ai acheté Stack'd Pro. Comment le retrouver sur un nouveau téléphone ?", a: "Ouvrez <b>Autres et réglages → Achats intégrés</b> et touchez <b>Restaurer l'achat</b>. Tout appareil connecté au même compte Google ou Apple que celui de l'achat retrouve le déblocage, sans frais supplémentaires. Vos données ne voyagent pas avec l'achat : transférez-les avec un export et un import CSV, comme décrit plus haut." },
-      { q: "Comment résilier l'abonnement Bank Connect ?", a: "Dans votre boutique, pas dans Stack'd. Sur Android, Google Play → votre profil → <b>Paiements et abonnements → Abonnements</b>. Sur iPhone, Réglages → votre nom → <b>Abonnements</b>. La période en cours va jusqu'à son terme, et l'actualisation s'arrête à ce moment-là." },
-      { q: 'Puis-je obtenir un remboursement ?', a: "Les remboursements des deux produits sont gérés par la boutique qui a encaissé le paiement, selon ses propres règles : Google Play ou l'App Store. Nous ne pouvons pas les émettre nous-mêmes, car l'argent ne passe jamais par nous. Si quelque chose ne va pas dans l'application, écrivez-nous quand même et nous essaierons de le corriger." },
-      { q: "Que deviennent mes liens bancaires si j'arrête de payer ?", a: "L'actualisation s'arrête dès la fin de l'abonnement. Vos connexions sont conservées 14 jours pour qu'un renouvellement reprenne là où vous en étiez ; ensuite, elles sont révoquées et leurs traces sur le serveur sont supprimées. Les opérations déjà importées restent dans l'application, sur votre appareil, telles quelles." },
-      { q: 'Comment déconnecter une banque ?', a: "Ouvrez <b>Autres et réglages → Banque en ligne</b> et touchez <b>Déconnecter</b> à côté de la banque. Cela révoque l'accès auprès de votre banque et supprime la trace du lien sur le serveur Stack'd. Les opérations déjà importées vous appartiennent et restent dans l'application." }
+      { q: 'Puis-je obtenir un remboursement ?', a: "Les remboursements sont gérés par la boutique qui a encaissé le paiement, selon ses propres règles : Google Play ou l'App Store. Nous ne pouvons pas les émettre nous-mêmes, car l'argent ne passe jamais par nous. Si quelque chose ne va pas dans l'application, écrivez-nous quand même et nous essaierons de le corriger." }
     ],
     still: { h: 'Toujours bloqué ?', p: "Écrivez-nous. Votre adresse e-mail sert uniquement à vous répondre et n'est jamais ajoutée à une liste." }
   },

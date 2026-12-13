@@ -42,12 +42,11 @@ module.exports = {
     },
     pricing: {
       eyebrow: 'Quanto custa',
-      h2: 'Grátis para usar, duas coisas para comprar.',
-      intro: 'Nada é alugado e nada expira. O plano gratuito é a app inteira em ponto pequeno; os dois produtos pagos são apresentados, com o respetivo preço, dentro da app antes de comprar.',
+      h2: 'Grátis para usar, uma coisa para comprar.',
+      intro: 'Nada é alugado e nada expira. O plano gratuito é a app inteira em ponto pequeno; o único produto pago é apresentado, com o respetivo preço, dentro da app antes de comprar.',
       items: [
         { h: 'Grátis', p: 'Até duas contas e as categorias que vêm com a app. Tudo o resto está incluído: movimentos recorrentes, objetivos, simulador de crédito, importação de extratos, widgets, exportação e importação CSV, cinco idiomas, tema claro e escuro.' },
-        { h: "Stack'd Pro", p: 'Uma compra única, cobrada uma só vez pela Google ou pela Apple ao preço indicado na app. Elimina de vez os dois limites do plano gratuito: todas as contas de que precisar e categorias suas. Não é uma subscrição, nunca se renova e pode restaurá-la em qualquer dispositivo com a mesma conta da loja.' },
-        { h: 'Bank Connect', p: "A ligação bancária opcional é uma subscrição, cobrada pela loja ao preço indicado na app e que pode cancelar a qualquer momento nas definições de subscrições da sua loja. Tudo o resto no Stack'd funciona sem ela, e os extratos que importar por ficheiro vão funcionar sempre." }
+        { h: "Stack'd Pro", p: 'Uma compra única, cobrada uma só vez pela Google ou pela Apple ao preço indicado na app. Elimina de vez os dois limites do plano gratuito: todas as contas de que precisar e categorias suas. Não é uma subscrição, nunca se renova e pode restaurá-la em qualquer dispositivo com a mesma conta da loja.' }
       ]
     },
     screens: {
@@ -64,7 +63,7 @@ module.exports = {
     privacy: {
       eyebrow: 'Privacidade',
       h2: 'Nada sai, a não ser que o decida.',
-      intro: 'A app funciona offline e a única cópia dos seus dados é a que está no seu dispositivo. A única exceção é a ligação bancária que ativa por si, e ela mostra-lhe cada movimento antes de o guardar. Esta é a lista da nossa <a href="{privacy}">política de privacidade</a>.',
+      intro: 'A app funciona offline e a única cópia dos seus dados é a que está no seu dispositivo. Esta é a lista da nossa <a href="{privacy}">política de privacidade</a>.',
       listLabel: 'O que a app não faz',
       nots: [
         'Sem contas de utilizador nem registo',
@@ -72,7 +71,7 @@ module.exports = {
         'Sem envio dos ficheiros importados',
         'Sem análises nem rastreio de utilização',
         'Sem publicidade nem identificadores publicitários',
-        'Sem partilha de dados além da ligação bancária opcional'
+        'Sem partilha de dados com ninguém'
       ],
       rights: [
         { eyebrow: "Acesso e portabilidade", h: "Faça cópia e exporte tudo", p: "A cópia de segurança guarda todos os seus dados num só ficheiro, no iCloud Drive ou no telemóvel, quando toca em Fazer cópia agora ou uma vez por dia, e repõe-nos num só passo. Cada registo sai também como um CSV simples, que abre em qualquer folha de cálculo." },
@@ -87,7 +86,7 @@ module.exports = {
         'A maioria das apps de finanças pede os acessos ao seu banco no primeiro dia e paga-se com os seus dados. Achamos que uma app para controlar as contas deve ser um caderno privado com muito boa aritmética, e é isso que fazemos.'
       ],
       principles: [
-        { b: 'Primeiro o local', p: 'Cada funcionalidade, incluindo a importação de extratos e os planos de amortização, corre no telemóvel, offline. A ligação bancária opcional reencaminha os movimentos através de um servidor na UE que não guarda nenhum.' },
+        { b: 'Primeiro o local', p: 'Cada funcionalidade, incluindo a importação de extratos e os planos de amortização, corre no telemóvel, offline.' },
         { b: 'Números honestos', p: 'Os saldos são calculados a partir dos movimentos, nunca guardados. As contas dos créditos fazem-se em cêntimos inteiros, por isso um plano de amortização bate certo ao cêntimo.' },
         { b: 'Formatos abertos', p: 'Exportação e importação CSV de tudo, mais as normas bancárias camt.053 e MT940. Os seus dados nunca ficam presos.' },
         { b: 'Trabalho acabado', p: 'Cinco idiomas, claro e escuro, Android e iOS nativos. Os pequenos detalhes, como a área segura do ecrã e a posição do scroll, recebem o mesmo cuidado que os grandes.' }
@@ -98,13 +97,13 @@ module.exports = {
 
   support: {
     title: "Apoio · Stack'd",
-    description: "Ajuda para o Stack'd: primeiros passos, cópias de segurança, importação de extratos bancários, compras e Bank Connect, e como contactar o estúdio.",
+    description: "Ajuda para o Stack'd: primeiros passos, cópias de segurança, importação de extratos bancários, compras, e como contactar o estúdio.",
     eyebrow: "Stack'd · Apoio",
     h1: 'Como podemos ajudar?',
     lede: 'A app tem o seu próprio Manual do utilizador e FAQ: toque no botão + e depois em Outros e definições. As perguntas mais comuns têm resposta abaixo. Para tudo o resto, escreva para {email} e uma pessoa responderá.',
     status: {
       h: 'Estado do serviço',
-      p: "Tudo a funcionar normalmente. O Stack'd funciona offline, por isso a app continua a funcionar aconteça o que acontecer aqui; só a Banca online depende do nosso servidor. Se algo correr mal, publicamo-lo nesta linha."
+      p: "Tudo a funcionar normalmente. O Stack'd funciona offline e não depende de nenhum servidor nosso, por isso continua a funcionar aconteça o que acontecer aqui. Se algo correr mal, publicamo-lo nesta linha."
     },
     tips: [
       { h: "Faça uma cópia antes de mudar de telemóvel", p: "O Stack'd não guarda cópias dos seus dados em lado nenhum além do seu dispositivo. Antes de desinstalar a app ou de mudar para um telemóvel novo, abra Outros e definições → <b>Cópia de segurança</b>, toque em <b>Fazer cópia agora</b> e reponha esse ficheiro no novo dispositivo. No iPhone, uma cópia no iCloud Drive já está à sua espera." },
@@ -123,17 +122,14 @@ module.exports = {
       { q: 'Como faço a gestão das categorias?', a: "Vá a <b>Outros → Categorias</b> para ver todas as suas categorias, ou toque numa categoria para ver a sua atividade ou editar o nome, o ícone e a cor. O Stack'd inclui um conjunto predefinido, que é o do plano gratuito. Criar categorias suas faz parte do Stack'd Pro; com o Pro desbloqueado, faz-se no botão + e depois em <b>Adicionar categoria</b>." },
       { q: "Como uso as etiquetas?", a: "As etiquetas são textos livres que escreve no campo <b>Etiquetas</b> ao criar ou editar um movimento; o seletor sugere as que já usa. Em <b>Outros → Etiquetas</b> pode adicionar uma etiqueta, mudar o nome de uma, juntar duas dando a uma o nome da outra e ligar etiquetas a categorias. Filtre o Histórico por etiqueta para ver tudo o que a tem." },
       { q: 'Posso mudar o idioma ou a moeda?', a: 'Sim, ambos estão em Outros e definições. A interface está disponível em inglês, francês, italiano, espanhol e português e muda de imediato. Cada conta pode ter a sua própria moeda; as contas numa moeda diferente da principal são mostradas à parte, sem conversão.' },
-      { q: 'Como apago todos os meus dados?', a: 'Em Outros e definições, na Zona de risco, há a Reposição de fábrica, que apaga para sempre todas as contas, orçamentos e movimentos. Desinstalar a app tem o mesmo efeito. Isto abrange tudo o que regista, porque fica guardado apenas no seu dispositivo. Se usou o Bank Connect, desligue primeiro cada banco ligado: isso apaga o registo da ligação no servidor. Para tudo o que diga respeito a esses registos e que a app não consiga fazer sozinha, escreva para {email}.' }
+      { q: 'Como apago todos os meus dados?', a: 'Em Outros e definições, na Zona de risco, há a Reposição de fábrica, que apaga para sempre todas as contas, orçamentos e movimentos. Desinstalar a app tem o mesmo efeito. Isto abrange tudo o que regista, porque fica guardado apenas no seu dispositivo. Para tudo o que diga respeito a esses registos e que a app não consiga fazer sozinha, escreva para {email}.' }
     ],
-    buyH: 'Compras e Bank Connect',
+    buyH: 'Compras',
     buy: [
-      { q: 'O que é grátis e o que é pago?', a: "O Stack'd é grátis, com duas compras opcionais. O plano gratuito dá-lhe até duas contas e as categorias que vêm com a app; tudo o resto, dos movimentos recorrentes ao simulador de crédito, à importação de extratos, aos widgets e à exportação CSV, está incluído. O <b>Stack'd Pro</b> é uma compra única que elimina esses dois limites. O <b>Bank Connect</b>, a ligação bancária opcional, é uma subscrição. Os dois preços são mostrados na app antes de comprar, na sua moeda." },
+      { q: 'O que é grátis e o que é pago?', a: "O Stack'd é grátis, com uma compra opcional. O plano gratuito dá-lhe até duas contas e as categorias que vêm com a app; tudo o resto, dos movimentos recorrentes ao simulador de crédito, à importação de extratos, aos widgets e à exportação CSV, está incluído. O <b>Stack'd Pro</b> é uma compra única que elimina esses dois limites. O preço é mostrado na app antes de comprar, na sua moeda." },
       { q: "O que desbloqueia o Stack'd Pro?", a: 'Todas as contas de que precisar e categorias suas. É cobrado uma só vez pelo Google Play ou pela App Store através da sua conta da loja; não é uma subscrição e nunca se renova. No plano gratuito nada do que já registou é alguma vez escondido ou apagado, só fica limitado criar mais, por isso desbloquear o Pro mais tarde não muda nada nos seus dados.' },
       { q: "Comprei o Stack'd Pro. Como o recupero num telemóvel novo?", a: 'Abra <b>Outros e definições → Compras na app</b> e toque em <b>Restaurar compra</b>. Qualquer dispositivo com a mesma conta Google ou Apple que fez a compra recupera o desbloqueio, sem custos adicionais. Os seus dados não viajam com a compra: mude-os com uma exportação e uma importação CSV, como descrito acima.' },
-      { q: 'Como cancelo a subscrição do Bank Connect?', a: "Na sua loja, não no Stack'd. No Android, Google Play → o seu perfil → <b>Pagamentos e subscrições → Subscrições</b>. No iPhone, Definições → o seu nome → <b>Subscrições</b>. O período em curso vai até ao fim, e as atualizações param nessa altura." },
-      { q: 'Posso pedir um reembolso?', a: 'Os reembolsos dos dois produtos são tratados pela loja que recebeu o pagamento, segundo as suas próprias regras: o Google Play ou a App Store. Não os podemos emitir nós, porque o dinheiro nunca passa por nós. Se algo estiver mal na app, escreva-nos na mesma e vamos tentar resolver.' },
-      { q: 'O que acontece às minhas ligações bancárias se deixar de pagar?', a: 'As atualizações param assim que a subscrição termina. As suas ligações são mantidas durante 14 dias, para que uma renovação continue onde ficou; depois são revogadas e os respetivos registos no servidor são apagados. Os movimentos já importados ficam na app, no seu dispositivo, tal como estavam.' },
-      { q: 'Como desligo um banco?', a: "Abra <b>Outros e definições → Banca online</b> e toque em <b>Desligar</b> ao lado do banco. Isso revoga o acesso no seu banco e apaga o registo da ligação no servidor do Stack'd. Os movimentos já importados são seus e ficam na app." }
+      { q: 'Posso pedir um reembolso?', a: 'Os reembolsos são tratados pela loja que recebeu o pagamento, segundo as suas próprias regras: o Google Play ou a App Store. Não os podemos emitir nós, porque o dinheiro nunca passa por nós. Se algo estiver mal na app, escreva-nos na mesma e vamos tentar resolver.' }
     ],
     still: { h: 'Ainda com dúvidas?', p: 'Escreva-nos. O seu email é usado apenas para lhe responder e nunca entra numa lista.' }
   },
