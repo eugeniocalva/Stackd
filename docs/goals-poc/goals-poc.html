@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stack'd Goals POC</title>
+<meta name="claude:search" content="A clickable proof of concept for a Goals area in a personal finance app: type a savings goal in your own words, answer one question at a time, get a monthly amount worked out from sample spending, adjust every line and approve planned transfers. Then mark transfers paid, pause, cancel or complete a goal. A phone frame sits beside a list of steps, with light and dark themes and three phone widths. Similar to a clickable Figma prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Outer page: a presenter's bench. Inside the phone: Stack'd's own tokens (src/styles/variables.css). */
+:root{color-scheme:light dark;--bg:light-dark(#E6EAEE,#0A0A0A);--ink:light-dark(#1A1E21,#F2F2F2);--muted:light-dark(#475569,#A1A1AA);--panel:light-dark(#FFFFFF,#161616);--line:light-dark(#D3DAE1,#2A2A2A);--soft:light-dark(#EEF2F5,#1C1C1C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid #2f62a8;outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1200px;margin:0 auto 24px}
+h1.ttl{font:800 clamp(30px,3.6vw,44px)/1.05 Manrope,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+.lede{margin:8px 0 0;color:var(--muted);max-width:62ch}
+.bench{display:grid;grid-template-columns:minmax(0,360px) auto;gap:clamp(24px,4vw,64px);justify-content:center;align-items:start;max-width:1200px;margin:0 auto}
+.side{position:sticky;top:20px;display:flex;flex-direction:column;gap:14px}
+.rail{display:flex;flex-direction:column;gap:4px}
+.step{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;text-align:left;border:1px solid transparent;background:transparent;color:var(--ink);padding:10px 12px;border-radius:14px}
+.step:hover{background:var(--panel)}
+.step[aria-current=step]{background:var(--panel);border-color:var(--line)}
+.step .n{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:13px;font-weight:700;border:1px solid var(--line)}
+.step[aria-current=step] .n{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.step b{display:block;font-size:15px}
+.step span span{display:block;font-size:13px;color:var(--muted);line-height:1.4}
+.hint{padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px;line-height:1.5}
+.hint .go{margin-top:10px;height:40px;padding:0 16px;border-radius:20px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px}
+.ctl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font-size:13px;color:var(--muted)}
+.sg{display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--panel);border:1px solid var(--line);flex-wrap:wrap}
+.sg button{flex:1;border:0;background:transparent;color:var(--ink);min-height:36px;padding:0 10px;border-radius:9px;font-size:13px;font-weight:600}
+.sg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.reset{justify-self:start;border:1px solid var(--line);background:var(--panel);color:var(--ink);height:40px;padding:0 16px;border-radius:20px;font-size:14px;font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0}
+.stage{position:relative}
+.box{border-radius:52px;padding:8px;overflow:hidden;background:light-dark(#16181B,#2A2A2A)}
+@media(max-width:899px){.bench{grid-template-columns:minmax(0,1fr);gap:14px}.side{display:contents}.rail{order:1}.stage{order:2}.hint{order:3}.ctl{order:4}.reset{order:5}.rail{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.step{flex:none;width:210px;scroll-snap-align:start}.stage{justify-self:center}}
+
+/* ---------- the phone: Stack'd tokens ---------- */
+.ph{--bg:#f4f7f9;--sf:#fff;--sk:#eef2f5;--dm:#dfe6ed;--t1:#1a1e21;--t2:#475569;--t3:#64748b;--pr:#111;--op:#fff;--inc:#059669;--inct:#047857;--incb:#ecfdf5;--expt:#b91c1c;--expb:#fef2f2;--wrnt:#854d0e;--wrnb:#fffbeb;--bd:rgba(203,213,225,.75);--glass:rgba(255,255,255,.8);--gb:rgba(255,255,255,.55);--sh:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05);--s1:#1a1e21;--s2:#94a3b8;--s3:#cbd5e1;--exp:#ef4444;--ovl:rgba(15,23,42,.3);--lift:0 18px 40px rgba(15,23,42,.18);
+  width:var(--w);height:var(--h);border-radius:44px;overflow:hidden;background:var(--bg);color:var(--t1);font:15px/1.45 Inter,system-ui,sans-serif;position:relative;transform-origin:top left;display:flex;flex-direction:column;color-scheme:light}
+.ph.dark{--bg:#000;--sf:#161616;--sk:#0c0c0c;--dm:#262626;--t1:#f5f5f5;--t2:#a1a1aa;--t3:#8a8a93;--pr:#f5f5f5;--op:#000;--inc:#34d399;--inct:#6ee7b7;--incb:rgba(6,78,59,.35);--expt:#fca5a5;--expb:rgba(127,29,29,.35);--wrnt:#fcd34d;--wrnb:rgba(120,53,15,.35);--bd:rgba(255,255,255,.1);--glass:rgba(22,22,22,.85);--gb:rgba(255,255,255,.1);--sh:none;--s1:#e4e4e7;--s2:#71717a;--s3:#3f3f46;--exp:#f87171;--ovl:rgba(0,0,0,.7);--lift:0 18px 40px rgba(0,0,0,.55);color-scheme:dark}
+.ph button{border:0;background:none;color:inherit;padding:0;text-align:inherit}
+.sb{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;padding:6px 32px 0;font:600 15px Inter,sans-serif;z-index:5;pointer-events:none;background:var(--bg)}
+.pv{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:52px 20px 124px;display:flex;flex-direction:column;gap:14px;scrollbar-width:none}
+.pv.form{padding-bottom:40px}
+.pt{font:800 30px/1.1 Manrope,sans-serif;letter-spacing:-.02em;margin:20px 0 2px}
+.sub{color:var(--t2);font-size:14px;margin:0}
+.hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.t2{color:var(--t2)}.t3{color:var(--t3)}.up{color:var(--inct)}.down{color:var(--expt)}.wrn{color:var(--wrnt)}
+.card{background:var(--sf);border-radius:20px;padding:16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:12px}
+.rec{background:var(--sk);border:1.5px dashed var(--dm);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--t2)}
+.cap{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--t2);margin:8px 0 -4px}
+.btn{min-height:48px;border-radius:12px;background:var(--pr)!important;color:var(--op)!important;font-weight:600;font-size:16px;letter-spacing:-.01em;width:100%;display:flex;align-items:center;justify-content:center!important;gap:8px;padding:0 20px!important}
+.btn.sm{min-height:44px;width:auto;font-size:14px;padding:0 16px!important;flex:none}
+.btn.pillb{border-radius:999px}
+.btn.out{background:var(--sk)!important;color:var(--t1)!important}
+.btn.red{background:var(--exp)!important;color:#fff!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px!important;border-radius:999px;background:var(--sf)!important;border:1px solid var(--bd)!important;font-size:14px;font-weight:600}
+.chip small{font-size:12px;font-weight:600;color:var(--t3)}
+.chip[aria-pressed=true]{background:var(--pr)!important;color:var(--op)!important;border-color:var(--pr)!important}
+.chip[aria-pressed=true] small{color:inherit;opacity:.8}
+.chip.sm{min-height:34px;font-size:13px;padding:0 12px!important}
+.chip.dash{border-style:dashed!important}
+.badge{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:700;align-self:flex-start}
+.badge i{width:7px;height:7px;border-radius:4px;background:currentColor;flex:none}
+.ok{background:var(--incb);color:var(--inct)}.tight{background:var(--wrnb);color:var(--wrnt)}.risk{background:var(--expb);color:var(--expt)}
+.voice{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:start}
+.mk{width:32px;height:32px;border-radius:16px;background:var(--sf);box-shadow:var(--sh);display:grid;place-items:center;color:var(--t1)}
+.ph.dark .mk{background:var(--dm)}
+.voice p{margin:5px 0 0;font-weight:600}
+.voice .body{display:flex;flex-direction:column;gap:10px}
+.mine{align-self:flex-end;max-width:86%;background:var(--pr);color:var(--op);padding:10px 16px;border-radius:20px 20px 6px 20px;font-weight:500}
+.ans{align-self:flex-end;display:flex;align-items:center;gap:10px}
+.lnk{font-size:13px;font-weight:600;color:var(--t2);text-decoration:underline;min-height:32px}
+.in{display:flex;gap:8px;align-items:center}
+.in input{flex:1;height:52px;border-radius:16px;border:1px solid var(--bd);background:var(--sf);color:var(--t1);padding:0 16px;font:16px Inter,sans-serif}
+.in input::placeholder{color:var(--t3)}
+.bar{display:block;height:12px;border-radius:6px;background:var(--dm);position:relative;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pr);border-radius:6px;transition:width .5s cubic-bezier(.16,1,.3,1)}
+.bar s{position:absolute;top:0;bottom:0;width:2px;background:var(--sf);margin-left:-1px}
+.ms{position:relative;height:18px;font-size:11px;font-weight:600;color:var(--t3)}
+.ms span{position:absolute;transform:translateX(-50%)}
+.ms span.hit{color:var(--t1);font-weight:700}
+.gc{text-align:left;width:100%}
+.gtop{display:flex;align-items:center;gap:12px}
+.em{width:44px;height:44px;border-radius:22px;background:var(--sk);display:grid;place-items:center;font-size:22px;flex:none}
+.gv{flex:1;display:flex;flex-direction:column}
+.gv b{font-size:16px}.gv small{font-size:13px;color:var(--t2)}
+.pc{font:800 17px Manrope,sans-serif}
+.gst{font-size:13px;font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--sf);box-shadow:var(--sh)}
+.seg button{min-height:42px;border-radius:12px;font-weight:700;font-size:14px;text-align:center!important;color:var(--t2)}
+.seg button[aria-selected=true]{background:var(--pr);color:var(--op)}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}
+.leg{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.leg small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2)}
+.leg small i{width:9px;height:9px;border-radius:3px;flex:none}
+.leg b{display:block;font-size:15px}
+.big{font:800 32px/1.1 Manrope,sans-serif;letter-spacing:-.02em}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+details summary{font-size:14px;font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center;list-style:none;gap:6px}
+details summary::-webkit-details-marker{display:none}
+details[open] summary svg{transform:rotate(180deg)}
+details ul{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--t2);display:flex;flex-direction:column;gap:4px}
+.fix{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--bd);font-size:13px;color:var(--t2)}
+.row{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 6px!important;border-radius:12px}
+.row .lb{width:88px;flex:none;font-size:12px;color:var(--t2);line-height:1.3}
+.row .v{flex:1;display:flex;flex-direction:column}
+.row .v b{font-size:14px}.row .v small{font-size:12px;color:var(--t2)}
+.pen{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;flex:none;background:var(--sk);color:var(--t1)}
+.rw.open{background:var(--sk);border-radius:12px}
+.rw.open .pen{background:var(--pr);color:var(--op)}
+.rw+.rw{border-top:1px solid var(--bd)}
+.opts{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 12px 104px}
+.tx{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0}
+.tx+.tx{border-top:1px solid var(--bd)}
+.tx .ti{width:36px;height:36px;border-radius:18px;background:var(--sk);display:grid;place-items:center;flex:none;color:var(--t2)}
+.tx .tv{flex:1;display:flex;flex-direction:column}
+.tx .tv b{font-size:14px;font-weight:600}.tx .tv small{font-size:12px;color:var(--t2)}
+.tx .ta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:14px;font-weight:700;color:var(--t1)}
+.tx .ta small{font-size:12px;font-weight:600}
+.mp{min-height:32px;padding:0 12px!important;border-radius:16px;border:1px solid var(--bd)!important;font-size:12px;font-weight:700;background:var(--sf)!important}
+.hero{position:relative}
+.stamp{position:absolute;top:18px;right:16px;transform:rotate(-12deg);border:2px solid var(--inct);color:var(--inct);border-radius:10px;padding:3px 10px;font:800 14px Manrope,sans-serif;letter-spacing:.08em}
+.stamp.pop{animation:pop .6s cubic-bezier(.16,1,.3,1)}
+@keyframes pop{0%{transform:rotate(-30deg) scale(2.2);opacity:0}100%{transform:rotate(-12deg) scale(1);opacity:1}}
+.cele{background:var(--incb);color:var(--inct);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;font-size:14px}
+.cele b{display:block;color:var(--t1);font-size:15px}
+.ins{display:grid;grid-template-columns:76px 1fr 20px;gap:12px;align-items:center;text-align:left;width:100%;padding:16px!important}
+.ins+.ins{border-top:1px solid var(--bd)}
+.ins .fg{font:800 22px/1.1 Manrope,sans-serif}
+.ins b{display:block;font-size:15px;line-height:1.3}.ins small{display:block;font-size:13px;color:var(--t2);margin-top:2px}
+.inl{padding:0!important;gap:0!important;overflow:hidden}
+.inact{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px 104px}
+.hd{display:flex;align-items:center;gap:12px;margin-top:8px}
+.hd h2{flex:1;font:800 20px/1.2 Manrope,sans-serif;margin:0;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
+.hd h2 span{overflow:hidden;text-overflow:ellipsis}
+.rb{width:44px;height:44px;border-radius:22px;background:var(--sf)!important;box-shadow:var(--sh);display:grid!important;place-items:center;flex:none}
+.ph.dark .rb{background:var(--dm)!important}
+.bn{position:absolute;left:0;right:0;bottom:0;height:100px;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 16px 18px;pointer-events:none;z-index:4}
+.pill{pointer-events:auto;height:64px;flex:1;max-width:320px;border-radius:32px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--gb);box-shadow:0 12px 40px rgba(0,0,0,.1);display:flex;align-items:center;padding:0 8px}
+.trk{flex:1;height:100%;display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.trk::-webkit-scrollbar{display:none}
+.ni{flex:1;height:100%;display:grid!important;place-items:center;color:var(--t2);position:relative;border-radius:999px}
+.ni.on{color:var(--t1)}
+.ni.on::after{content:'';position:absolute;bottom:9px;left:50%;width:18px;margin-left:-9px;height:3px;border-radius:2px;background:currentColor}
+.ni.new::before{content:'';position:absolute;top:15px;right:calc(50% - 15px);width:7px;height:7px;border-radius:4px;background:var(--inc)}
+.trk.scr{scroll-snap-type:x mandatory}
+.trk.scr .ni{flex:0 0 var(--tw);scroll-snap-align:start}
+.trk.scr[data-r]:not([data-l]){-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
+.trk.scr[data-l]:not([data-r]){-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent)}
+.trk.scr[data-l][data-r]{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+.fab{pointer-events:auto;width:64px;height:64px;border-radius:32px;background:var(--glass)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--gb)!important;color:var(--pr);display:grid!important;place-items:center;flex:none;box-shadow:0 12px 40px rgba(0,0,0,.12)}
+.toast{position:absolute;left:16px;right:16px;bottom:100px;background:#111;color:#fff;border-radius:16px;padding:8px 8px 8px 14px;min-height:48px;font-size:14px;font-weight:500;line-height:1.4;z-index:6;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:var(--lift);animation:tin .25s ease}
+.ph.dark .toast{background:#f5f5f5;color:#000}
+.toast .tt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.toast .ts{font-size:12px;opacity:.8}
+.pv.form~.toast{bottom:24px}
+.toast .tu{font:700 14px Inter,sans-serif;min-height:44px;min-width:44px;padding:0 10px!important;color:inherit;flex:none;text-align:center!important}
+.scrim{position:absolute;inset:0;background:var(--ovl);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:7;animation:fin .4s ease}
+@keyframes fin{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;background:var(--sf);border:1px solid var(--bd);border-radius:32px 32px 0 0;padding:32px 20px 40px;display:flex;flex-direction:column;box-shadow:0 -20px 60px var(--ovl);animation:sup .5s cubic-bezier(.16,1,.3,1)}
+@keyframes sup{from{transform:translateY(100%)}}
+.sheet .acts{display:flex;flex-direction:column;gap:12px;margin-top:24px}
+.sheet .body{display:flex;flex-direction:column;gap:12px}
+.sheet .hdl{width:40px;height:4px;border-radius:999px;background:var(--dm);align-self:center;margin:0 0 24px}
+.sheet h3{margin:0 0 24px;font:700 24px/1.15 Manrope,sans-serif;letter-spacing:-.025em}
+button.tx{width:100%;text-align:left}
+.chg{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chg div{display:flex;justify-content:space-between;gap:8px}
+.chg s{color:var(--t3)}
+.bud{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--t2);margin-top:6px}
+.bud div{display:flex;justify-content:space-between;gap:8px}
+.choice{flex-direction:row!important;align-items:center;gap:12px!important;text-align:left;width:100%}
+.choice .gv small{font-size:13px}
+@keyframes tin{from{transform:translateY(12px);opacity:0}}
+.new-s{animation:tin .35s cubic-bezier(.16,1,.3,1)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.ph *,.ph{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="top">
+    <div>
+      <h1 class="ttl">Stack'd Goals POC</h1>
+      <p class="lede">A new Goals area: say what you're saving for, get a monthly amount worked out from your own entries, adjust every line, approve planned transfers. Choices carry through every screen.</p>
+    </div>
+    <p class="note">All accounts and figures are sample data, worked out live in the page. Today is 13 December 2026.</p>
+  </div>
+  <div class="bench">
+    <div class="side">
+      <nav class="rail" id="rail" aria-label="Steps"></nav>
+      <div class="hint" id="hint" aria-live="polite"></div>
+      <div class="ctl">
+        <span>Phone width</span><div class="sg" id="c-w"></div>
+        <span>Theme</span><div class="sg" id="c-t"></div>
+        <span>Data</span><div class="sg" id="c-d"></div>
+        <span>Spending</span><div class="sg" id="c-s"></div>
+      </div>
+      <button class="reset" id="reset">Restart</button>
+    </div>
+    <div class="stage" id="stage"><div class="box" id="box"><div class="ph" id="ph"></div></div></div>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- icons (Lucide paths) ---------- */
+const I = {
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  list: '<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  pie: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  piggy: '<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  pen: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  spark: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>'
+};
+const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+
+/* ---------- dates and money ---------- */
+const TODAY_G = 5;                       // month index: 0 = July 2026, 5 = December 2026 (today: 13 Dec)
+const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const gM = g => ((6 + g) % 12 + 12) % 12;
+const gY = g => 2026 + Math.floor((6 + g) / 12);
+const mLong = g => MN[gM(g)] + ' ' + gY(g);
+const mShort = g => MN[gM(g)].slice(0, 3) + ' ' + gY(g);
+const day1 = g => '1 ' + MN[gM(g)] + ' ' + gY(g);
+const day1s = g => '1 ' + MN[gM(g)].slice(0, 3);
+const toG = (m, y) => (y - 2026) * 12 + m - 6;
+const DAYS_TO = { 6: 19, 7: 50, 8: 78 };
+const eur = v => (v < 0 ? '−' : '') + '€' + Math.abs(Math.round(v)).toLocaleString('en-GB');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ACC = { bank: 'Main Bank', rev: 'Revolut', cash: 'Cash', sav: 'Savings' };
+const UNASSIGNED_BASE = 6000;
+
+/* ---------- sample ledger (Marco) ---------- */
+function ledger(mode) {
+  const L = [];
+  const add = (g, d, cat, type, amount, rec, note, acc) => {
+    if (g === TODAY_G && d > 13) return;
+    if (mode === 'new' && g < TODAY_G) return;
+    L.push({ g, d, cat, type, amount, rec, note, acc: acc || 'bank' });
+  };
+  const FIX = [['Salary', 'income', 3850, 1], ['Rent', 'expense', 1150, 3], ['Transport pass', 'expense', 39, 2, 'rev'], ['Gym', 'expense', 39, 5, 'rev'], ['Streaming', 'expense', 15.99, 7, 'rev'], ['Utilities', 'expense', 95, 8], ['Phone', 'expense', 25, 10], ['Insurance', 'expense', 48, 20]];
+  const FREE = [500, 650, 600, 450, 750];
+  const FLEX = {
+    Groceries: [[460, 490, 455, 475, 480, 472], [4, 11, 18, 25], 'rev'],
+    'Dining out': [[200, 240, 230, 210, 190, 210], [6, 13, 20], 'rev'],
+    Shopping: [[150, 220, 160, 235, 175, 190], [9, 23], 'rev'],
+    Fuel: [[110, 130, 115, 120, 125, 120], [8, 22], 'bank'],
+    Entertainment: [[85, 92, 80, 88, 96, 88], [12, 26], 'rev'],
+    Health: [[60, 75, 85, 55, 70, 70], [17], 'bank'],
+    Other: [[120, 150, 140, 120, 130, 130], [5, 19], 'cash']
+  };
+  for (let g = 0; g <= TODAY_G; g++) {
+    FIX.forEach(([c, t, a, d, acc]) => add(g, d, c, t, a, !(mode === 'manual' && c === 'Salary'), c, acc));
+    if (g < 5) add(g, 15, 'Freelance', 'income', FREE[g], false, 'Invoice #' + (36 + g));
+    Object.entries(FLEX).forEach(([c, [tot, days, acc]]) => {
+      const each = Math.round(tot[g] / days.length * 100) / 100;
+      days.forEach((d, i) => add(g, d, c, 'expense', i === days.length - 1 ? Math.round((tot[g] - each * (days.length - 1)) * 100) / 100 : each, false, c, acc));
+    });
+    if (g === 2 || g === 4) add(g, 14, 'Car', 'expense', 15, false, 'Car wash');
+    if (g === 3) add(g, 16, 'Car', 'expense', 480, false, 'Car repair');
+  }
+  return L;
+}
+const LEDGERS = { full: ledger('full'), manual: ledger('manual'), new: ledger('new') };
+
+/* The typical month (decision E13): average of Sep–Nov, recurring rows = fixed, one-offs left out. */
+function typical() {
+  const L = LEDGERS[S.data];
+  if (S.data === 'new') {
+    const dec = L.filter(x => x.g === TODAY_G);
+    const fixed = dec.filter(x => x.type === 'expense' && x.rec).reduce((s, x) => s + x.amount, 0);
+    const flex = dec.filter(x => x.type === 'expense' && !x.rec).reduce((s, x) => s + x.amount, 0) * 31 / 13 + (S.spendUp || 0);
+    const salary = dec.find(x => x.cat === 'Salary');
+    return { income: S.income, fixed, flex, oneOffs: [], rough: true, typed: true, irregular: 0, salary: salary ? salary.amount : null };
+  }
+  const months = [2, 3, 4];
+  const catMonth = {};
+  L.forEach(x => { if (x.type === 'expense' && !x.rec) { const c = catMonth[x.cat] = catMonth[x.cat] || {}; c[x.g] = (c[x.g] || 0) + x.amount; } });
+  const oneOffs = L.filter(x => months.includes(x.g) && x.type === 'expense' && !x.rec && x.amount >= 50 && (() => {
+    const o = months.filter(g => g !== x.g).map(g => (catMonth[x.cat] || {})[g] || 0);
+    return x.amount > 2 * (o.reduce((a, b) => a + b, 0) / o.length);
+  })());
+  const avg = f => months.map(g => L.filter(x => x.g === g && f(x)).reduce((s, x) => s + x.amount, 0)).reduce((a, b) => a + b, 0) / months.length;
+  // Owner, point 7: only recurring income counts. Irregular income (freelance invoices) is not sure money.
+  // With no recurring income at all (a salary logged by hand), the plan asks for the income once and
+  // remembers it (S.income). The chip offers income that came in every month at a steady amount.
+  const recIncome = avg(x => x.type === 'income' && x.rec);
+  const reg = regularIncome(L, months), regCats = reg.map(r => r.cat);
+  const typed = recIncome === 0;
+  return {
+    income: typed ? S.income : recIncome, typed, candidate: reg[0] || null,
+    irregular: avg(x => x.type === 'income' && !x.rec && !regCats.includes(x.cat)),
+    fixed: avg(x => x.type === 'expense' && x.rec),
+    flex: avg(x => x.type === 'expense' && !x.rec && !oneOffs.includes(x)) + (S.spendUp || 0),
+    oneOffs, rough: false
+  };
+}
+
+// Income that isn't a recurring payment but came in every month of the window, within 10 % (a salary logged by hand).
+function regularIncome(L, months) {
+  const cats = [...new Set(L.filter(x => x.type === 'income' && !x.rec).map(x => x.cat))];
+  return cats.map(cat => {
+    const per = months.map(g => L.filter(x => x.g === g && x.cat === cat && x.type === 'income' && !x.rec).reduce((s, x) => s + x.amount, 0));
+    const lo = Math.min(...per), hi = Math.max(...per);
+    return lo > 0 && hi / lo <= 1.1 ? { cat, avg: per.reduce((a, b) => a + b, 0) / per.length, since: Math.min(...L.filter(x => x.cat === cat).map(x => x.g)) } : null;
+  }).filter(Boolean);
+}
+// Last month's irregular income (owner, consequence 1): non-recurring income that isn't regular.
+function irrLast() {
+  const L = LEDGERS[S.data], regCats = regularIncome(L, [2, 3, 4]).map(r => r.cat);
+  return Math.round(L.filter(x => x.g === 4 && x.type === 'income' && !x.rec && !regCats.includes(x.cat)).reduce((s, x) => s + x.amount, 0));
+}
+
+/* Monthly comfort re-check (owner, 2026-12-16): once a month, every active goal is measured again
+   against the latest typical month. A goal whose level got worse than when it was set up is flagged in
+   Smart Insights; the fix (move the end, or lower the goal) happens on the goal page. */
+const RANK = { ok: 0, tight: 1, risk: 2 };
+function recheck(g) {
+  if (g.status !== 'active' || !g.level) return null;
+  const fut = g.rows.filter(r => r.st === 'planned');
+  if (!fut.length) return null;
+  const T = typical();
+  if (T.income == null) return null;
+  const room = T.income - T.fixed - T.flex - others(g.id), m = fut[0].amount, now = levelOf(m, room);
+  const need = g.target - saved(g), first = fut[0].g, n = fut.length;
+  let move = null;
+  for (let L = first; L <= first + 47; L++) { const mm = Math.ceil(need / (L - first + 1)); if (levelOf(mm, room) === 'ok') { move = { last: L, monthly: mm, n: L - first + 1 }; break; } }
+  const A = Math.floor((Math.floor(room * .75) * n + saved(g)) / 50) * 50;
+  const lower = A > saved(g) && A < g.target ? { target: A, monthly: Math.ceil((A - saved(g)) / n) } : null;
+  return { room, m, now, was: g.level, worse: RANK[now] > RANK[g.level], left: room - m, first, need, n, move: move && move.last !== fut[n - 1].g ? move : null, lower, end: fut[n - 1].g };
+}
+
+/* ---------- goals ---------- */
+const rowsOf = (from, to, amt, st) => { const r = []; for (let g = from; g <= to; g++) r.push({ g, amount: amt, st: st(g) }); return r; };
+function seedGoals(data) {
+  if (data === 'new') return [];
+  return [
+    { id: 'car', kind: 'date', name: 'Car fund', emoji: '🚗', target: 4800, from: 'bank', startWith: 0, first: 0, last: 11, rows: rowsOf(0, 11, 400, g => g <= 5 ? 'paid' : 'planned'), extras: [], status: 'active', level: 'ok' },
+    { id: 'laptop', kind: 'date', name: 'New laptop', emoji: '💻', target: 1200, from: 'bank', startWith: 0, first: 2, last: 7, rows: rowsOf(2, 7, 200, g => g === 3 ? 'skipped' : g <= 5 ? 'paid' : 'planned'), extras: [], status: 'active', level: 'ok' },
+    { id: 'lisbon', kind: 'date', name: 'Weekend in Lisbon', emoji: '🧳', target: 450, savedFixed: 450, rows: [], extras: [], status: 'done', doneText: 'Completed September 2026', note: '€450 saved in 5 months, one month early.' }
+  ];
+}
+const saved = g => g.savedFixed != null ? g.savedFixed : g.startWith + g.rows.filter(r => r.st === 'paid').reduce((s, r) => s + r.amount, 0) + g.extras.reduce((s, x) => s + x.amount, 0);
+const expected = g => g.startWith + g.rows.filter(r => r.g <= TODAY_G && r.st !== 'moved').reduce((s, r) => s + r.amount, 0);
+const nextRow = g => g.rows.find(r => r.st === 'planned');
+const streak = g => { const due = g.rows.filter(r => r.g <= TODAY_G).sort((a, b) => b.g - a.g); let n = 0; for (const r of due) { if (r.st !== 'paid') break; n++; } return n; };
+const goalById = id => S.goals.find(g => g.id === id);
+function statusOf(g) {
+  if (g.status === 'done') return { text: g.doneText, cls: 'up' };
+  if (g.status === 'cancelled') return { text: 'Cancelled', cls: 't2' };
+  if (g.status === 'paused') return { text: 'Paused: planned transfers are skipped', cls: 'wrn' };
+  const diff = Math.round(saved(g) - expected(g));
+  const started = g.rows.some(r => r.g <= TODAY_G);
+  if (diff < 0) return { text: eur(-diff) + ' behind', cls: 'down' };
+  if (diff > 0) return { text: eur(diff) + ' ahead', cls: 'up' };
+  if (!started) return { text: 'Starts ' + day1(g.rows[0] ? g.rows[0].g : g.first), cls: 't2' };
+  return { text: 'On track', cls: 'up' };
+}
+const others = exceptId => S.goals.filter(g => g.status === 'active' && g.id !== exceptId).reduce((s, g) => { const n = nextRow(g); return s + (n ? n.amount : 0); }, 0);
+const unassigned = () => UNASSIGNED_BASE - S.goals.filter(g => g.status !== 'cancelled').reduce((s, g) => s + (g.startWith || 0), 0) + S.goals.filter(g => g.status === 'cancelled').reduce((s, g) => s + saved(g) - g.startWith, 0);
+
+/* ---------- reading the line (decision C5: rules on the device) ---------- */
+const PURPOSE = [
+  [/holiday|vacation|getaway/, 'Holiday', '✈️'], [/\btrip\b|travel/, 'Trip', '✈️'], [/\bcar\b/, 'New car', '🚗'],
+  [/bike|bicycle/, 'New bike', '🚲'], [/laptop|computer|macbook/, 'New laptop', '💻'], [/wedding/, 'Wedding', '💍'],
+  [/house|\bhome\b|\bflat\b|apartment|deposit/, 'Home deposit', '🏠'], [/gift|present/, 'Gifts', '🎁'],
+  [/phone/, 'New phone', '📱'], [/course|school|study|tuition/, 'Course', '🎓'], [/guitar/, 'Guitar', '🎸'], [/piano/, 'Piano', '🎹'], [/drone/, 'Drone', '🎯']
+];
+const EMOJIS = ['✈️', '🏖️', '🚗', '🚲', '💻', '🏠', '🎁', '💍', '🎓', '🎸', '📱', '🎯'];
+const MONTH_RE = /\b(january|february|march|april|may|june|july|august|september|october|november|december)\b(?:\s+(20\d\d))?/;
+const ABBR_RE = /\b(?:by|in|until|before)\s+(jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b\.?(?:\s+(20\d\d))?/;
+const WORDN = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, nine: 9, twelve: 12, eighteen: 18 };
+function parseNum(raw) {
+  if (/^\d{1,3}(?:[.,\s]\d{3})+$/.test(raw)) return Number(raw.replace(/[.,\s]/g, ''));
+  return Number(raw.replace(',', '.'));
+}
+function nextOcc(m, y) { if (y) return toG(m, +y); const g = toG(m, 2026); return g > TODAY_G ? g : toG(m, 2027); }
+function parse(text) {
+  const t = ' ' + text.toLowerCase().replace(/[’]/g, "'") + ' ';
+  const r = { amount: null, name: null, emoji: '🎯', kind: 'date', last: null, season: null, dateText: '' };
+  if (/emergenc|rainy day|safety net|\bbuffer\b/.test(t)) { r.kind = 'emergency'; r.name = 'Emergency fund'; r.emoji = '🛟'; }
+  const re = /(€\s*)?(\d{1,3}(?:[.,\s]\d{3})+|\d+(?:[.,]\d{1,2})?)(\s*(?:k|thousand|grand)\b)?(\s*(?:€|eur\b|euros?\b))?/g;
+  let m;
+  while ((m = re.exec(t))) {
+    const after = t.slice(re.lastIndex, re.lastIndex + 10);
+    if (/^\s*(months?|years?|weeks?|days?)\b/.test(after)) continue;
+    const num = parseNum(m[2].trim());
+    const marked = m[1] || m[3] || m[4];
+    if (!marked && num >= 2026 && num <= 2040) continue;
+    if (!marked && num < 10) continue;
+    r.amount = Math.round(num * (m[3] ? 1000 : 1));
+    break;
+  }
+  if (r.kind === 'date') {
+    for (const [rx, name, em] of PURPOSE) if (rx.test(t)) { r.name = name; r.emoji = em; break; }
+    if (r.name === 'Holiday' && /summer/.test(t)) r.name = 'Summer holiday';
+    if (!r.name) {
+      const f = t.match(/\bfor (?:a |an |my |the |some )?([a-z][a-z ]{1,24}?)(?= by\b| in\b| next\b| this\b| before\b| until\b| for\b| *$)/);
+      if (f && !/^(summer|christmas|spring|winter|autumn|fall)/.test(f[1])) r.name = f[1].trim().replace(/^./, c => c.toUpperCase());
+    }
+    const season = [[/summer/, [11, 12, 13], 'Next summer'], [/spring/, [8, 9, 10], 'Next spring'], [/autumn|\bfall\b/, [14, 15, 16], 'Next autumn'], [/winter/, [17, 18, 19], 'Next winter']];
+    let k;
+    const mm = t.match(MONTH_RE), ab = t.match(ABBR_RE);
+    const inN = t.match(/\bin (\d+|a|one|two|three|four|five|six|nine|twelve|eighteen) (months?|years?)\b/);
+    if (mm) { r.last = nextOcc(MN.findIndex(x => x.toLowerCase() === mm[1]), mm[2]); r.dateText = 'By ' + mLong(r.last); }
+    else if (ab) { const i = MN.findIndex(x => x.toLowerCase().startsWith(ab[1].slice(0, 3))); r.last = nextOcc(i, ab[2]); r.dateText = 'By ' + mLong(r.last); }
+    else if (inN) { const n = /^\d+$/.test(inN[1]) ? +inN[1] : WORDN[inN[1]]; r.last = TODAY_G + n * (/year/.test(inN[2]) ? 12 : 1); r.dateText = 'In ' + inN[1] + ' ' + inN[2]; }
+    else if (/christmas/.test(t)) { r.last = toG(11, 2027); r.dateText = 'By Christmas 2027'; if (!r.name) { r.name = 'Christmas'; r.emoji = '🎁'; } }
+    else if ((k = season.find(([rx]) => rx.test(t)))) { r.season = k[1]; r.dateText = k[2]; }
+    else if (/next year/.test(t)) { r.last = toG(11, 2027); r.dateText = 'By December 2027'; }
+    if (r.last != null) r.last = Math.max(6, Math.min(r.last, 6 + 47));
+  }
+  return r;
+}
+
+/* ---------- the plan (decisions E13–E16) ---------- */
+const LEVEL = { ok: 'Comfortable', tight: 'Tight', risk: 'At risk' };
+const levelOf = (monthly, room) => { const share = room > 0 ? (room - monthly) / room : -1; return share >= .25 ? 'ok' : share >= .10 ? 'tight' : 'risk'; };
+const suggestM = room => Math.max(50, Math.floor(room * .75 / 50) * 50);
+function calcPlan(f) {
+  const T = typical();
+  if (T.income == null) return { T, ready: false };
+  const room = T.income - T.fixed - T.flex - others(f.editId);
+  const eg = f.editId ? goalById(f.editId) : null;
+  const target = f.kind === 'emergency' ? Math.round(f.months * T.fixed) : f.amount;
+  const base = eg ? saved(eg) : f.startWith;
+  const need = Math.max(0, target - base);
+  let n, monthly, last;
+  if (f.kind === 'emergency') { monthly = f.monthly || suggestM(room); n = Math.max(1, Math.ceil(need / monthly)); last = f.first + n - 1; }
+  else { last = Math.max(f.first, f.last); n = last - f.first + 1; monthly = Math.ceil(need / n); }
+  const lastAmt = Math.round(need - monthly * (n - 1));
+  const level = levelOf(monthly, room);
+  let earliest = null;
+  if (f.kind === 'date') for (let L = f.first; L <= f.first + 47; L++) { if (levelOf(Math.ceil(need / (L - f.first + 1)), room) === 'ok') { earliest = L; break; } }
+  const lower = Math.floor((Math.floor(room * .75) * n + base) / 50) * 50;
+  return { T, ready: true, room, target, base, need, n, monthly, last, lastAmt, level, earliest, lower, left: room - monthly };
+}
+
+/* ---------- state ---------- */
+const H = { 430: 932, 390: 844, 360: 780 };
+const fresh = (data = 'full', keep = {}) => ({ data, w: keep.w || 390, theme: keep.theme || 'light', screen: 'goals', step: 'goals', goalsTab: 'active', goalId: null, f: null, goals: seedGoals(data), bridge: data !== 'new' ? 'open' : 'none', irr: data !== 'new' ? 'open' : 'none', incomeEdit: false, spendUp: (keep && keep.spendUp) || 0, catchUp: 'open', confirmCancel: false, justCreated: null, celebrate: null, toast: null, income: null, incomeDraft: '', navScroll: 0 });
+let S = Object.assign(fresh(), (window.claude && window.claude.hot && window.claude.hot.data) || {});
+if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => S);
+
+const newFlow = () => ({ text: '', read: false, amount: null, name: '', emoji: '🎯', kind: 'date', last: null, season: null, dateText: '', months: null, monthly: null, from: null, startWith: 0, first: 6, step: 'say', open: null, editId: null, asked: [], other: false });
+function readLine(f, text) {
+  const r = parse(text);
+  Object.assign(f, { text, read: true, amount: r.amount, name: r.name || 'My goal', emoji: r.emoji, kind: r.kind, last: r.last, season: r.season, dateText: r.dateText, months: null, monthly: null, open: null, asked: [], from: null, step: 'ask', other: false });
+  advance(f);
+}
+function nextQ(f) {
+  if (f.kind === 'date' && !f.amount) return 'amount';
+  if (f.kind === 'date' && f.last == null) return 'date';
+  if (f.kind === 'emergency' && !f.months) return 'months';
+  if (!f.from) return 'from';
+  return null;
+}
+function advance(f) { if (!nextQ(f)) { if (f.step === 'say' || f.step === 'ask') f.step = 'plan'; } else if (f.step !== 'say') f.step = 'ask'; }
+function answer(f, q) { if (!f.asked.includes(q)) f.asked.push(q); f.open = null; f.other = false; advance(f); S.scrollNew = true; }
+
+/* ---------- small renderers ---------- */
+const badge = (lv, extra = '') => `<span class="badge ${lv}"><i></i>${LEVEL[lv]}${extra}</span>`;
+const bar = (pct, labels) => `<span class="bar" role="img" aria-label="${Math.floor(pct * 100)} percent saved"><i style="width:${Math.min(100, pct * 100)}%"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></span>${labels ? `<span class="ms" aria-hidden="true">${[25, 50, 75].map(p => `<span style="left:${p}%" class="${pct * 100 >= p ? 'hit' : ''}">${pct * 100 >= p ? '✓ ' : ''}${p}%</span>`).join('')}</span>` : ''}`;
+const voice = (text, body = '', extra = '') => `<div class="voice ${extra}"><span class="mk">${ic('bulb', 17)}</span><div class="body"><p>${text}</p>${body}</div></div>`;
+const chip = (label, act, v, on, cls = '') => `<button class="chip ${cls}" data-a="${act}" data-v="${esc(v)}" aria-pressed="${!!on}">${label}</button>`;
+
+/* ---------- screens ---------- */
+function vGoals() {
+  const act = S.goals.filter(g => g.status === 'active' || g.status === 'paused');
+  const done = S.goals.filter(g => g.status === 'done');
+  const setAside = act.reduce((s, g) => s + saved(g), 0);
+  const head = `<div class="hrow"><div><h1 class="pt">Goals</h1><p class="sub">${act.length ? `${eur(setAside)} set aside across ${act.length} ${act.length > 1 ? 'goals' : 'goal'}` : 'Nothing set aside yet'}</p></div><button class="btn sm pillb" data-a="newgoal">${ic('plus', 18)}New goal</button></div>`;
+  const seg = `<div class="seg" role="tablist" aria-label="Goal status"><button role="tab" aria-selected="${S.goalsTab === 'active'}" data-a="gtab" data-v="active">Active · ${act.length}</button><button role="tab" aria-selected="${S.goalsTab === 'done'}" data-a="gtab" data-v="done">Completed · ${done.length}</button></div>`;
+  let body;
+  if (S.goalsTab === 'active') {
+    body = act.length ? act.map(gCard).join('') + bridgeCard(act.filter(g => g.status === 'active')) + irrCard(act.filter(g => g.status === 'active')) + savingsLine()
+      : `<div class="card" style="align-items:flex-start"><span class="em">🎯</span><b style="font-size:17px">No goals yet</b><span class="t2" style="font-size:14px">Say what you're saving for. Stack'd works out a monthly amount from your own entries, on this phone.</span><button class="btn" data-a="newgoal">${ic('plus', 18)}New goal</button></div>`;
+  } else {
+    body = done.length ? done.map(g => `<button class="card hero gc" data-a="open" data-v="${g.id}"><span class="stamp" aria-hidden="true">DONE</span><span class="gtop"><span class="em">${g.emoji}</span><span class="gv"><b>${esc(g.name)}</b><small>${g.doneText}</small></span></span>${bar(1)}<span class="t2" style="font-size:14px">${g.note || eur(saved(g)) + ' saved.'}</span></button>`).join('') + `<p class="sub" style="font-size:13px;padding:0 4px">Finished goals stay here so you can see how far you've come.</p>`
+      : `<div class="card"><span class="t2">No completed goals yet.</span></div>`;
+  }
+  return head + seg + body;
+}
+// Decision F17, as built: offered for the LAST complete month only, never the month in progress.
+function bridgeCard(goals) {
+  const lo = leftover();
+  if (S.result && S.result.kind === 'bridge') return `<div class="cele" role="status">${ic('check', 20)}<span style="flex:1">${S.result.text}<span class="chips" style="margin-top:10px"><button class="btn sm out" data-a="undo-result">Undo</button><button class="btn sm" data-a="open" data-v="${S.result.goalId}">Open goal</button></span></span></div>`;
+  if (S.bridge !== 'open' || !goals.length || lo.total <= 0) return '';
+  const why = `<details><summary>Why ${eur(lo.total)}? ${ic('down', 16)}</summary><div class="bud">${lo.rows.map(r => `<div><span>${r.c}: ${eur(r.spent)} of ${eur(r.lim)}</span><span class="${r.spent > r.lim ? 'down' : 'up'}">${r.spent > r.lim ? eur(r.spent - r.lim) + ' over' : eur(r.lim - r.spent) + ' under'}</span></div>`).join('')}<div style="border-top:1px solid var(--bd);padding-top:4px;color:var(--t1);font-weight:700"><span>November, all budgets</span><span>${eur(lo.total)} under</span></div></div><p class="t2" style="font-size:12px;margin:8px 0 0">Only a month that has ended counts, so money you could still spend this month never shows here.</p></details>`;
+  const pv = S.preview && S.preview.kind === 'bridge' ? goalById(S.preview.goalId) : null;
+  if (pv) return `<div class="rec" aria-label="Suggestion"><span class="lbl">${ic('spark', 16)}Suggested</span><div style="font-weight:600">Add ${eur(lo.total)} to ${pv.emoji} ${esc(pv.name)}?</div><div class="chg"><div><span>One-off transfer, Main Bank → Savings</span><b>${eur(lo.total)}</b></div><div><span>${esc(pv.name)}</span><span><s>${eur(saved(pv))}</s> → <b>${eur(saved(pv) + lo.total)}</b></span></div></div><small class="t2" style="font-size:12px">It's marked paid: move the money in your bank too. Your budgets don't change.</small><div class="chips"><button class="btn sm" data-a="bridge-yes">Add ${eur(lo.total)}</button><button class="btn sm out" data-a="preview-no">Cancel</button></div></div>`;
+  return `<div class="rec" aria-label="Suggestion"><span class="lbl">${ic('spark', 16)}Suggested · last month</span><div style="font-weight:600">In November you stayed ${eur(lo.total)} under your budgets. Add it to a goal?</div><div class="chips">${goals.map(g => chip(`${g.emoji} ${esc(g.name)}`, 'bridge-pick', g.id, false, 'sm')).join('')}${chip('Not now', 'bridge-no', '', false, 'sm')}</div>${why}</div>`;
+}
+// Owner, consequence 1: irregular income never funds a plan; after a month ends it can go to a goal as a one-off.
+function irrCard(goals) {
+  const amt = irrLast();
+  if (S.result && S.result.kind === 'irr') return `<div class="cele" role="status">${ic('check', 20)}<span style="flex:1">${S.result.text}<span class="chips" style="margin-top:10px"><button class="btn sm out" data-a="undo-result">Undo</button><button class="btn sm" data-a="open" data-v="${S.result.goalId}">Open goal</button></span></span></div>`;
+  if (S.irr !== 'open' || !goals.length || amt <= 0) return '';
+  const pv = S.preview && S.preview.kind === 'irr' ? goalById(S.preview.goalId) : null;
+  if (pv) {
+    const opts = [...new Set([250, Math.round(amt / 2), amt])].filter(a => a <= amt);
+    return `<div class="rec" aria-label="Suggestion"><span class="lbl">${ic('spark', 16)}Suggested</span><div style="font-weight:600">How much goes to ${pv.emoji} ${esc(pv.name)}?</div><div class="chips">${opts.map(a => chip(a === amt ? `All · ${eur(a)}` : a === Math.round(amt / 2) ? `Half · ${eur(a)}` : eur(a), 'irr-amt', a, a === S.preview.amount, 'sm')).join('')}</div><div class="chg"><div><span>One-off transfer, Main Bank → Savings</span><b>${eur(S.preview.amount)}</b></div><div><span>${esc(pv.name)}</span><span><s>${eur(saved(pv))}</s> → <b>${eur(saved(pv) + S.preview.amount)}</b></span></div></div><small class="t2" style="font-size:12px">It's marked paid: move the money in your bank too. Your monthly plans don't change.</small><div class="chips"><button class="btn sm" data-a="irr-yes">Add ${eur(S.preview.amount)}</button><button class="btn sm out" data-a="preview-no">Cancel</button></div></div>`;
+  }
+  return `<div class="rec" aria-label="Suggestion"><span class="lbl">${ic('spark', 16)}Suggested · last month</span><div style="font-weight:600">In November ${eur(amt)} of irregular income came in. Add some to a goal?</div><div class="chips">${goals.map(g => chip(`${g.emoji} ${esc(g.name)}`, 'irr-pick', g.id, false, 'sm')).join('')}${chip('Not now', 'irr-no', '', false, 'sm')}</div><details><summary>What counts as irregular? ${ic('down', 16)}</summary><p class="t2" style="font-size:12px;margin:6px 0 0">Income that isn't a recurring payment and doesn't come in at a steady amount every month: here, your freelance invoices. It's never counted in a monthly plan, so it only shows here once the month has ended.</p></details></div>`;
+}
+// Decision 2b, as built: a plain statement of the savings account's balance, never a nudge to use it.
+function savingsLine() {
+  const goalsIn = S.goals.filter(g => g.status === 'active' || g.status === 'paused').reduce((s, g) => s + saved(g), 0);
+  const free = Math.max(0, unassigned()), bal = free + goalsIn;
+  return `<section class="card" aria-label="Savings account"><div class="gtop"><span class="em" style="color:var(--t1)">${ic('piggy', 20)}</span><span class="gv"><b>Savings</b><small>Balance today</small></span><span class="pc">${eur(bal)}</span></div>
+    <div class="chg" style="padding-left:56px"><div><span class="t2">Set aside in goals</span><b>${eur(goalsIn)}</b></div><div><span class="t2">Available in the account</span><b>${eur(free)}</b></div></div></section>`;
+}
+function gCard(g) {
+  const sv = saved(g), pct = Math.min(1, sv / g.target), st = statusOf(g), nx = nextRow(g), sk = streak(g);
+  return `<button class="card gc" data-a="open" data-v="${g.id}" aria-label="${esc(g.name)}: ${eur(sv)} of ${eur(g.target)}, ${st.text}">
+    <span class="gtop"><span class="em">${g.emoji}</span><span class="gv"><b>${esc(g.name)}</b><small>${eur(sv)} of ${eur(g.target)}</small></span><span class="pc">${Math.floor(pct * 100)}%</span></span>
+    ${bar(pct)}
+    <span class="gst"><span class="${st.cls}">${st.text}</span>${nx && g.status === 'active' ? `<span class="t3"> · next ${eur(nx.amount)} on ${day1s(nx.g)}</span>` : ''}</span>
+    ${sk >= 3 ? `<span class="badge tight">${ic('flame', 14)}${sk}-month streak</span>` : ''}
+  </button>`;
+}
+
+function vFlow() {
+  const f = S.f, P = f.read ? calcPlan(f) : null, out = [];
+  const editing = !!f.editId;
+  out.push(`<div class="hd"><h2>${editing ? `<span>Edit ${esc(goalById(f.editId).name)}</span>` : '<span>New goal</span>'}</h2><button class="rb" data-a="close" aria-label="Close">${ic('x', 20)}</button></div>`);
+  if (!editing) {
+    // 1. say it
+    if (!f.read) {
+      out.push(voice('What are you saving for?', `<form class="in" data-form="read"><label class="sr" for="fl-text">Your goal in your own words</label><input id="fl-text" data-k="fl-text" autocomplete="off" placeholder="For example: €3,000 for a holiday next summer" value="${esc(f.text)}"><button class="btn sm" type="submit" style="min-height:52px">Read it</button></form>
+        <div class="chips">${['€3,000 for a holiday next summer', '€1,500 for a new bike by May', '€800 for a guitar in 6 months'].map(x => chip(x, 'ex', x, false, 'sm dash')).join('')}</div>
+        <small class="t2" style="font-size:12px">Read on this phone. Nothing you type leaves it.</small>`));
+      out.push(`<div class="cap">OR START A SAFETY NET</div><button class="card choice" data-a="ex" data-v="Emergency fund"><span class="em">🛟</span><span class="gv"><b>Emergency fund</b><small>3 or 6 months of your fixed costs, with no end date. Stack'd works out the monthly amount.</small></span>${ic('right', 18)}</button>`);
+    } else {
+      out.push(voice('What are you saving for?'));
+      out.push(`<div class="ans"><button class="lnk" data-a="reread">Change</button><div class="mine">${esc(f.text)}</div></div>`);
+      // 2. what was read
+      const items = [];
+      if (f.amount) items.push(['amount', eur(f.amount)]);
+      items.push(['name', `${f.emoji} ${esc(f.name)}`]);
+      if (f.kind === 'date') { if (f.last != null && !f.asked.includes('date')) items.push(['date', f.season ? mLong(f.last) : (f.dateText || 'By ' + mLong(f.last))]); else if (f.season && f.last == null) items.push(['date', f.dateText]); }
+      else items.push(['kind', 'No end date']);
+      let ed = '';
+      if (f.open === 'amount') ed = `<div class="chips">${[1000, 2000, 2500, 3000, 3500, 4000, 5000].map(a => chip(eur(a), 'set-amount', a, a === f.amount, 'sm')).join('')}</div>`;
+      if (f.open === 'name') ed = `<div class="chips">${EMOJIS.map(e => chip(e, 'set-emoji', e, e === f.emoji, 'sm')).join('')}</div><div class="in"><label class="sr" for="fl-name">Goal name</label><input id="fl-name" data-k="fl-name" value="${esc(f.name)}" maxlength="28"></div>`;
+      if (f.open === 'date') ed = `<div class="chips">${monthRange(f.season || null).map(g => chip(mShort(g), 'set-last', g, g === f.last, 'sm')).join('')}</div>`;
+      out.push(voice('From your line:', `<div class="chips">${items.map(([k, l]) => k === 'kind' ? `<span class="chip sm" style="cursor:default">${l}</span>` : `<button class="chip sm" data-a="open-read" data-v="${k}" aria-expanded="${f.open === k}">${l} ${ic('pen', 13)}</button>`).join('')}</div>${ed}`));
+      // 3. questions, one at a time
+      f.asked.forEach(q => out.push(qBlock(f, q, true, P)));
+      const q = nextQ(f);
+      if (q) out.push(qBlock(f, q, false, P));
+    }
+  }
+  if (P && (f.step === 'plan' || f.step === 'review')) out.push(planBlock(f, P, editing));
+  if (P && P.ready && f.step === 'review') out.push(reviewBlock(f, P, editing));
+  return out.join('');
+}
+function monthRange(season) { if (season) return season; const r = []; for (let g = 6; g <= 23; g++) r.push(g); return r; }
+function qBlock(f, q, answered, P) {
+  const T = typical();
+  const roomNow = T.income != null ? T.income - T.fixed - T.flex - others(f.editId) : null;
+  const sugg = g => { if (roomNow == null || !f.amount) return false; const n = g - f.first + 1; return levelOf(Math.ceil((f.amount - f.startWith) / n), roomNow) === 'ok'; };
+  const newCls = !answered ? 'new-s' : '';
+  const tag = answered ? '' : ' data-new="1"';
+  if (q === 'amount') {
+    if (answered) return voice('How much do you want to save?') + `<div class="ans"><button class="lnk" data-a="change" data-v="amount">Change</button><div class="mine">${eur(f.amount)}</div></div>`;
+    return `<div${tag} class="${newCls}">` + voice('How much do you want to save?', `<div class="chips">${[500, 1000, 2000, 3000, 5000].map(a => chip(eur(a), 'ans-amount', a, false)).join('')}</div>`) + '</div>';
+  }
+  if (q === 'date') {
+    const title = f.season ? `${f.dateText}: which month?` : 'By when?';
+    if (answered) return voice(title) + `<div class="ans"><button class="lnk" data-a="change" data-v="date">Change</button><div class="mine">${mLong(f.last)}</div></div>`;
+    const opts = f.season || [11, 14, 17];
+    const firstOk = opts.find(sugg);
+    const more = f.other ? `<div class="chips">${monthRange(null).map(g => chip(mShort(g), 'ans-date', g, false, 'sm')).join('')}</div>` : '';
+    return `<div${tag} class="${newCls}">` + voice(title, `<div class="chips">${opts.map(g => chip(`${f.season ? mLong(g) : 'In ' + (g - TODAY_G) + ' months'}${g === firstOk ? ' <small>Suggested</small>' : ''}`, 'ans-date', g, false)).join('')}${f.other ? '' : chip('Other month', 'other-month', '', false, 'dash')}</div>${more}${firstOk != null ? '<small class="t2" style="font-size:12px">Suggested: the earliest month that stays comfortable.</small>' : ''}`) + '</div>';
+  }
+  if (q === 'months') {
+    const title = `How many months of fixed costs should it cover? Yours are about ${eur(T.fixed)} a month.`;
+    if (answered) return voice(title) + `<div class="ans"><button class="lnk" data-a="change" data-v="months">Change</button><div class="mine">${f.months} months · ${eur(f.months * T.fixed)}</div></div>`;
+    return `<div${tag} class="${newCls}">` + voice(title, `<div class="chips">${chip(`3 months · ${eur(3 * T.fixed)} <small>Suggested</small>`, 'ans-months', 3, false)}${chip(`6 months · ${eur(6 * T.fixed)}`, 'ans-months', 6, false)}</div>`) + '</div>';
+  }
+  if (q === 'from') {
+    const title = 'Which account does the money come from?';
+    if (answered) return voice(title) + `<div class="ans"><button class="lnk" data-a="change" data-v="from">Change</button><div class="mine">${ACC[f.from]}</div></div>`;
+    return `<div${tag} class="${newCls}">` + voice(title, `<div class="chips">${chip('Main Bank <small>Suggested · your salary lands here</small>', 'ans-from', 'bank', false)}${chip('Revolut', 'ans-from', 'rev', false)}</div><small class="t2" style="font-size:12px">It goes into Savings, your savings account.</small>`) + '</div>';
+  }
+  return '';
+}
+function planBlock(f, P, editing) {
+  const T = P.T, parts = [];
+  const isNew = f.step === 'plan' && !editing;
+  parts.push(`<div${isNew && S.scrollNew ? ' data-new="1"' : ''} class="${isNew ? 'new-s' : ''}" style="display:flex;flex-direction:column;gap:14px">`);
+  if (T.typed) {
+    const asking = S.income == null || S.incomeEdit;
+    const chipHtml = T.rough ? (T.salary ? chip(`${eur(T.salary)} <small>your December salary</small>`, 'income', T.salary, S.income === T.salary, 'sm') : '')
+      : (T.candidate ? chip(`${eur(T.candidate.avg)} <small>${T.candidate.cat}, every month since ${MN[gM(T.candidate.since)]}</small>`, 'income', Math.round(T.candidate.avg), S.income === Math.round(T.candidate.avg), 'sm') : '');
+    if (asking) {
+      parts.push(voice(T.rough ? 'What comes in each month, after tax?' : "Stack'd didn't find a recurring income. What comes in each month, after tax?", `<form class="in" data-form="income"><label class="sr" for="fl-inc">Monthly income in euros</label><input id="fl-inc" data-k="fl-inc" inputmode="decimal" autocomplete="off" placeholder="€" value="${esc(S.incomeDraft || (S.income ? Math.round(S.income) : ''))}"><button class="btn sm" type="submit" style="min-height:52px">Use this</button></form>${chipHtml ? `<div class="chips">${chipHtml}</div>` : ''}${T.rough ? '' : `<small class="t2" style="font-size:12px">Irregular money, like freelance invoices, doesn't belong here. Stack'd remembers this figure for every goal plan. Tip: set your salary as a recurring payment and Stack'd keeps it up to date on its own.</small>`}`));
+    } else {
+      parts.push(`<div class="lbl" style="font-weight:500;flex-wrap:wrap">${ic('info', 16)}<span>Money in: ${eur(S.income)} a month, the income you gave.</span><button class="lnk" data-a="income-edit">Change</button></div>`);
+    }
+    if (T.rough) parts.push(`<div class="badge tight" style="min-height:0;padding:8px 12px;border-radius:12px;font-weight:600;font-size:13px;line-height:1.4">${ic('info', 16)}<span>Rough figure. Stack'd needs at least 3 complete months of entries to work this out from your data. For now it uses 13 days of December and the income you give.</span></div>`);
+    else parts.push(`<div class="lbl" style="font-weight:500">${ic('info', 16)}Spending worked out from September to November, on this phone.</div>`);
+  } else {
+    parts.push(`<div class="lbl" style="font-weight:500">${ic('info', 16)}Worked out from September to November, on this phone.</div>`);
+  }
+  if (!P.ready) { parts.push('</div>'); return parts.join(''); }
+  const room = Math.max(P.room, 0), otherG = others(f.editId);
+  const tot = T.fixed + T.flex + otherG + room;
+  const seg = [[T.fixed, 'var(--s1)', 'Fixed', 'Recurring payments'], [T.flex, 'var(--s2)', 'Flexible', 'Everything else'], [otherG, 'var(--s3)', 'Other goals', ''], [room, 'var(--inc)', 'Room to save', '']].filter(s => s[0] > 0);
+  parts.push(`<div class="card"><div class="kv"><span class="lbl">${T.rough ? 'A rough month' : 'A typical month'}</span><span style="font:800 17px Manrope,sans-serif">${eur(T.income)} in<small class="t2" style="display:block;font:500 12px Inter,sans-serif;text-align:right">${T.typed ? 'the income you gave' : 'recurring income only'}</small></span></div>
+    <div class="split" role="img" aria-label="${seg.map(s => s[2] + ' ' + eur(s[0])).join(', ')}">${seg.map(s => `<span style="width:${s[0] / tot * 100}%;background:${s[1]}"></span>`).join('')}</div>
+    <div class="leg">${seg.map(s => `<div><small><i style="background:${s[1]}"></i>${s[2]}</small><b${s[2] === 'Room to save' ? ' class="up"' : ''}>${eur(s[0])}</b></div>`).join('')}</div></div>`);
+  const when = f.kind === 'emergency' ? `Full by ${mLong(P.last)} · ${P.n} transfers` : `${P.n} ${P.n > 1 ? 'transfers' : 'transfer'}, ${day1s(f.first)} to ${day1s(P.last)} ${gY(P.last)}`;
+  let fix = '';
+  if (f.kind === 'date' && P.level !== 'ok') {
+    const head = P.level === 'risk' ? `This doesn't fit by ${MN[gM(P.last)]}. Two ways to make it fit:` : 'It fits, with little to spare. For more room:';
+    fix = `<div class="fix"><span>${head}</span><div class="chips">${P.earliest != null && P.earliest !== P.last ? chip(`Move to ${mLong(P.earliest)}`, 'fix-move', P.earliest, false, 'sm') : ''}${P.lower > P.base && P.lower < P.target ? chip(`Lower to ${eur(P.lower)}`, 'fix-lower', P.lower, false, 'sm') : ''}</div></div>`;
+  }
+  const oneOffs = P.T.oneOffs.map(x => `<li>Left out: ${x.note.toLowerCase()}, ${eur(x.amount)} in ${MN[gM(x.g)]}. It only happened once.</li>`).join('');
+  // With irregular income left out, the room can be zero or less: say so plainly instead of a plan.
+  if (P.room <= 0) {
+    parts.push(`<section class="rec" aria-label="No room to save"><span class="lbl">${ic('info', 16)}No room to save right now</span><span style="font-weight:600">Your recurring income doesn't cover your fixed costs, flexible spending and other goals, so there's no monthly amount to suggest.</span><span class="t2" style="font-size:13px">Irregular income isn't counted${T.irregular ? ` (about ${eur(T.irregular)} a month)` : ''}. When it arrives, you can add it to a goal as a one-off.</span></section>`);
+    parts.push('</div>');
+    return parts.join('');
+  }
+  parts.push(`<section class="rec" aria-label="Suggested plan"><span class="lbl">${ic('spark', 16)}Suggested</span>
+    <div class="kv"><div><span class="big">${eur(P.monthly)}</span> <span class="t2" style="font-weight:600">a month</span></div></div>
+    <span class="t2" style="font-size:13px;margin-top:-6px">${when}</span>
+    ${badge(P.level, ` · ${eur(Math.max(P.left, 0))} of your ${eur(room)} room left`)}
+    ${fix}
+    <details><summary>Why this number? ${ic('down', 16)}</summary><ul>${oneOffs}${T.irregular ? `<li>Not counted: irregular income, about ${eur(T.irregular)} a month (freelance invoices). It isn't sure money.</li>` : ''}<li>${T.typed ? 'Money in is the income you gave.' : 'Money in is your recurring income.'} Fixed costs are your recurring payments; flexible is everything else.</li>${otherG ? `<li>Your other goals already take ${eur(otherG)} a month.</li>` : ''}<li>It's an estimate, not a guarantee.</li></ul></details>
+    ${f.step === 'plan' && !editing ? `<button class="btn" data-a="setup">Set it up ${ic('right', 18)}</button>` : ''}</section>`);
+  parts.push('</div>');
+  return parts.join('');
+}
+function reviewBlock(f, P, editing) {
+  const eg = editing ? goalById(f.editId) : null;
+  const opt = (sel, label, act, v) => chip(label, act, v, sel, 'sm');
+  const rows = [];
+  if (f.kind === 'emergency') rows.push(['target', 'Goal', eur(P.target), `${f.emoji} ${esc(f.name)} · ${f.months} months of fixed costs`, [3, 6].map(m => opt(m === f.months, `${m} months · ${eur(m * P.T.fixed)}`, 'r-months', m))]);
+  else { const set = [...new Set([f.amount - 1000, f.amount - 500, f.amount, f.amount + 500, f.amount + 1000].filter(a => a >= 500))]; rows.push(['target', 'Goal', eur(P.target), `${f.emoji} ${esc(f.name)}`, set.map(a => opt(a === f.amount, eur(a), 'r-target', a))]); }
+  if (f.kind === 'emergency') rows.push(['monthly', 'Monthly transfer', eur(P.monthly) + ' on the 1st', `${eur(Math.max(P.left, 0))} left of your ${eur(Math.max(P.room, 0))} room`, [200, 250, 300, 350, 400, 450, 500].map(m => opt(m === P.monthly, eur(m), 'r-monthly-e', m))]);
+  else { const ns = [-2, -1, 0, 1, 2].map(d => P.n + d).filter(n => n >= 1); rows.push(['monthly', 'Monthly transfer', eur(P.monthly) + ' on the 1st', `${eur(Math.max(P.left, 0))} left of your ${eur(Math.max(P.room, 0))} room`, ns.map(n => opt(n === P.n, eur(Math.ceil(P.need / n)), 'r-n', n))]); }
+  const firsts = editing ? [f.first] : [6, 7, 8];
+  rows.push(['first', 'First transfer', day1(f.first), DAYS_TO[f.first] ? `In ${DAYS_TO[f.first]} days` : '', firsts.length > 1 ? firsts.map(g => opt(g === f.first, '1 ' + mShort(g), 'r-first', g)) : null]);
+  if (f.kind === 'emergency') rows.push(['last', 'Full by', mLong(P.last), `${P.n} transfers${P.lastAmt !== P.monthly ? `, the last one ${eur(P.lastAmt)}` : ''}`, null]);
+  else { const ls = [-2, -1, 0, 1, 2].map(d => P.last + d).filter(g => g >= f.first); rows.push(['last', 'Last transfer', day1(P.last), `${P.n} ${P.n > 1 ? 'transfers' : 'transfer'} in total${P.lastAmt !== P.monthly ? `, the last one ${eur(P.lastAmt)}` : ''}`, ls.map(g => opt(g === P.last, '1 ' + mShort(g), 'r-last', g))]); }
+  rows.push(['from', 'From', ACC[f.from], f.from === 'bank' ? 'Where your salary lands' : 'Your card account', ['bank', 'rev'].map(k => opt(k === f.from, ACC[k], 'r-from', k))]);
+  rows.push(['into', 'Into', 'Savings', 'Your savings account', null]);
+  // Owner, point 2b: only offered when Savings holds money no goal claims; amounts never above it.
+  const free = unassigned(), steps = [250, 500, 1000, 2000].filter(a => a <= free && a < P.target).slice(-3);
+  if (!editing && steps.length) rows.push(['start', 'Start with', f.startWith ? eur(f.startWith) + ' from Savings' : '€0', `Savings holds ${eur(free)} that isn't set aside for a goal`, [0].concat(steps).map(a => opt(a === f.startWith, eur(a), 'r-start', a))]);
+  else rows.push(['start', 'Saved so far', eur(saved(eg)), 'Stays in the goal', null]);
+  const isNew = f.step === 'review' && S.scrollNew;
+  return `<div${isNew ? ' data-new="1"' : ''} class="new-s" style="display:flex;flex-direction:column;gap:14px">${editing ? '' : `<div class="ans"><div class="mine">Set it up</div></div>`}
+    ${voice(editing ? 'Change any line. Nothing changes until you save.' : "Here's exactly what Stack'd will add. Tap a line to change it. Nothing is added until you approve.")}
+    <section class="card" style="gap:4px;padding:12px 12px 16px" aria-label="Plan to approve"><div class="kv" style="align-items:center;padding:4px 4px 8px"><span class="lbl">Ready to approve</span>${badge(P.level)}</div>
+    ${rows.map(([id, lb, v, sub, opts]) => { const o = f.open === id && opts; return `<div class="rw ${o ? 'open' : ''}">${opts ? `<button class="row" data-a="row" data-v="${id}" aria-expanded="${!!o}" aria-label="Change ${lb.toLowerCase()}, now ${v.replace(/<[^>]+>/g, '')}">` : '<div class="row">'}<span class="lb">${lb}</span><span class="v"><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</span>${opts ? `<span class="pen">${ic('pen', 14)}</span></button>` : '</div>'}${o ? `<div class="opts">${opts.join('')}</div>` : ''}</div>`; }).join('')}
+    <p class="t2" style="font-size:13px;margin:10px 4px 6px">Stack'd adds a planned transfer, ${ACC[f.from]} → Savings, on the 1st of each month. Stack'd doesn't move money: move it in your bank, then mark it paid.</p>
+    <button class="btn" data-a="approve">${ic('check', 18)}${editing ? 'Save changes' : `Approve and add ${P.n} planned ${P.n > 1 ? 'transfers' : 'transfer'}`}</button></section></div>`;
+}
+
+function vGoal() {
+  const g = goalById(S.goalId);
+  if (!g) return vGoals();
+  const head = `<div class="hd"><button class="rb" data-a="back" aria-label="Back to Goals">${ic('left', 20)}</button><h2><span>${g.emoji}</span><span>${esc(g.name)}</span></h2></div>`;
+  if (g.status === 'cancelled') {
+    return head + `<div class="card" style="align-items:flex-start"><span class="em" style="color:var(--t1)">${ic('undo', 20)}</span><b style="font-size:20px;font-family:Manrope,sans-serif">Goal cancelled</b><span class="t2" style="font-size:14px">${S.cancelInfo && S.cancelInfo.id === g.id ? S.cancelInfo.removed : 0} planned transfers were deleted. The ${eur(saved(g))} already saved stays in Savings, no longer set aside for a goal.</span><div class="chips"><button class="btn sm out" data-a="again">Set it up again</button><button class="btn sm" data-a="back">Back to Goals</button></div></div>`;
+  }
+  const sv = saved(g), pct = Math.min(1, sv / g.target), st = statusOf(g), sk = streak(g), done = g.status === 'done';
+  const parts = [head];
+  if (S.justCreated === g.id) parts.push(`<div class="cele" role="status">${ic('check', 20)}<span><b>${esc(g.name)} is set up</b>${g.rows.length} planned transfers added, ${ACC[g.from]} → Savings, on the 1st of each month. Move the money in your bank, then mark each one paid here.</span></div>`);
+  if (done && S.celebrate === g.id) parts.push(`<div class="cele" role="status"><span style="font-size:22px" aria-hidden="true">🎉</span><span><b>${esc(g.name)} is done</b>${eur(sv)} saved. It's moved to Completed.${S.trimmed ? ` ${S.trimmed} planned ${S.trimmed > 1 ? 'transfers' : 'transfer'} no longer needed ${S.trimmed > 1 ? 'were' : 'was'} removed.` : ''}</span></div>`);
+  parts.push(`<section class="card hero" aria-label="Progress">${done ? `<span class="stamp ${S.celebrate === g.id ? 'pop' : ''}" aria-hidden="true">DONE</span>` : ''}
+    <span class="gtop"><span class="em" style="width:56px;height:56px;border-radius:28px;font-size:28px">${g.emoji}</span><span class="gv"><span style="font:800 28px/1.1 Manrope,sans-serif;letter-spacing:-.02em">${eur(sv)}</span><small>of ${eur(g.target)}${g.kind === 'emergency' ? ' · ' + g.months + ' months of fixed costs' : ''}</small></span>${done ? '' : `<span class="pc">${Math.floor(pct * 100)}%</span>`}</span>
+    <span style="display:flex;flex-direction:column;gap:4px">${bar(pct, true)}</span>
+    <span class="gst"><span class="${st.cls}">${st.text}</span>${!done && g.rows.length ? `<span class="t3"> · ${g.kind === 'emergency' ? 'full by' : 'by'} ${mLong(g.rows[g.rows.length - 1].g)}</span>` : ''}</span>
+    ${sk >= 3 || g.status === 'paused' ? `<span class="chips">${sk >= 3 ? `<span class="badge tight">${ic('flame', 14)}${sk}-month streak</span>` : ''}${g.status === 'paused' ? '<span class="badge tight">Paused</span>' : ''}</span>` : ''}</section>`);
+  // monthly comfort re-check
+  const rc = done ? null : recheck(g);
+  if (S.result && S.result.kind === 'recheck' && S.result.goalId === g.id) {
+    parts.push(`<div class="cele" role="status">${ic('check', 20)}<span style="flex:1">${S.result.text}<span class="chips" style="margin-top:10px"><button class="btn sm out" data-a="undo-result">Undo</button></span></span></div>`);
+  } else if (rc && rc.worse) {
+    const pv = S.preview && S.preview.kind === 'recheck' && S.preview.goalId === g.id ? S.preview.fix : null;
+    const head = `<span class="lbl">${ic('spark', 16)}Suggested · monthly re-check</span><span style="font-weight:600">With your latest spending, ${eur(rc.m)} a month leaves ${eur(Math.max(rc.left, 0))} of your ${eur(Math.max(rc.room, 0))} room to save.</span>${badge(rc.now, ` · was ${LEVEL[rc.was]}`)}`;
+    if (pv === 'move') parts.push(`<div class="rec" aria-label="Re-check">${head}<div class="chg"><div><span>Monthly transfer</span><span><s>${eur(rc.m)}</s> → <b>${eur(rc.move.monthly)}</b></span></div><div><span>Last transfer</span><span><s>${mShort(rc.end)}</s> → <b>${mShort(rc.move.last)}</b></span></div><div><span>Comfort</span>${badge(levelOf(rc.move.monthly, rc.room))}</div></div><div class="chips"><button class="btn sm" data-a="recheck-yes">Confirm</button><button class="btn sm out" data-a="preview-no">Cancel</button></div></div>`);
+    else if (pv === 'lower') parts.push(`<div class="rec" aria-label="Re-check">${head}<div class="chg"><div><span>Goal</span><span><s>${eur(g.target)}</s> → <b>${eur(rc.lower.target)}</b></span></div><div><span>Monthly transfer</span><span><s>${eur(rc.m)}</s> → <b>${eur(rc.lower.monthly)}</b></span></div><div><span>Comfort</span>${badge(levelOf(rc.lower.monthly, rc.room))}</div></div><div class="chips"><button class="btn sm" data-a="recheck-yes">Confirm</button><button class="btn sm out" data-a="preview-no">Cancel</button></div></div>`);
+    else parts.push(`<div class="rec" aria-label="Re-check">${head}<span class="t2" style="font-size:13px">It was ${LEVEL[rc.was]} when you set it up. Two ways to make it fit again:</span><div class="chips">${rc.move ? chip(`Move the end to ${mLong(rc.move.last)}`, 'recheck-fix', 'move', false, 'sm') : ''}${rc.lower ? chip(`Lower to ${eur(rc.lower.target)}`, 'recheck-fix', 'lower', false, 'sm') : ''}${chip('Keep as is', 'recheck-keep', '', false, 'sm')}</div></div>`);
+  }
+  // catch-up tip
+  const diff = Math.round(sv - expected(g)), fut = g.rows.filter(r => r.st === 'planned');
+  if (S.result && S.result.kind === 'catchup' && S.result.goalId === g.id) {
+    parts.push(`<div class="cele" role="status">${ic('check', 20)}<span style="flex:1">${S.result.text}<span class="chips" style="margin-top:10px"><button class="btn sm out" data-a="undo-result">Undo</button></span></span></div>`);
+  } else if (!done && g.status === 'active' && diff < 0 && fut.length) {
+    const cp = catchPlan(g);
+    if (S.preview && S.preview.kind === 'catchup' && S.preview.goalId === g.id) {
+      parts.push(`<div class="rec" aria-label="Catch up"><span class="lbl">${ic('spark', 16)}Suggested</span><span style="font-weight:600">Catch up ${eur(-diff)} over the ${cp.rows.length} planned ${cp.rows.length > 1 ? 'transfers' : 'transfer'} left?</span>
+        <div class="chg">${cp.rows.map(c => `<div><span>${day1(c.g)}</span><span><s>${eur(c.from)}</s> → <b>${eur(c.to)}</b></span></div>`).join('')}</div>
+        <small class="t2" style="font-size:13px">${cp.skipped.length ? `${cp.skipped.map(r => MN[gM(r.g)]).join(' and ')}'s missed ${eur(cp.skipped.reduce((s, r) => s + r.amount, 0))} is spread over these. ` : ''}Still ready by ${mLong(cp.end)}. New plans get ${eur(cp.extra)} a month less room to save until then.</small>
+        <div class="chips"><button class="btn sm" data-a="catchup-yes">Confirm</button><button class="btn sm out" data-a="preview-no">Cancel</button></div></div>`);
+    } else {
+      parts.push(`<div class="rec"><span class="lbl">${ic('spark', 16)}Suggested</span><span style="font-weight:600">${eur(-diff)} behind. Catch up with ${eur(cp.amt)} a month for the ${cp.rows.length} transfers left, and it's still ready by ${mLong(cp.end)}.</span><div class="chips"><button class="btn sm" data-a="catchup-preview" data-v="${g.id}">See the change</button></div></div>`);
+    }
+  }
+  // transfers
+  const list = [];
+  if (g.startWith) list.push(`<div class="tx"><span class="ti">${ic('piggy', 18)}</span><span class="tv"><b>Start with</b><small>From Savings, not set aside before</small></span><span class="ta">${eur(g.startWith)}<small class="up">Set aside</small></span></div>`);
+  const nxt = nextRow(g);
+  g.rows.forEach(r => {
+    let right;
+    if (r.st === 'paid') right = `<small class="up">✓ Paid</small>`;
+    else if (r.st === 'skipped') right = `<small class="down">Not moved</small>`;
+    else if (r.st === 'moved') right = `<small class="t3">Spread over later months</small>`;
+    else if (g.status === 'paused') right = `<small class="wrn">Skipped while paused</small>`;
+    else if (r === nxt || r.g <= TODAY_G) right = `<button class="mp" data-a="mark" data-v="${r.g}">Mark paid</button>`;
+    else right = `<small class="t3">Planned</small>`;
+    const inner = `<span class="ti">${ic('swap', 17)}</span><span class="tv"><b>${day1(r.g)}</b><small>${ACC[g.from]} → Savings</small></span><span class="ta"><span${r.st === 'moved' ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${eur(r.amount)}</span>${right}</span>`;
+    list.push(r.st === 'paid' ? `<button class="tx" data-a="sheet" data-v="row:${r.g}" aria-label="${day1(r.g)}, ${eur(r.amount)}, paid. Change">${inner}</button>` : `<div class="tx">${inner}</div>`);
+  });
+  g.extras.forEach((x, i) => list.push(`<button class="tx" data-a="sheet" data-v="extra:${i}" aria-label="${x.label}, ${eur(x.amount)}, paid. Change"><span class="ti">${ic('spark', 17)}</span><span class="tv"><b>${x.label}</b><small>Main Bank → Savings, one-off</small></span><span class="ta">${eur(x.amount)}<small class="up">✓ Paid</small></span></button>`));
+  if (list.length) parts.push(`<div class="cap">TRANSFERS</div><div class="card" style="gap:0;padding:6px 16px">${list.join('')}</div>${g.rows.some(r => r.st === 'paid') || g.extras.length ? '<small class="t2" style="font-size:12px;padding:0 4px;margin-top:-6px">Marked one paid by mistake? Tap it to undo.</small>' : ''}`);
+  // manage
+  if (!done) {
+    if (S.confirmCancel) {
+      const n = fut.length;
+      parts.push(`<div class="cap">MANAGE</div><div class="card" role="alertdialog" aria-label="Cancel ${esc(g.name)}?"><b style="font-size:16px">Cancel ${esc(g.name)}?</b><span class="t2" style="font-size:14px">The ${n} planned ${n === 1 ? 'transfer' : 'transfers'} ahead ${n === 1 ? 'is' : 'are'} deleted. The ${eur(sv)} already saved stays in Savings, no longer set aside for a goal.</span><div class="chips"><button class="btn sm red" data-a="cancel-yes">Yes, cancel goal</button><button class="btn sm out" data-a="cancel-no">Keep it</button></div></div>`);
+    } else {
+      parts.push(`<div class="cap">MANAGE</div><div class="chips"><button class="chip" data-a="edit">${ic('pen', 16)}Edit</button><button class="chip" data-a="pause" aria-pressed="${g.status === 'paused'}">${ic(g.status === 'paused' ? 'play' : 'pause', 16)}${g.status === 'paused' ? 'Resume' : 'Pause'}</button><button class="chip" data-a="cancel" style="color:var(--expt)">${ic('x', 16)}Cancel goal</button></div><small class="t2" style="font-size:13px">${g.status === 'paused' ? 'Resuming brings the planned transfers back.' : 'Pausing skips the next planned transfers and keeps the goal.'}</small>`);
+    }
+  }
+  return parts.join('');
+}
+
+// Undo a payment later (owner, point 4): tapping a paid row opens this sheet.
+function vSheet() {
+  if (!S.sheet) return '';
+  const g = goalById(S.sheet.goalId); if (!g) return '';
+  const [kind, i] = S.sheet.ref.split(':');
+  const item = kind === 'row' ? g.rows.find(r => r.g === +i) : g.extras[+i];
+  if (!item) return '';
+  const title = kind === 'row' ? day1(item.g) : item.label;
+  const drop = g.status === 'done' && saved(g) - item.amount < g.target;
+  // Stack'd's Components.Modal: handle, title, body, then the destructive button first and the safe one last (D4f).
+  return `<div class="scrim" data-a="sheet-close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title"><span class="hdl" aria-hidden="true"></span><h3 id="sh-title">${esc(title)}</h3>
+    <div class="body"><div class="chg"><div><span class="t2">${kind === 'row' ? 'Planned transfer' : 'One-off transfer'}</span><b>${eur(item.amount)}</b></div><div><span class="t2">From</span><b>${ACC[g.from || 'bank']} → Savings</b></div><div><span class="t2">Status</span><b class="up">Marked paid</b></div></div>
+    <p class="t2" style="margin:0;font-size:14px;line-height:1.55">${kind === 'row' ? 'Marking it as not paid puts it back in the plan.' : 'Removing it takes it out of the goal.'} ${esc(g.name)} goes from ${eur(saved(g))} to ${eur(saved(g) - item.amount)}.${drop ? ' The goal goes back to Active.' : ''}</p></div>
+    <div class="acts"><button class="btn red" data-a="unpay">${kind === 'row' ? 'Mark as not paid' : 'Remove this one-off'}</button><button class="btn out" data-a="sheet-close">Keep it</button></div></div>`;
+}
+// New month (owner, 2026-12-16): the first time Home opens on or after the 1st, a sheet says the month
+// has turned and shows every goal measured against the latest typical month. Once per month. Shown here as
+// it would look on 1 December: November is over, so the window is September to November.
+function vMonthSheet() {
+  if (!S.monthSheet || S.screen !== 'ph-home') return '';
+  const act = S.goals.filter(g => g.status === 'active' || g.status === 'paused');
+  if (!act.length) return '';
+  const rows = act.map(g => {
+    const st = statusOf(g), rc = recheck(g);
+    const lv = g.status === 'paused' ? '<span class="badge tight">Paused</span>' : rc ? badge(rc.now) : '';
+    const note = rc && rc.worse ? `<small class="wrn">Was ${LEVEL[rc.was]} when you set it up</small>` : '';
+    return `<div class="tx"><span class="ti" style="font-size:18px">${g.emoji}</span><span class="tv"><b>${esc(g.name)}</b><small class="${st.cls}">${st.text}</small>${note}</span><span class="ta">${lv}</span></div>`;
+  }).join('');
+  const flagged = act.filter(g => { const rc = recheck(g); return (rc && rc.worse) || Math.round(saved(g) - expected(g)) < 0; }).length;
+  const extra = [S.bridge === 'open' && leftover().total > 0 ? `${eur(leftover().total)} left under your budgets` : '', S.irr === 'open' && irrLast() > 0 ? `${eur(irrLast())} of irregular income` : ''].filter(Boolean);
+  return `<div class="scrim" data-a="month-later"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mo-title"><span class="hdl" aria-hidden="true"></span><h3 id="mo-title" style="margin-bottom:8px">December has started</h3>
+    <p class="t2" style="margin:0 0 16px;font-size:14px;line-height:1.55">November is over, so your goals were checked again against your latest three months (September to November). ${flagged ? `${flagged} ${flagged > 1 ? 'goals need' : 'goal needs'} a look.` : 'Every goal still fits.'}</p>
+    <div class="card" style="gap:0;padding:4px 14px;box-shadow:none;background:var(--sk)">${rows}</div>
+    ${extra.length ? `<p class="t2" style="margin:12px 0 0;font-size:13px">Also from November: ${extra.join(' and ')}, waiting on Goals.</p>` : ''}
+    <div class="acts"><button class="btn" data-a="month-review">Review goals</button><button class="btn out" data-a="month-later">Later</button></div></div>`;
+}
+// Owner, point 5: Smart Insights only suggests. Every change happens on the Goals pages.
+function vInsights() {
+  const head = `<h1 class="pt">Smart Insights</h1><p class="sub">Worked out from your own entries, on this phone.</p>`;
+  const act = S.goals.filter(g => g.status === 'active');
+  const items = [];
+  const row = (act, v, fig, cls, h, body) => `<button class="ins" data-a="${act}" data-v="${v}"><span class="fg ${cls}">${fig}</span><span><b>${h}</b><small>${body}</small></span>${ic('right', 18)}</button>`;
+  act.forEach(g => {
+    const sv = saved(g), diff = Math.round(sv - expected(g)), cp = catchPlan(g);
+    if (diff < 0) {
+      items.push({ pri: 0, html: row('open', g.id, eur(diff), 'down', `${esc(g.name)} is ${eur(-diff)} behind`, cp ? `${cp.skipped.length ? cp.skipped.map(r => MN[gM(r.g)]).join(' and ') + "'s transfer isn't marked paid. " : ''}Open the goal to catch up: ${eur(cp.amt)} a month for the ${cp.rows.length} transfers left keeps it on track for ${MN[gM(cp.end)]}.` : 'No planned transfers left. Open the goal to plan the rest.') });
+    } else {
+      const nx = nextRow(g), sk = streak(g);
+      const h = diff > 0 ? `${esc(g.name)} is ${eur(diff)} ahead` : g.rows.some(r => r.g <= TODAY_G) ? `${esc(g.name)} is on track` : `${esc(g.name)} starts on ${day1(g.rows[0].g)}`;
+      const body = sk >= 3 ? `${sk} months in a row. Next: ${eur(nx ? nx.amount : 0)} on ${day1s(nx ? nx.g : 0)}.` : nx ? `Next: ${eur(nx.amount)} on ${day1(nx.g)}.` : 'All transfers are in.';
+      items.push({ pri: 2, html: row('open', g.id, Math.floor(Math.min(1, sv / g.target) * 100) + '%', '', h, body) });
+    }
+  });
+  const checks = act.map(g => [g, recheck(g)]).filter(([, r]) => r);
+  checks.filter(([, r]) => r.worse).forEach(([g, r]) => items.push({ pri: 0, html: row('open', g.id, LEVEL[r.now], r.now === 'risk' ? 'down' : 'wrn', `${esc(g.name)} is now ${LEVEL[r.now]}`, `With your latest spending, its ${eur(r.m)} a month leaves ${eur(Math.max(r.left, 0))} of your ${eur(Math.max(r.room, 0))} room to save. It was ${LEVEL[r.was]} when you set it up. Open the goal to adjust it.`) }));
+  const lo = leftover();
+  if (S.bridge === 'open' && act.length && lo.total > 0) items.push({ pri: 1, html: row('go-goals', '', eur(lo.total), 'up', `Last month you stayed ${eur(lo.total)} under your budgets`, `November has ended, so this money wasn't needed for it. Open Goals to choose whether to add it to one.`) });
+  const ia = irrLast();
+  if (S.irr === 'open' && act.length && ia > 0) items.push({ pri: 1, html: row('go-goals', '', eur(ia), 'up', `Last month ${eur(ia)} of irregular income came in`, `It isn't counted in your plans. Open Goals to choose whether to add some to one.`) });
+  items.sort((a, b) => a.pri - b.pri);
+  return head + `<div class="cap">GOALS</div>` + (items.length ? `<div class="card inl">${items.map(i => i.html).join('')}</div>` : `<div class="card"><span class="t2">Goals show here once you set one up.</span></div>`) + (checks.length && !checks.some(([, r]) => r.worse) ? `<p class="sub" style="font-size:13px;padding:0 4px;display:flex;gap:6px;align-items:center">${ic('check', 14)}Monthly re-check: every goal still fits your latest spending (September to November).</p>` : '') + `<p class="sub" style="font-size:13px;padding:0 4px">Insights only suggest. Every change happens on the goal itself.</p><p class="sub" style="font-size:13px;padding:0 4px">Needs attention, This month, Trends and the other sections are unchanged in this POC.</p>`;
+}
+
+const PLACE = {
+  home: ['Home', 'home', 'Home is unchanged in this POC: total balance, wallets and widgets. A Goals widget could come later.'],
+  history: ['History', 'list', 'History is unchanged. Planned goal transfers would show here as unpaid transfers until you mark them paid.'],
+  budget: ['Budget', 'target', 'This is the page that was called Goals: the spending ring, the limits per category and the month bar. Only its name changes.'],
+  analytics: ['Analytics', 'pie', 'Analytics is unchanged in this POC.']
+};
+function vPlace(id) {
+  const [t, icn, txt] = PLACE[id];
+  return `<h1 class="pt">${t}</h1><div class="card" style="align-items:flex-start"><span class="em" style="color:var(--t1)">${ic(icn, 20)}</span><span class="t2" style="font-size:15px">${txt}</span></div>`;
+}
+
+/* ---------- tab bar (decision B4) ---------- */
+const TABS = [['home', 'home', 'Home'], ['history', 'list', 'History'], ['budget', 'target', 'Budget'], ['analytics', 'pie', 'Analytics'], ['insights', 'bulb', 'Smart Insights'], ['goals', 'piggy', 'Goals']];
+function navLayout() {
+  const pill = Math.min(320, S.w - 32 - 12 - 64), track = pill - 16;
+  const per = track / TABS.length;
+  if (per >= 48) return { scroll: false, per, track };
+  const vis = Math.floor(track / 52 - .5) + .5;
+  return { scroll: true, tw: track / vis, per, track };
+}
+function activeTab() { return ['goals', 'goal', 'flow'].includes(S.screen) ? 'goals' : S.screen === 'insights' ? 'insights' : S.screen.startsWith('ph-') ? S.screen.slice(3) : 'goals'; }
+function vNav() {
+  const L = navLayout(), on = activeTab();
+  return `<nav class="bn" aria-label="Main"><div class="pill"><div class="trk ${L.scroll ? 'scr' : ''}" id="trk" style="--tw:${L.tw || 0}px">${TABS.map(([id, icn, label], i) => `<button class="ni ${id === on ? 'on' : ''} ${id === 'goals' ? 'new' : ''}" data-a="nav" data-v="${id}" aria-label="${label}, tab ${i + 1} of ${TABS.length}${id === 'goals' ? ', new' : ''}" ${id === on ? 'aria-current="page"' : ''}>${ic(icn, 23)}</button>`).join('')}</div></div><button class="fab" data-a="fab" aria-label="Add">${ic('plus', 28)}</button></nav>`;
+}
+
+/* ---------- steps ---------- */
+const STEPS = [
+  ['tabbar', 'Tab bar', 'Six tabs; it scrolls when they don\'t fit'],
+  ['goals', 'Goals', 'Active goals, ahead or behind, streaks'],
+  ['say', 'New goal: say it', 'One line in your own words'],
+  ['ask', 'One question at a time', 'Only what the line didn\'t say'],
+  ['plan', 'The plan', 'Your typical month and a suggestion'],
+  ['review', 'Review and approve', 'Every line editable'],
+  ['goal', 'Goal page', 'Mark paid, pause, edit, cancel'],
+  ['done', 'Completed', 'The Done stamp and the Completed tab'],
+  ['insights', 'Smart Insights', 'Behind, on track, budget leftover'],
+  ['recheck', 'Monthly re-check', 'A plan that no longer fits'],
+  ['newmonth', 'New month on Home', 'A sheet with every goal re-checked'],
+  ['emergency', 'Emergency fund', 'Months of fixed costs, no end date'],
+  ['manual', 'Salary by hand', 'No recurring income: asks once, remembers it'],
+  ['newinstall', 'New install', 'Too little history: asks for income']
+];
+const HINTS = {
+  tabbar: () => `Budget is the page that was called Goals. The new <b>Goals</b> tab is the piggy bank. Switch the phone width: at 430 px the six tabs fit; at 390 and 360 px a tab would be under 48 px, so the bar scrolls sideways and the half-visible tab at the edge shows there's more.`,
+  goals: () => `Two suggestions use <b>last month</b> only: the €84 left under your budgets, and the €750 of irregular income, which never counts in a plan. Car fund is on track with a streak. New laptop is behind because October's transfer isn't marked paid. The suggestion uses <b>last month</b> (November), never the month in progress: open <b>Why €84?</b>, pick a goal, check the change, confirm, then try <b>Undo</b>.`,
+  say: () => `Type a goal or tap an example. The line is read on the device: amounts, a purpose and a time ("by May", "in 6 months", "next summer"). The <b>Emergency fund</b> is its own starting choice below.`,
+  ask: () => `"Next summer" isn't a month, so it asks. The suggested month is the earliest that stays <b>Comfortable</b>. Pick <b>June</b> to see what happens when it doesn't fit.`,
+  plan: () => `The typical month comes from September to November. Open <b>Why this number?</b>: October's car repair was left out. Change the month above to June or August and watch the badge.`,
+  review: () => `Tap any line to change it; the badge follows. Try <b>Start with €1,000</b> from the money in Savings that isn't set aside, then approve.`,
+  goal: () => `Mark the next transfer paid: the message at the bottom has <b>Undo</b> for 6 seconds. Later, tap any paid row to mark it as not paid. Then try <b>Pause</b> and <b>Cancel goal</b>.`,
+  done: () => `Move the rest of the money in one go to see the goal complete.${S.screen === 'goal' && goalById(S.goalId) && goalById(S.goalId).status !== 'done' ? '<br><button class="go" data-hint="payall">Pay the rest now</button>' : ''}`,
+  newmonth: () => `Home as it would open on <b>1 December</b>: November is over, so a sheet shows every goal measured against September to November, plus what's waiting from last month. It comes once a month, the first time Home opens on or after the 1st. Try it with Spending at <b>+€500 a month</b> to see goals flagged. <b>Review goals</b> opens the Goals page; <b>Later</b> closes it.`,
+  recheck: () => `Spending is set to <b>+€500 a month</b>, as if the latest three months came in higher. The monthly re-check measures each goal again: Car fund and New laptop no longer fit as well as when they were set up. Tap one: the goal page offers <b>Move the end</b> or <b>Lower</b>, shows the change, and keeps <b>Undo</b>. Set Spending back to <b>As sampled</b> and the re-check says every goal still fits.`,
+  insights: () => `Insights only suggest. Tap <b>New laptop is €200 behind</b>: the goal page shows the change before you confirm it, and the result keeps an <b>Undo</b>.`,
+  emergency: () => `No date: the target is 3 or 6 months of your fixed costs, and the plan says when it's full.`,
+  manual: () => `Marco logs his salary by hand, so it isn't a recurring payment. The plan asks for the income once; the chip offers the salary that came in every month at the same amount (freelance doesn't qualify: it changes too much). The figure is remembered for every plan, and <b>Change</b> edits it. The goal page never uses income: it only compares payments with the plan.`,
+  newinstall: () => `Only 13 days of entries. The plan asks for income and says the figure is rough. Switch Data back to <b>6 months</b> to return.`
+};
+function deriveStep() {
+  if (S.screen === 'flow') { const f = S.f; if (S.data === 'new') return 'newinstall'; if (S.data === 'manual') return 'manual'; if (f.kind === 'emergency' && f.read) return 'emergency'; return f.step === 'say' ? 'say' : f.step === 'ask' ? 'ask' : f.step === 'plan' ? 'plan' : 'review'; }
+  if (S.screen === 'goal') { const g = goalById(S.goalId); return g && g.status === 'done' ? 'done' : (S.step === 'done' || S.step === 'recheck' ? S.step : 'goal'); }
+  if (S.screen === 'ph-home' && S.step === 'newmonth') return 'newmonth';
+  if (S.screen === 'insights') return S.spendUp ? 'recheck' : 'insights';
+  if (S.screen === 'goal' && S.step === 'recheck') return 'recheck';
+  if (S.screen === 'goals') return S.goalsTab === 'done' ? 'done' : (S.step === 'tabbar' ? 'tabbar' : 'goals');
+  return 'tabbar';
+}
+function holidayFlow() { const f = newFlow(); readLine(f, '€3,000 for a holiday next summer'); return f; }
+function ensureHoliday() {
+  let g = S.goals.find(x => x.name === 'Summer holiday' && x.status !== 'cancelled');
+  if (!g) { const f = holidayFlow(); f.last = 12; f.asked.push('date'); f.from = 'bank'; f.asked.push('from'); advance(f); g = createGoal(f, calcPlan(f)); }
+  return g;
+}
+function jump(id) {
+  const keep = { w: S.w, theme: S.theme, spendUp: S.spendUp };
+  if (id === 'newinstall') { if (S.data !== 'new') S = fresh('new', keep); }
+  else if (id === 'manual') { if (S.data !== 'manual') S = fresh('manual', keep); }
+  else if (S.data === 'new') S = fresh('full', keep);
+  S.confirmCancel = false; S.justCreated = null; S.celebrate = null; S.scrollNew = false; S.toast = null; clearTransient();
+  const f = () => { S.f = holidayFlow(); S.screen = 'flow'; };
+  switch (id) {
+    case 'tabbar': case 'goals': S.screen = 'goals'; S.goalsTab = 'active'; break;
+    case 'say': S.f = newFlow(); S.screen = 'flow'; break;
+    case 'ask': f(); break;
+    case 'plan': f(); S.f.last = 12; S.f.asked.push('date'); S.f.from = 'bank'; S.f.asked.push('from'); advance(S.f); break;
+    case 'review': f(); S.f.last = 12; S.f.asked.push('date'); S.f.from = 'bank'; S.f.asked.push('from'); advance(S.f); S.f.step = 'review'; break;
+    case 'goal': case 'done': { const g = ensureHoliday(); S.goalId = g.id; S.screen = 'goal'; if (id === 'done' && g.status === 'done') { S.screen = 'goals'; S.goalsTab = 'done'; } break; }
+    case 'insights': S.spendUp = 0; S.screen = 'insights'; break;
+    case 'recheck': S.spendUp = 500; S.screen = 'insights'; break;
+    case 'newmonth': S.screen = 'ph-home'; S.monthSheet = true; S.focusMonth = true; break;
+    case 'emergency': S.f = newFlow(); readLine(S.f, 'Emergency fund'); S.screen = 'flow'; break;
+    case 'manual': case 'newinstall': f(); S.f.last = 12; S.f.asked.push('date'); S.f.from = 'bank'; S.f.asked.push('from'); advance(S.f); break;
+  }
+  S.step = id; S.resetScroll = true; render();
+}
+
+/* ---------- actions ---------- */
+function createGoal(f, P) {
+  const id = 'g' + Date.now().toString(36);
+  const rows = rowsOf(f.first, P.last, P.monthly, () => 'planned');
+  rows[rows.length - 1].amount = P.lastAmt;
+  const g = { id, kind: f.kind, name: f.name, emoji: f.emoji, target: P.target, months: f.months, from: f.from, startWith: f.startWith, first: f.first, last: P.last, rows, extras: [], status: 'active', level: P.level };
+  S.goals.push(g);
+  return g;
+}
+// A message at the bottom; with `undo` (a snapshot from snap()) it carries an Undo button for 6 s.
+function toast(text, undo, sub) { const id = Date.now(); S.toast = { text, id, undo, sub }; setTimeout(() => { if (S.toast && S.toast.id === id) { S.toast = null; render(); } }, undo ? 6000 : 3200); }
+const snap = () => ({ goals: JSON.parse(JSON.stringify(S.goals)), bridge: S.bridge, irr: S.irr });
+function restore(u) { S.goals = u.goals; S.bridge = u.bridge; S.irr = u.irr; S.celebrate = null; S.result = null; S.preview = null; S.sheet = null; S.toast = null; }
+const clearTransient = () => { S.preview = null; S.result = null; S.sheet = null; };
+// Returns a milestone line ('' if none). A goal that reaches its target is done; its
+// remaining planned transfers are kept aside (trimmedRows) so an unpaid mark can bring them back.
+function checkDone(g, before) {
+  const sv = saved(g), p0 = before / g.target, p1 = sv / g.target;
+  if (sv >= g.target) {
+    const left = g.rows.filter(r => r.st === 'planned');
+    g.trimmedRows = left;
+    g.rows = g.rows.filter(r => r.st !== 'planned');
+    g.status = 'done'; g.doneText = 'Completed December 2026'; g.note = `${eur(sv)} saved. Done.`;
+    S.celebrate = g.id; S.trimmed = left.length; S.justCreated = null;
+    return 'Goal complete';
+  }
+  const hit = [.75, .5, .25].find(p => p0 < p && p1 >= p);
+  return hit ? { .25: 'A quarter of the way there', .5: 'Halfway there', .75: 'Three quarters there' }[hit] : '';
+}
+function reopen(g) {
+  if (g.status !== 'done' || saved(g) >= g.target) return;
+  g.status = 'active'; delete g.doneText; delete g.note;
+  g.rows = g.rows.concat(g.trimmedRows || []).sort((a, b) => a.g - b.g); g.trimmedRows = [];
+  S.celebrate = null;
+}
+// The plan for catching up a goal that is behind: spread what's missing over the planned transfers left.
+function catchPlan(g) {
+  const fut = g.rows.filter(r => r.st === 'planned');
+  if (!fut.length) return null;
+  const missing = g.target - saved(g);
+  const amt = Math.ceil(missing / fut.length);
+  const rows = fut.map((r, i) => ({ g: r.g, from: r.amount, to: i === fut.length - 1 ? Math.round(missing - amt * (fut.length - 1)) : amt }));
+  return { amt, rows, skipped: g.rows.filter(r => r.st === 'skipped'), extra: amt - fut[0].amount, end: fut[fut.length - 1].g };
+}
+// Last month's budgets (decision F17): November 2026 is the last complete month.
+const BUDGETS = [['Groceries', 500], ['Dining out', 220], ['Shopping', 200], ['Fuel', 130], ['Entertainment', 90], ['Health', 80]];
+function leftover() {
+  const L = LEDGERS.full;
+  const rows = BUDGETS.map(([c, lim]) => ({ c, lim, spent: L.filter(x => x.g === 4 && x.cat === c && x.type === 'expense').reduce((s, x) => s + x.amount, 0) }));
+  return { rows, total: Math.round(rows.reduce((s, r) => s + r.lim - r.spent, 0)) };
+}
+const ph = document.getElementById('ph');
+ph.addEventListener('click', e => {
+  const a = e.target.closest('[data-a]');
+  if (!a || !ph.contains(a)) return;
+  const v = a.dataset.v, f = S.f;
+  switch (a.dataset.a) {
+    case 'nav':
+      S.navScroll = document.getElementById('trk').scrollLeft;
+      S.confirmCancel = false; S.justCreated = null; S.celebrate = null; clearTransient();
+      S.screen = v === 'goals' ? 'goals' : v === 'insights' ? 'insights' : 'ph-' + v;
+      if (v === 'goals') S.goalsTab = 'active';
+      S.resetScroll = true; break;
+    case 'fab': toast('The + menu is unchanged in this POC'); break;
+    case 'newgoal': clearTransient(); S.f = newFlow(); S.screen = 'flow'; S.resetScroll = true; break;
+    case 'gtab': S.goalsTab = v; break;
+    case 'open': clearTransient(); S.goalId = v; S.screen = 'goal'; S.confirmCancel = false; S.justCreated = null; S.celebrate = null; S.resetScroll = true; break;
+    case 'back': clearTransient(); S.screen = 'goals'; S.goalsTab = goalById(S.goalId) && goalById(S.goalId).status === 'done' ? 'done' : 'active'; S.confirmCancel = false; S.justCreated = null; S.resetScroll = true; break;
+    case 'close': clearTransient(); S.screen = f.editId ? 'goal' : 'goals'; S.resetScroll = true; break;
+    case 'ex': readLine(f, v); S.scrollNew = true; break;
+    case 'reread': f.read = false; f.step = 'say'; S.scrollNew = false; break;
+    case 'open-read': f.open = f.open === v ? null : v; break;
+    case 'set-amount': f.amount = +v; f.open = null; advance(f); break;
+    case 'set-emoji': f.emoji = v; break;
+    case 'set-last': f.last = +v; f.open = null; if (!f.asked.includes('date') && f.season) f.asked.push('date'); advance(f); break;
+    case 'ans-amount': f.amount = +v; answer(f, 'amount'); break;
+    case 'ans-date': f.last = +v; answer(f, 'date'); break;
+    case 'other-month': f.other = true; break;
+    case 'ans-months': f.months = +v; answer(f, 'months'); break;
+    case 'ans-from': f.from = v; answer(f, 'from'); break;
+    case 'change': if (v === 'date') f.last = null; if (v === 'months') { f.months = null; f.monthly = null; } if (v === 'from') f.from = null; if (v === 'amount') f.amount = null; f.asked = f.asked.filter(q => q !== v); f.step = 'ask'; advance(f); S.scrollNew = true; break;
+    case 'income': S.income = +v; S.incomeDraft = String(v); S.incomeEdit = false; S.scrollNew = false; break;
+    case 'income-edit': S.incomeEdit = true; S.incomeDraft = String(Math.round(S.income)); break;
+    case 'irr-pick': S.preview = { kind: 'irr', goalId: v, amount: Math.round(irrLast() / 2) }; break;
+    case 'irr-amt': S.preview.amount = +v; break;
+    case 'irr-no': S.irr = 'no'; S.preview = null; break;
+    case 'irr-yes': {
+      const u = snap(), g = goalById(S.preview.goalId), before = saved(g), amt = S.preview.amount;
+      g.extras.push({ g: TODAY_G, amount: amt, label: 'Irregular income, November', irr: true });
+      S.irr = g.id; S.preview = null; const ms = checkDone(g, before);
+      S.result = { kind: 'irr', goalId: g.id, undo: u, text: `${eur(amt)} of November's irregular income added to ${esc(g.name)}.${ms ? ' ' + ms + '.' : ''}` };
+      break;
+    }
+    case 'setup': f.step = 'review'; f.open = null; S.scrollNew = true; break;
+    case 'fix-move': f.last = +v; break;
+    case 'fix-lower': f.amount = +v; break;
+    case 'row': f.open = f.open === v ? null : v; break;
+    case 'r-target': f.amount = +v; break;
+    case 'r-months': f.months = +v; break;
+    case 'r-monthly-e': f.monthly = +v; break;
+    case 'r-n': f.last = f.first + (+v) - 1; break;
+    case 'r-first': { const nf = +v; if (f.kind === 'date' && f.last < nf) f.last = nf; f.first = nf; break; }
+    case 'r-last': f.last = +v; break;
+    case 'r-from': f.from = v; break;
+    case 'r-start': f.startWith = +v; break;
+    case 'approve': {
+      const P = calcPlan(f);
+      if (f.editId) {
+        const g = goalById(f.editId);
+        const keep = g.rows.filter(r => r.st !== 'planned');
+        const rows = rowsOf(f.first, P.last, P.monthly, () => 'planned'); rows[rows.length - 1].amount = P.lastAmt;
+        Object.assign(g, { name: f.name, emoji: f.emoji, target: P.target, months: f.months, from: f.from, last: P.last, rows: keep.concat(rows), status: g.status === 'paused' ? 'paused' : 'active', level: P.level });
+        S.goalId = g.id; toast('Changes saved');
+      } else { const g = createGoal(f, P); S.goalId = g.id; S.justCreated = g.id; }
+      S.screen = 'goal'; S.resetScroll = true; S.step = 'goal'; break;
+    }
+    case 'mark': { const u = snap(), g = goalById(S.goalId), before = saved(g); const r = g.rows.find(x => x.g === +v); r.st = 'paid'; S.justCreated = null; S.result = null; const ms = checkDone(g, before); toast(`${eur(r.amount)} marked paid`, u, ms); break; }
+    case 'undo': if (S.toast && S.toast.undo) restore(S.toast.undo); break;
+    case 'undo-result': if (S.result && S.result.undo) restore(S.result.undo); break;
+    case 'sheet': S.sheet = { goalId: S.goalId, ref: v }; S.focusSheet = true; break;
+    case 'sheet-close': S.sheet = null; break;
+    case 'unpay': {
+      const u = snap(), g = goalById(S.sheet.goalId), [kind, i] = S.sheet.ref.split(':');
+      let amount;
+      if (kind === 'row') { const r = g.rows.find(x => x.g === +i); r.st = 'planned'; amount = r.amount; }
+      else { const x = g.extras.splice(+i, 1)[0]; amount = x.amount; if (x.bridge) S.bridge = 'open'; if (x.irr) S.irr = 'open'; }
+      reopen(g); S.sheet = null; S.result = null;
+      toast(kind === 'row' ? `${eur(amount)} marked as not paid` : `${eur(amount)} one-off removed`, u); break;
+    }
+    case 'catchup-preview': S.preview = { kind: 'catchup', goalId: v }; break;
+    case 'preview-no': S.preview = null; break;
+    case 'month-review': S.monthSheet = false; S.screen = 'goals'; S.goalsTab = 'active'; S.navScroll = 9999; S.resetScroll = true; break;
+    case 'month-later': S.monthSheet = false; break;
+    case 'recheck-fix': S.preview = { kind: 'recheck', goalId: S.goalId, fix: v }; break;
+    case 'recheck-keep': { const u = snap(), g = goalById(S.goalId), rc = recheck(g); g.level = rc.now; S.result = { kind: 'recheck', goalId: g.id, undo: u, text: `Kept as it is. The re-check now measures ${esc(g.name)} against ${LEVEL[rc.now]}, and flags it only if it gets worse.` }; break; }
+    case 'recheck-yes': {
+      const u = snap(), g = goalById(S.preview.goalId), rc = recheck(g), fix = S.preview.fix;
+      const keep = g.rows.filter(r => r.st !== 'planned');
+      let m, last, text;
+      if (fix === 'move') { m = rc.move.monthly; last = rc.move.last; text = `${esc(g.name)} now ends in ${mLong(last)}, at ${eur(m)} a month.`; }
+      else { g.target = rc.lower.target; m = rc.lower.monthly; last = rc.end; text = `${esc(g.name)} is now ${eur(g.target)}, at ${eur(m)} a month.`; }
+      const rows = rowsOf(rc.first, last, m, () => 'planned');
+      rows[rows.length - 1].amount = Math.round(g.target - saved(g) - m * (rows.length - 1));
+      g.rows = keep.concat(rows); g.last = last;
+      g.level = levelOf(m, rc.room); S.preview = null;
+      S.result = { kind: 'recheck', goalId: g.id, undo: u, text: text + ` ${LEVEL[g.level]} again.` };
+      break;
+    }
+    case 'catchup-yes': {
+      const u = snap(), g = goalById(S.preview.goalId), cp = catchPlan(g);
+      g.rows.forEach(r => { if (r.st === 'skipped') r.st = 'moved'; });
+      cp.rows.forEach(c => { g.rows.find(r => r.g === c.g).amount = c.to; });
+      S.preview = null;
+      S.result = { kind: 'catchup', goalId: g.id, undo: u, text: `Caught up: ${cp.rows.map(c => MN[gM(c.g)]).join(' and ').replace(/ and (?=.* and )/g, ', ')} ${cp.rows.length > 1 ? 'are' : 'is'} now ${eur(cp.amt)}.${cp.skipped.length ? ` ${cp.skipped.map(r => MN[gM(r.g)]).join(' and ')}'s ${eur(cp.skipped.reduce((s, r) => s + r.amount, 0))} is spread over ${cp.rows.length > 1 ? 'them' : 'it'}.` : ''}` };
+      break;
+    }
+    case 'bridge-pick': S.preview = { kind: 'bridge', goalId: v }; break;
+    case 'bridge-yes': {
+      const u = snap(), g = goalById(S.preview.goalId), before = saved(g), lo = leftover();
+      g.extras.push({ g: TODAY_G, amount: lo.total, label: 'Budget leftover, November', bridge: true });
+      S.bridge = g.id; S.preview = null; const ms = checkDone(g, before);
+      S.result = { kind: 'bridge', goalId: g.id, undo: u, text: `${eur(lo.total)} from November's budgets added to ${esc(g.name)}.${ms ? ' ' + ms + '.' : ''}` };
+      break;
+    }
+    case 'go-goals': S.navScroll = 0; S.screen = 'goals'; S.goalsTab = 'active'; clearTransient(); S.resetScroll = true; break;
+    case 'pause': { const g = goalById(S.goalId); g.status = g.status === 'paused' ? 'active' : 'paused'; S.justCreated = null; toast(g.status === 'paused' ? 'Paused. Planned transfers are skipped.' : 'Resumed'); break; }
+    case 'cancel': S.confirmCancel = true; S.justCreated = null; break;
+    case 'cancel-no': S.confirmCancel = false; break;
+    case 'cancel-yes': { const g = goalById(S.goalId); const removed = g.rows.filter(r => r.st === 'planned').length; g.rows = g.rows.filter(r => r.st !== 'planned'); g.status = 'cancelled'; S.cancelInfo = { id: g.id, removed }; S.confirmCancel = false; break; }
+    case 'again': { const g = goalById(S.goalId); const nf = newFlow(); Object.assign(nf, { text: g.name, read: true, amount: g.target, name: g.name, emoji: g.emoji, kind: g.kind, months: g.months, last: Math.max(6, g.last), from: g.from, asked: [], step: 'review' }); S.f = nf; S.screen = 'flow'; S.resetScroll = true; break; }
+    case 'edit': { const g = goalById(S.goalId); const nx = nextRow(g); const nf = newFlow(); Object.assign(nf, { editId: g.id, read: true, amount: g.target, name: g.name, emoji: g.emoji, kind: g.kind, months: g.months, from: g.from, first: nx ? nx.g : TODAY_G + 1, last: Math.max(nx ? nx.g : TODAY_G + 1, g.rows.length ? g.rows[g.rows.length - 1].g : TODAY_G + 1), step: 'review', monthly: g.kind === 'emergency' && nx ? nx.amount : null }); S.f = nf; S.screen = 'flow'; S.justCreated = null; S.resetScroll = true; break; }
+    case 'bridge-no': S.bridge = 'no'; S.preview = null; break;
+    default: return;
+  }
+  render();
+});
+ph.addEventListener('submit', e => {
+  e.preventDefault();
+  const fm = e.target.dataset.form;
+  if (fm === 'read') { const v = document.getElementById('fl-text').value.trim(); if (!v) return; readLine(S.f, v); S.scrollNew = true; }
+  if (fm === 'income') { const v = parseNum(document.getElementById('fl-inc').value.replace(/[€\s]/g, '')); if (!(v > 0)) return; S.income = v; S.incomeDraft = String(v); S.incomeEdit = false; }
+  render();
+});
+ph.addEventListener('input', e => {
+  if (e.target.id === 'fl-text') S.f.text = e.target.value;
+  if (e.target.id === 'fl-inc') S.incomeDraft = e.target.value;
+  if (e.target.id === 'fl-name') S.f.name = e.target.value.slice(0, 28) || 'My goal';
+});
+ph.addEventListener('change', e => { if (e.target.id === 'fl-name') render(); });
+ph.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && (S.sheet || S.monthSheet)) { S.sheet = null; S.monthSheet = false; render(); return; }
+  const b = e.target.closest('.ni'); if (!b || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const all = [...ph.querySelectorAll('.ni')], i = all.indexOf(b);
+  const n = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)));
+  e.preventDefault(); all[n].focus(); keepVisible(all[n]);
+});
+
+/* ---------- render ---------- */
+const rail = document.getElementById('rail'), hint = document.getElementById('hint');
+function keepVisible(el) {
+  const t = document.getElementById('trk'); if (!t || !t.classList.contains('scr')) return;
+  if (el.offsetLeft < t.scrollLeft) t.scrollLeft = el.offsetLeft;
+  else if (el.offsetLeft + el.offsetWidth > t.scrollLeft + t.clientWidth) t.scrollLeft = el.offsetLeft + el.offsetWidth - t.clientWidth;
+}
+function fades() {
+  const t = document.getElementById('trk'); if (!t) return;
+  t.toggleAttribute('data-l', t.classList.contains('scr') && t.scrollLeft > 2);
+  t.toggleAttribute('data-r', t.classList.contains('scr') && t.scrollLeft < t.scrollWidth - t.clientWidth - 2);
+}
+let lastKey = '';
+function render() {
+  const pv0 = ph.querySelector('.pv'), keepTop = pv0 ? pv0.scrollTop : 0;
+  const focusK = document.activeElement && ph.contains(document.activeElement) ? (document.activeElement.dataset.k || null) : null;
+  const key = S.screen + '|' + (S.goalId || '');
+  let view, form = false;
+  if (S.screen === 'goals') view = vGoals();
+  else if (S.screen === 'flow') { view = vFlow(); form = true; }
+  else if (S.screen === 'goal') view = vGoal();
+  else if (S.screen === 'insights') view = vInsights();
+  else view = vPlace(S.screen.slice(3));
+  ph.className = 'ph' + (S.theme === 'dark' ? ' dark' : '');
+  ph.style.setProperty('--w', S.w + 'px'); ph.style.setProperty('--h', H[S.w] + 'px');
+  ph.innerHTML = `<div class="sb" aria-hidden="true">9:41</div><main class="pv ${form ? 'form' : ''}">${view}</main>${form ? '' : vNav()}${S.toast ? `<div class="toast" role="status" aria-live="polite"><div class="tt"><span>${esc(S.toast.text)}</span>${S.toast.sub ? `<span class="ts">${esc(S.toast.sub)}</span>` : ''}</div>${S.toast.undo ? '<button class="tu" data-a="undo">Undo</button>' : ''}</div>` : ''}${vSheet()}${vMonthSheet()}`;
+  const pv = ph.querySelector('.pv');
+  if (S.resetScroll || key !== lastKey) pv.scrollTop = 0; else pv.scrollTop = keepTop;
+  const nw = S.scrollNew && pv.querySelector('[data-new]');
+  if (nw) { const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; pv.scrollTo({ top: Math.max(0, nw.offsetTop - 64), behavior: reduce ? 'auto' : 'smooth' }); }
+  S.scrollNew = false; S.resetScroll = false; lastKey = key;
+  const t = document.getElementById('trk');
+  if (t) { t.scrollLeft = S.navScroll; const on = t.querySelector('.on'); if (on) keepVisible(on); fades(); t.addEventListener('scroll', () => { fades(); S.navScroll = t.scrollLeft; }, { passive: true }); }
+  if (S.monthSheet && S.focusMonth) { const el = ph.querySelector('[data-a=month-review]'); if (el) el.focus(); S.focusMonth = false; }
+  else if (S.sheet && S.focusSheet) { const el = ph.querySelector('.sheet [data-a=unpay]'); if (el) el.focus(); S.focusSheet = false; }
+  else if (focusK) { const el = ph.querySelector(`[data-k="${focusK}"]`); if (el) el.focus(); }
+  else if (S.screen === 'flow' && S.f && !S.f.read && !S.f.editId) { const el = document.getElementById('fl-text'); if (el && S.focusLine) { el.focus(); S.focusLine = false; } }
+  const cur = deriveStep();
+  rail.innerHTML = STEPS.map(([id, t2, d], i) => `<button class="step" data-jump="${id}" ${id === cur ? 'aria-current="step"' : ''}><span class="n">${i + 1}</span><span><b>${t2}</b><span>${d}</span></span></button>`).join('');
+  hint.innerHTML = '<b>Try this.</b> ' + HINTS[cur]();
+  const c = rail.querySelector('[aria-current]');
+  if (c && rail.scrollWidth > rail.clientWidth) rail.scrollLeft = c.offsetLeft - 8;
+  controls();
+  fit();
+}
+rail.addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) jump(b.dataset.jump); });
+hint.addEventListener('click', e => {
+  if (!e.target.closest('[data-hint=payall]')) return;
+  const g = goalById(S.goalId); if (!g) return;
+  const before = saved(g);
+  g.status = 'active'; g.rows.forEach(r => { if (r.st === 'planned') r.st = 'paid'; });
+  if (saved(g) < g.target) g.extras.push({ g: TODAY_G, amount: g.target - saved(g), label: 'Top-up to finish' });
+  checkDone(g, before); S.step = 'done'; render();
+});
+
+function seg(el, opts, cur, set) {
+  el.innerHTML = opts.map(([v, l]) => `<button aria-pressed="${v === cur}" data-v="${v}">${l}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) set(b.dataset.v); };
+}
+function controls() {
+  seg(document.getElementById('c-w'), [['430', '430'], ['390', '390'], ['360', '360']], String(S.w), v => { S.w = +v; S.navScroll = 0; render(); });
+  seg(document.getElementById('c-t'), [['light', 'Light'], ['dark', 'Dark']], S.theme, v => { S.theme = v; render(); });
+  seg(document.getElementById('c-s'), [['0', 'As sampled'], ['500', '+€500 a month']], String(S.spendUp || 0), v => { S.spendUp = +v; S.preview = null; render(); });
+  seg(document.getElementById('c-d'), [['full', '6 months'], ['manual', 'Salary by hand'], ['new', 'New install']], S.data, v => { if (v === S.data) return; S = fresh(v, { w: S.w, theme: S.theme, spendUp: S.spendUp }); if (v === 'new') { jump('newinstall'); return; } if (v === 'manual') { jump('manual'); return; } S.step = 'goals'; render(); });
+}
+document.getElementById('reset').addEventListener('click', () => { S = fresh('full', { w: S.w, theme: S.theme }); render(); });
+
+const stage = document.getElementById('stage'), box = document.getElementById('box');
+function fit() {
+  const w = S.w, h = H[w];
+  const avail = Math.min(stage.parentElement.clientWidth, window.innerWidth - 32) - 16;
+  const s = Math.min(1, avail / w, Math.max(.62, (window.innerHeight - 40) / (h + 16)));
+  ph.style.transform = `scale(${s})`;
+  box.style.width = (w * s + 16) + 'px'; box.style.height = (h * s + 16) + 'px';
+}
+const ro = new ResizeObserver(fit); ro.observe(document.body);
+render();
+}
+</script>
+</body>
+</html>
