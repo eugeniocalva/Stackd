@@ -4457,6 +4457,19 @@ window.Store = {
         break;
       }
 
+      // RESTORE_GOAL {goal}: the screens' Undo for a change that touched only the
+      // goal (pause, resume, cancel, edit, delete): the record as it was, cleaned
+      // again. Transactions are never part of it.
+      case 'RESTORE_GOAL': {
+        const g = this._goalClean(payload && payload.goal);
+        if (!g) break;
+        const list = this.getGoals();
+        this._goalSave(list.some(x => x.id === g.id) ? list.map(x => (x.id === g.id ? g : x)) : list.concat(g));
+        if (this._syncGoalLinks()) window.StackdDB.save('goals', this.state.goals);
+        changed = true;
+        break;
+      }
+
       // SET_GOAL_LEVEL {goalId, level}: the comfort level the re-check measures against
       case 'SET_GOAL_LEVEL': {
         const g = this.getGoal(payload && payload.goalId);

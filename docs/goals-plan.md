@@ -290,6 +290,35 @@ word lists (Q8). Needed for 100 %:
 - the UX designer's feedback on the video;
 - a device check of the keyboard and money pad on iOS and of Back on Android.
 
+**As built, slice 5a (2026-12-18, branch `goals`): the list and the goal page.**
+- `Views._Goals` holds the shared bits (month labels, the status line, the bar
+  with 25 / 50 / 75 % marks, the Undo toast, the snapshot for Undo).
+- `GoalsView` (`#goals`): "{amount} set aside across {n} goals", the round
+  **New goal** button (`#goal-new`, built in 5b), Active · n / Completed · n
+  (session-only tab), a card per goal (saved of target, %, the bar, ahead /
+  behind / on track / starts / paused in words, the next month still ahead,
+  a streak chip from 3 months), and one card per account an active goal saves
+  into: balance, set aside in goals, available. Completed holds done and
+  cancelled goals.
+- `GoalView` (`#goal?id=`, the Goals tab stays lit through
+  `BottomNav.TAB_OF`): the edit pages' header with ✕, the hero (saved, target,
+  %, milestones, status, "By {month}" / "Full by {month}", streak), the months,
+  and Manage.
+  - **Mark paid** is offered on due or missed months and on the first month
+    ahead; it dispatches `MARK_GOAL_PAID` and shows a toast with Undo (and a
+    milestone line when one is crossed).
+  - A **paid month** is a button that opens the app's sheet: "Mark as not
+    paid" (danger, first) / "Keep it", with the change "{name}: from → to";
+    a one-off says "Remove this one-off". Both end in a toast with Undo.
+  - **Pause / Resume / Cancel / Delete**: Cancel and Delete ask once; every
+    one ends in a toast whose Undo dispatches the new `RESTORE_GOAL {goal}`
+    (the record as it was; transactions are never part of it). Edit goes to
+    `#goal-new?edit=` (5b).
+  - Reaching the target shows a banner and the Done stamp (it lands with a
+    short animation, none under reduced motion).
+- 73 strings in all five languages (`goals.*`).
+- e2e `goals_manage.spec.js` (6 tests; independent of today's date).
+
 ### Phase 6 — Smart Insights and the new-month sheet (A7, A8)
 
 - **Insights family `goals`.** Its rules are: behind, now Tight / At risk, on track

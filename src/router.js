@@ -10,6 +10,7 @@ window.Router = {
     '#settings': 'settings',
     '#budget': 'budget',
     '#goals': 'goals', // 1.5.0 (GL-1)
+    '#goal': 'goal', // 1.5.0 (GL-5): one goal (?id=)
     '#analytics': 'analytics',
     '#insights': 'insights', // 1.2.2 (HG-7): Smart Insights page (5th tab)
     '#edit-account': 'edit-account',

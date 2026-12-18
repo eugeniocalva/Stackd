@@ -107,10 +107,13 @@ window.Components = {
         </button>
       `;
     },
+    // 1.5.0 (GL-5): a goal's own pages light the Goals tab
+    TAB_OF: { goal: 'goals', 'goal-new': 'goals' },
     updateActiveState(container, activeView) {
       const items = container.querySelectorAll('.nav-item');
+      const tabView = this.TAB_OF[activeView] || activeView;
       items.forEach(item => {
-        const isActive = item.dataset.view === activeView;
+        const isActive = item.dataset.view === tabView;
         item.classList.toggle('active', isActive);
         if (isActive) {
           item.setAttribute('aria-current', 'page');
