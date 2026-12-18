@@ -319,6 +319,43 @@ word lists (Q8). Needed for 100 %:
 - 73 strings in all five languages (`goals.*`).
 - e2e `goals_manage.spec.js` (6 tests; independent of today's date).
 
+**As built, slice 5b (2026-12-18, branch `goals`): the new-goal flow and Edit.**
+- `GoalFlowView` (`#goal-new`, Edit = `#goal-new?edit=id`; in
+  `Router.FORM_VIEWS`, so ✕ and Back ask "Discard changes?" once anything is
+  answered, through `Router.markPrefilled`). The draft lives on the view.
+- **Start:** "What are you saving for?", one text field, Continue, three
+  example lines built from `goals.flow.ex1–3` with the user's currency
+  (a unit test reads all 15 language × currency pairs back), and a separate
+  **Emergency fund** choice under "Or start a safety net".
+- **Thread:** the typed line as a bubble, "What Stack'd read" as pills (with
+  Start over), then one question card at a time for what is missing: amount;
+  month (a season gives its three months as chips, otherwise In 6 / 12 / 18 /
+  24 months + a month field); months of fixed costs for an emergency fund (3 or
+  6, or the amount when there are no recurring payments); where to keep it
+  (main-currency accounts, Savings-type first); and monthly income when there
+  is no recurring income or under 3 complete months (a chip with the regular
+  income it saw; stored with `SET_GOAL_PREFS` and remembered; "Change" in the
+  typical-month card asks again).
+- **Plan:** the typical-month card (money in with "recurring income only" or
+  "the income you gave", fixed, flexible, other goals, room to save) and the
+  recessed **Suggested** card (sparkle): "{amount} a month for {n} months" or
+  "…, full by {month}", the comfort badge, what it leaves of the room, the
+  Move / Lower chips when not Comfortable, and "Why this number?" (the rule,
+  the one-offs left out, the irregular income not counted).
+- **Review:** icon, name, target (or months of fixed costs), By, From, Into
+  (Q3: any account; the From account itself shows the "nothing moves between
+  accounts" note and the set-aside wording), Already saved (new goals), the
+  monthly line with its badge, and what Approve plans. A field change re-plans;
+  a press on Approve holds that re-render so the tap is never lost.
+- **Approve** = `ADD_GOAL` → the goal page + "{name} is set up". **Edit** shows
+  the plan above the review and saves with `UPDATE_GOAL` (Undo through
+  `RESTORE_GOAL`); it re-plans from the latest of this month, the month after
+  the last paid one and the plan's first month, so an early payment is never
+  planned twice. A paused goal saves its fields only; a goal paused because its
+  account was deleted gets Resume back once Edit gave it accounts.
+- 82 more strings in all five languages; e2e `goals_create.spec.js` (7 tests,
+  clock pinned to 18 December 2026).
+
 ### Phase 6 — Smart Insights and the new-month sheet (A7, A8)
 
 - **Insights family `goals`.** Its rules are: behind, now Tight / At risk, on track

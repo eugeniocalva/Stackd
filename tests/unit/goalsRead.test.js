@@ -133,3 +133,24 @@ describe.each([
     expect(read('€3,000 for a holiday next summer', lang)).toMatchObject({ amount: 3000, purpose: 'holiday', time: { kind: 'season' } });
   });
 });
+
+// 1.5.0 (GL-5b): the example lines the new-goal flow offers must read whole in
+// every language: an amount, a purpose and a time, for every main currency.
+describe('the flow\'s own example lines', () => {
+  const langs = ['en', 'fr', 'it', 'es', 'pt'];
+  it.each(langs.flatMap(l => ['EUR', 'USD', 'GBP'].map(c => [l, c])))('%s with %s', (lang, ccy) => {
+    global.window.I18n.setLang(lang);
+    const S = global.window.Store;
+    S.dispatch('SET_LANGUAGE', lang);
+    S.dispatch('SET_CURRENCY', ccy);
+    const amount = S.formatCurrency(3000, ccy, { plain: true, whole: true });
+    const want = { ex1: 'holiday', ex2: 'laptop', ex3: 'car' };
+    Object.entries(want).forEach(([k, purpose]) => {
+      const line = global.window.I18n.t('goals.flow.' + k, { amount });
+      const r = read(line, lang);
+      expect([line, r.amount]).toEqual([line, 3000]);
+      expect([line, r.purpose]).toEqual([line, purpose]);
+      expect([line, r.time.kind === 'none']).toEqual([line, false]);
+    });
+  });
+});

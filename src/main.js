@@ -524,6 +524,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       case 'goal': // 1.5.0 (GL-5)
         viewModule = window.Views.GoalView;
         break;
+      case 'goal-new': // 1.5.0 (GL-5b)
+        viewModule = window.Views.GoalFlowView;
+        break;
       case 'edit-account':
         viewModule = window.Views.EditAccountView;
         break;

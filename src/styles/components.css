@@ -6197,3 +6197,46 @@ button.goal-line { cursor: pointer; }
 .goals-sheet-p b { color: var(--text-primary); }
 @media (prefers-reduced-motion: reduce) { .goal-stamp.is-new { animation: none; } }
 .goals-list > .card { margin-bottom: 0; }
+
+
+/* ── 1.5.0 (GL-5b): the new-goal flow ─────────────────────────────────────
+   A conversation without a message box: the typed line as a bubble, what was
+   read as pills, one question card at a time. A suggestion sits in a recessed
+   card with a sparkle and "Suggested"; the action is the main black button. */
+#goal-flow > .card, #goal-flow > section, #goal-flow > .gf-said { margin-bottom: var(--space-3); }
+.gf-ask { font: 700 var(--text-lg) var(--font-family-display); margin: 0 0 var(--space-2); color: var(--text-primary); }
+.gf-label { font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-2); }
+.gf-label--sp { margin-top: var(--space-5); }
+.gf-start .btn { width: 100%; }
+.gf-choice { display: flex; align-items: center; gap: var(--space-3); width: 100%; text-align: left; border: 0; color: var(--text-primary); font: inherit; cursor: pointer; }
+.gf-choice svg, .gf-choice [data-lucide] { width: 20px; height: 20px; color: var(--text-tertiary); flex-shrink: 0; }
+.gf-said { display: flex; justify-content: flex-end; }
+.gf-bubble { max-width: 85%; background: var(--color-primary); color: var(--text-on-primary); padding: var(--space-3) var(--space-4); border-radius: 18px 18px 4px 18px; font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.gf-known { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.gf-pill { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-full); background: var(--bg-surface-sunken); font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.gf-link { border: 0; background: none; padding: var(--space-2) 0; min-height: 44px; color: var(--text-secondary); font: 600 var(--text-sm) var(--font-family-body); text-decoration: underline; cursor: pointer; }
+.gf-money-row { display: flex; gap: var(--space-2); align-items: stretch; }
+.gf-money-row .form-control { flex: 1; min-width: 0; }
+.gf-ok { width: auto; padding: 0 var(--space-5); }
+.gf-month-pick { margin-top: var(--space-3); margin-bottom: 0; }
+.gf-kv { padding-left: 0; align-items: baseline; padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.gf-kv small { display: block; color: var(--text-tertiary); font-size: var(--text-xs); }
+.gf-kv .gf-link { min-height: 0; padding: 0; margin-left: var(--space-2); font-size: var(--text-xs); }
+.gf-room { border-top: 1px solid var(--color-border); margin-top: var(--space-1); padding-top: var(--space-2); color: var(--text-primary); font-weight: 700; }
+.gf-span { margin: 0 0 var(--space-2); }
+.gf-suggested { background: var(--bg-surface-sunken); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.gf-sugg-head { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.gf-sugg-head svg, .gf-sugg-head [data-lucide] { width: 16px; height: 16px; }
+.gf-sugg-main { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.gf-sugg-main b { font: 800 var(--text-lg) var(--font-family-display); }
+.gf-suggested .btn { width: 100%; margin-top: var(--space-2); }
+.goal-level { display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--space-3); border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
+.goal-level--ok { background: var(--color-income-bg); color: var(--color-income-text); }
+.goal-level--tight { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.goal-level--risk { background: var(--color-expense-bg); color: var(--color-expense-text); }
+.gf-why summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: var(--text-sm); color: var(--text-primary); }
+.gf-list { margin: 0 0 var(--space-3); padding-left: var(--space-5); color: var(--text-secondary); font-size: var(--text-sm); }
+.gf-name-row { display: grid; grid-template-columns: 88px 1fr; gap: var(--space-3); }
+.gf-emoji-input { text-align: center; font-size: 20px; }
+.gf-review .btn { width: 100%; margin-top: var(--space-3); }
+.gf-each { border-top: 1px solid var(--color-border); padding-top: var(--space-3); margin-top: var(--space-2); color: var(--text-primary); font-weight: 600; }
