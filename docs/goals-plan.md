@@ -192,6 +192,37 @@ transfers in History (Phase 5).
 - **Tests:** a new `goalsEngine.test.js` with hand-worked figures (the POC's Marco
   fixture: room €550, June At risk, July Tight, August Comfortable).
 
+**As built (2026-12-18, branch `goals`):**
+- **`src/goals.js`** (`window.Goals`) loads after `quick-add.js`. It is pure: it
+  never dispatches.
+- **`typical`:**
+  - It averages the last 3 complete months. A complete month is one that ended and
+    was covered from its 1st by an open main-currency account.
+  - The rows are the aggregate rule's: paid, main currency, no transfer legs,
+    nothing before an account opened, never the opening-balance category.
+  - **One-offs** are single expenses more than 2× their category's usual month
+    and at least 10 % of the average flexible month.
+  - **Regular income** is non-recurring income within ±10 % every month. It is
+    offered as the typed income.
+  - With no complete month: this month so far, flexible scaled to a whole month.
+- **`others`, `room`:** the other active goals take their next unpaid month;
+  paused, finished and cancelled goals take nothing.
+- **`level`:** E14.
+- **`step`:** suggested amounts round to 5 · 10ⁿ, so 50 for a €550 room and 5,000
+  for a ¥55,000 room. Any currency works.
+- **`plan`:** the monthly amount and the lines, with the rounding on the last month.
+  For an emergency fund: N × fixed, a Comfortable monthly amount, and when it is
+  full. Also the earliest comfortable month and "lower to".
+- **`recheck`:** the goal against the latest typical month, the room taken without
+  the goal itself. It returns both fixes as ready-made lines for `UPDATE_GOAL`.
+- **`leftover`:** last month, each expense budget's own limit minus what was spent
+  (Q16).
+- **`irregular`:** last month's non-recurring, non-regular income.
+- **New `tests/unit/goalsEngine.test.js`, 15 tests** on the POC's Marco sample: room
+  €550.01; June At risk, July Tight, August Comfortable; lower to €2,450; emergency
+  fund €4,236 full by November 2027; re-check move to March 2028 at €320 or lower to
+  €4,000; leftover €84; irregular €750.
+
 **Confidence: 95 %** (was 85 %; Q6 and Q16 are settled). Needed for 100 %: running the
 engine on a few real ledgers (yours) to see the typical month match what you'd expect.
 
