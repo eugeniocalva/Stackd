@@ -7,7 +7,12 @@ window.I18n.dicts.fr = {
   // ── Bottom nav + FAB menu (P8c) ──────────────────────────────────────────
   'nav.dashboard': 'Tableau de bord',
   'nav.history': 'Historique',
-  'nav.goals': 'Objectifs',
+  'nav.goals': 'Objectifs', // 1.5.0 (GL-1)
+  'nav.budget': 'Budget', // 1.5.0 (GL-1)
+  // ── Goals (1.5.0 GL, docs/goals-plan.md) ──
+  'goals.title': 'Objectifs',
+  'goals.empty.title': 'Aucun objectif pour l’instant',
+  'goals.empty.body': "Dites pour quoi vous épargnez, et Stack'd calcule un montant mensuel à partir de vos propres opérations, sur ce téléphone.",
   'nav.analytics': 'Statistiques',
   'nav.insights': 'Astuces intelligentes', // 1.2.2 (HG-7)
   'nav.toggleActions': "Menu des actions",
@@ -273,7 +278,7 @@ window.I18n.dicts.fr = {
 
   // ── Budget / Goals (P8d) ─────────────────────────────────────────────────
   'common.optional': '(facultatif)',
-  'budget.title': 'Objectifs', // 1.2.2 (UJ): the page is named like its tab (was Budget)
+  'budget.title': 'Budget', // 1.2.2 (UJ): the page is named like its tab (was Budget)
   'budget.prevMonth': 'Mois précédent',
   'budget.nextMonth': 'Mois suivant',
   'budget.currentMonthAria': 'Mois budgétaire actuel : {month}. Toucher pour changer.',
@@ -830,7 +835,7 @@ window.I18n.dicts.fr = {
   'widget.savings.desc': 'Voyez combien vous mettez réellement de côté chaque mois — ce qui reste après les dépenses.',
   'widget.upcoming.title': 'Opérations à venir',
   'widget.upcoming.desc': 'Vos prochaines échéances — opérations récurrentes, abonnements et mensualités de prêt.',
-  'widget.budget.title': 'Objectifs de budget',
+  'widget.budget.title': 'Budget',
   'widget.budget.desc': 'Suivez vos limites de dépenses mensuelles et voyez ce qu’il vous reste.',
   'widget.fifty.title': 'Budget 50/30/20',
   'widget.fifty.desc': 'Répartissez vos revenus mensuels prévus entre besoins, envies et épargne.',
@@ -1020,7 +1025,7 @@ window.I18n.dicts.fr = {
   // ── User Manual (P8f) ────────────────────────────────────────────────────
   'manual.around.title': 'Navigation',
   'manual.around.bottomBar.h': 'Barre du bas',
-  'manual.around.bottomBar.d': "Cinq onglets : Tableau de bord, Historique, Objectifs, Statistiques et Astuces intelligentes. Vous pouvez changer leur ordre dans Autres, sous Barre d'onglets. Touchez l'onglet où vous êtes déjà pour revenir en haut (dans l'Historique, revenir à aujourd'hui).",
+  'manual.around.bottomBar.d': "Six onglets : Tableau de bord, Historique, Budget, Objectifs, Statistiques et Astuces intelligentes. Vous pouvez changer leur ordre dans Autres, sous Barre d'onglets. Quand ils ne tiennent pas tous, faites glisser la barre d'onglets pour voir les autres. Touchez l'onglet où vous êtes déjà pour revenir en haut (dans l'Historique, revenir à aujourd'hui).",
   'manual.around.plusButton.h': 'Le bouton +',
   'manual.around.plusButton.d': "Ouvre le menu d'actions rapides : Ajouter une opération, Ajouter un compte, Dettes, Ajouter une catégorie, et Autres et réglages.",
   'manual.around.settings.h': 'Réglages',
@@ -1076,9 +1081,9 @@ window.I18n.dicts.fr = {
   'manual.history.filterSort.d': "La pastille curseurs filtre par type d'opération, wallet et catégorie, et bascule entre Plus récentes en premier / Plus anciennes en premier. La pastille d'effacement réinitialise tous les filtres.",
   'manual.history.summary.h': 'Carte de synthèse',
   'manual.history.summary.d': 'Affiche le solde de Début, le solde de Fin et la Variation nette pour la période sélectionnée. Avec un filtre de catégorie, de type ou d’étiquette, elle affiche à la place les Entrées, les Sorties et le Net des lignes filtrées (les virements sont exclus, comme dans les totaux journaliers). Les transactions non payées ne sont pas comptées.',
-  'manual.goals.title': 'Objectifs (budget)',
+  'manual.goals.title': 'Budget',
   'manual.goals.limits.h': 'Limites mensuelles',
-  'manual.goals.limits.d': 'Les objectifs sont des limites mensuelles de dépenses (ou de revenus) par catégorie. Basculez entre Dépenses et Revenu, et changez de mois avec les flèches ‹ › ou en touchant le nom du mois.',
+  'manual.goals.limits.d': 'Les budgets sont des limites mensuelles de dépenses (ou de revenus) par catégorie. Basculez entre Dépenses et Revenu, et changez de mois avec les flèches ‹ › ou en touchant le nom du mois.',
   'manual.goals.setLimit.h': 'Définir une limite',
   'manual.goals.setLimit.d': 'Touchez une catégorie pour définir sa Limite mensuelle, un Mois de début et un Mois de fin facultatif.',
   'manual.goals.rollover.h': 'Report',
@@ -1129,13 +1134,13 @@ window.I18n.dicts.fr = {
   'manual.widgets.add.h': 'Ajouter un widget',
   'manual.widgets.add.d': 'Sur le tableau de bord, touchez Ajouter dans la section Widgets, choisissez dans la galerie, prévisualisez-le avec vos vraies données, choisissez Petit ou Large, et configurez-le s’il a des options.',
   'manual.widgets.types.h': 'Types de widgets',
-  'manual.widgets.types.d': "Dernières opérations, Soldes des comptes, Revenus vs dépenses, Catégories, Patrimoine net, Épargne personnelle, Opérations à venir, Objectifs de budget, le budget 50/30/20 et Astuces intelligentes.",
+  'manual.widgets.types.d': "Dernières opérations, Soldes des comptes, Revenus vs dépenses, Catégories, Patrimoine net, Épargne personnelle, Opérations à venir, Budget, le budget 50/30/20 et Astuces intelligentes.",
   'manual.widgets.editMode.h': 'Mode édition',
   'manual.widgets.editMode.d': "Appuyez longuement sur un widget (ou touchez Modifier) pour réorganiser : faites glisser pour réordonner, retirez avec le badge ×, redimensionnez avec la pastille Petit / Large, configurez avec la roue dentée, puis touchez Terminé.",
   'manual.widgets.shortcuts.h': 'Raccourcis',
-  'manual.widgets.shortcuts.d': "Hors mode édition, toucher un widget ouvre la page correspondante — Historique, Objectifs ou Statistiques.",
+  'manual.widgets.shortcuts.d': "Hors mode édition, toucher un widget ouvre la page correspondante — Historique, Budget ou Statistiques.",
   'manual.widgets.options.h': 'Options',
-  'manual.widgets.options.d': "La plupart des widgets peuvent être limités à certains comptes ; Catégories et Objectifs de budget permettent de choisir des catégories ; Opérations à venir propose un horizon de 7 / 30 / 60 jours ; le widget 50/30/20 prend un revenu mensuel prévu et une répartition personnalisée, et montre simplement comment ce revenu se divise.",
+  'manual.widgets.options.d': "La plupart des widgets peuvent être limités à certains comptes ; Catégories et Budget permettent de choisir des catégories ; Opérations à venir propose un horizon de 7 / 30 / 60 jours ; le widget 50/30/20 prend un revenu mensuel prévu et une répartition personnalisée, et montre simplement comment ce revenu se divise.",
   'manual.others.title': 'Autres et réglages',
   'manual.others.manage.h': 'Gérer',
   'manual.others.manage.d': 'Raccourcis vers vos Comptes, Catégories et Tags.',
@@ -1470,7 +1475,7 @@ window.I18n.dicts.fr = {
   'others.currencySwitchExcluded.zero': "Tous vos comptes seront pris en compte dans vos totaux.",
   'others.currencySwitchExcluded.one': "{count} compte n’est pas en {currency}. Il garde son solde, mais il sera exclu de vos totaux.",
   'others.currencySwitchExcluded.other': "{count} comptes ne sont pas en {currency}. Ils gardent leur solde, mais ils seront exclus de vos totaux.",
-  'others.currencySwitchNoneCounted': "Aucun de vos comptes ne serait pris en compte : Tableau de bord, Objectifs et Statistiques afficheraient zéro.",
+  'others.currencySwitchNoneCounted': "Aucun de vos comptes ne serait pris en compte : Tableau de bord, Budget et Statistiques afficheraient zéro.",
   'others.currencySwitchRelabel.one': "Passer aussi mon compte {from} en {to} (changement d’étiquette uniquement, les montants ne sont pas convertis)",
   'others.currencySwitchRelabel.other': "Passer aussi mes {count} comptes {from} en {to} (changement d’étiquette uniquement, les montants ne sont pas convertis)",
   'others.currencySwitchNote': "Les montants ne sont jamais convertis : budgets et prêts gardent leurs chiffres. Rien n’est supprimé, et vous pouvez revenir en arrière à tout moment.",
@@ -1517,8 +1522,8 @@ window.I18n.dicts.fr = {
   'widget.upcoming.netImpact.one': 'Impact net · {count} jour',
   'widget.upcoming.netImpact.other': 'Impact net · {count} jours',
   'widget.budget.ofBudgeted': 'sur {amount} budgétés',
-  'widget.budget.moreInGoals.one': '+{count} autre dans Objectifs',
-  'widget.budget.moreInGoals.other': '+{count} autres dans Objectifs',
+  'widget.budget.moreInGoals.one': '+{count} autre dans Budget',
+  'widget.budget.moreInGoals.other': '+{count} autres dans Budget',
   'widget.fifty.baseLabel': 'revenu mensuel prévu',
   'widget.fifty.baseLabelFallback': 'revenu mensuel prévu · règle 50/30/20 appliquée (corrigez la répartition)',
   'widget.fifty.sumHint': 'Actuellement {pct} — la répartition doit totaliser {total}',

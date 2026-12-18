@@ -4217,6 +4217,24 @@ Object.assign(window.Views, {
     }
   },
 
+  // 1.5.0 (GL-1, docs/goals-plan.md): the savings Goals area — a tab-level
+  // page (6th tab). Phase 1 draws its empty state; the list, the new-goal flow
+  // and the goal page arrive in Phase 5.
+  GoalsView: {
+    render() {
+      const t = (k) => window.I18n.t(k);
+      return `
+      <div id="goals-page" class="container insights-page" style="padding-bottom: 100px;">
+        <h1 class="page-header-title" style="margin-top: var(--space-4); margin-bottom: var(--space-4);">${t('goals.title')}</h1>
+        <div class="insight-highlight insight-quiet" id="goals-empty">
+          <span class="insight-head">${t('goals.empty.title')}</span>
+          <span class="insight-body">${t('goals.empty.body')}</span>
+        </div>
+      </div>`;
+    },
+    attachEvents() {}
+  },
+
   CategoryDetailView: {
     render(state) {
       const params = window.Router ? window.Router.getParams() : {};

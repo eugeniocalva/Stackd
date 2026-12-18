@@ -7,7 +7,12 @@ window.I18n.dicts.it = {
   // ── Bottom nav + FAB menu (P8c) ──────────────────────────────────────────
   'nav.dashboard': 'Dashboard',
   'nav.history': 'Cronologia',
-  'nav.goals': 'Obiettivi',
+  'nav.goals': 'Obiettivi', // 1.5.0 (GL-1)
+  'nav.budget': 'Budget', // 1.5.0 (GL-1)
+  // ── Goals (1.5.0 GL, docs/goals-plan.md) ──
+  'goals.title': 'Obiettivi',
+  'goals.empty.title': 'Nessun obiettivo per ora',
+  'goals.empty.body': "Di' per cosa stai risparmiando e Stack'd calcola un importo mensile dai tuoi movimenti, su questo telefono.",
   'nav.analytics': 'Statistiche',
   'nav.insights': 'Approfondimenti smart', // 1.2.2 (HG-7)
   'nav.toggleActions': 'Menu azioni',
@@ -273,7 +278,7 @@ window.I18n.dicts.it = {
 
   // ── Budget / Goals (P8d) ─────────────────────────────────────────────────
   'common.optional': '(facoltativo)',
-  'budget.title': 'Obiettivi', // 1.2.2 (UJ): the page is named like its tab (was Budget)
+  'budget.title': 'Budget', // 1.2.2 (UJ): the page is named like its tab (was Budget)
   'budget.prevMonth': 'Mese precedente',
   'budget.nextMonth': 'Mese successivo',
   'budget.currentMonthAria': 'Mese di budget attuale: {month}. Tocca per cambiare.',
@@ -830,7 +835,7 @@ window.I18n.dicts.it = {
   'widget.savings.desc': 'Guarda quanto metti davvero da parte ogni mese — quello che resta dopo le spese.',
   'widget.upcoming.title': 'Movimenti in arrivo',
   'widget.upcoming.desc': 'I prossimi pagamenti in programma — movimenti ricorrenti, abbonamenti e rate di prestiti.',
-  'widget.budget.title': 'Obiettivi di budget',
+  'widget.budget.title': 'Budget',
   'widget.budget.desc': 'Monitora i limiti di spesa mensili e vedi quanto margine ti resta.',
   'widget.fifty.title': 'Budget 50/30/20',
   'widget.fifty.desc': 'Dividi le entrate mensili previste tra necessità, desideri e risparmi.',
@@ -1020,7 +1025,7 @@ window.I18n.dicts.it = {
   // ── User Manual (P8f) ────────────────────────────────────────────────────
   'manual.around.title': 'Orientarsi',
   'manual.around.bottomBar.h': 'Barra in basso',
-  'manual.around.bottomBar.d': "Cinque schede: Dashboard, Cronologia, Obiettivi, Statistiche e Approfondimenti smart. Puoi cambiarne l'ordine in Altro, sotto Barra delle schede. Tocca la scheda su cui sei già per tornare in cima (nella Cronologia, torna a oggi).",
+  'manual.around.bottomBar.d': "Sei schede: Dashboard, Cronologia, Budget, Obiettivi, Statistiche e Approfondimenti smart. Puoi cambiarne l'ordine in Altro, sotto Barra delle schede. Quando non entrano tutte, fai scorrere la barra di lato per vedere le altre. Tocca la scheda su cui sei già per tornare in cima (nella Cronologia, torna a oggi).",
   'manual.around.plusButton.h': 'Il pulsante +',
   'manual.around.plusButton.d': 'Apre il menu delle azioni rapide: Aggiungi movimento, Aggiungi conto, Debiti, Aggiungi categoria e Altro e impostazioni.',
   'manual.around.settings.h': 'Impostazioni',
@@ -1076,9 +1081,9 @@ window.I18n.dicts.it = {
   'manual.history.filterSort.d': 'La pillola cursori filtra per tipo di movimento, wallet e categoria, e alterna Prima i più recenti / Prima i più vecchi. La pillola di azzeramento reimposta tutti i filtri.',
   'manual.history.summary.h': 'Scheda di riepilogo',
   'manual.history.summary.d': 'Mostra il saldo di Inizio, il saldo di Fine e la Variazione netta per il periodo selezionato. Con un filtro per categoria, tipo o tag attivo, mostra invece Entrate, Uscite e Netto delle righe filtrate (i trasferimenti sono esclusi, come nei totali giornalieri). Le transazioni non pagate non vengono conteggiate.',
-  'manual.goals.title': 'Obiettivi (budget)',
+  'manual.goals.title': 'Budget',
   'manual.goals.limits.h': 'Limiti mensili',
-  'manual.goals.limits.d': 'Gli obiettivi sono limiti mensili di spesa (o entrata) per categoria. Alterna tra Spese ed Entrata, e cambia mese con le frecce ‹ › o toccando il nome del mese.',
+  'manual.goals.limits.d': 'I budget sono limiti mensili di spesa (o entrata) per categoria. Alterna tra Spese ed Entrata, e cambia mese con le frecce ‹ › o toccando il nome del mese.',
   'manual.goals.setLimit.h': 'Impostare un limite',
   'manual.goals.setLimit.d': 'Tocca una categoria per impostare il suo Limite mensile, un Mese di inizio e un Mese di fine facoltativo.',
   'manual.goals.rollover.h': 'Riporto',
@@ -1129,13 +1134,13 @@ window.I18n.dicts.it = {
   'manual.widgets.add.h': 'Aggiungere un widget',
   'manual.widgets.add.d': 'Nella dashboard, tocca Aggiungi nella sezione Widget, scegli dalla galleria, vedi l’anteprima con i tuoi dati reali, scegli Piccolo o Largo, e configuralo se ha opzioni.',
   'manual.widgets.types.h': 'Tipi di widget',
-  'manual.widgets.types.d': "Ultimi movimenti, Saldi dei conti, Entrate vs spese, Categorie, Patrimonio netto, Risparmio personale, Movimenti in arrivo, Obiettivi di budget, il budget 50/30/20 e Approfondimenti smart.",
+  'manual.widgets.types.d': "Ultimi movimenti, Saldi dei conti, Entrate vs spese, Categorie, Patrimonio netto, Risparmio personale, Movimenti in arrivo, Budget, il budget 50/30/20 e Approfondimenti smart.",
   'manual.widgets.editMode.h': 'Modalità modifica',
   'manual.widgets.editMode.d': "Tieni premuto un widget (o tocca Modifica) per riorganizzare: trascina per riordinare, rimuovi con il badge ×, ridimensiona con la pillola Piccolo / Largo, configura con l'ingranaggio, poi tocca Fatto.",
   'manual.widgets.shortcuts.h': 'Scorciatoie',
-  'manual.widgets.shortcuts.d': 'Fuori dalla modalità modifica, toccare un widget porta alla pagina collegata — Cronologia, Obiettivi o Statistiche.',
+  'manual.widgets.shortcuts.d': 'Fuori dalla modalità modifica, toccare un widget porta alla pagina collegata — Cronologia, Budget o Statistiche.',
   'manual.widgets.options.h': 'Opzioni',
-  'manual.widgets.options.d': 'La maggior parte dei widget può essere limitata a conti specifici; Categorie e Obiettivi di budget permettono di scegliere le categorie; Movimenti in arrivo ha un orizzonte di 7 / 30 / 60 giorni; il widget 50/30/20 prende un’entrata mensile prevista e una ripartizione personalizzata, e mostra semplicemente come si divide.',
+  'manual.widgets.options.d': 'La maggior parte dei widget può essere limitata a conti specifici; Categorie e Budget permettono di scegliere le categorie; Movimenti in arrivo ha un orizzonte di 7 / 30 / 60 giorni; il widget 50/30/20 prende un’entrata mensile prevista e una ripartizione personalizzata, e mostra semplicemente come si divide.',
   'manual.others.title': 'Altro e impostazioni',
   'manual.others.manage.h': 'Gestisci',
   'manual.others.manage.d': 'Scorciatoie ai tuoi Conti, Categorie e Tag.',
@@ -1470,7 +1475,7 @@ window.I18n.dicts.it = {
   'others.currencySwitchExcluded.zero': "Tutti i conti verranno conteggiati nei totali.",
   'others.currencySwitchExcluded.one': "{count} conto non è in {currency}. Mantiene il suo saldo, ma verrà escluso dai totali.",
   'others.currencySwitchExcluded.other': "{count} conti non sono in {currency}. Mantengono i loro saldi, ma verranno esclusi dai totali.",
-  'others.currencySwitchNoneCounted': "Nessuno dei tuoi conti verrebbe conteggiato, quindi Dashboard, Obiettivi e Statistiche mostrerebbero zero.",
+  'others.currencySwitchNoneCounted': "Nessuno dei tuoi conti verrebbe conteggiato, quindi Dashboard, Budget e Statistiche mostrerebbero zero.",
   'others.currencySwitchRelabel.one': "Passa a {to} anche il mio conto in {from} (cambia solo l’etichetta, gli importi non vengono convertiti)",
   'others.currencySwitchRelabel.other': "Passa a {to} anche i miei {count} conti in {from} (cambia solo l’etichetta, gli importi non vengono convertiti)",
   'others.currencySwitchNote': "Gli importi non vengono mai convertiti: budget e prestiti mantengono le loro cifre. Non viene eliminato nulla e puoi tornare indietro in qualsiasi momento.",
@@ -1517,8 +1522,8 @@ window.I18n.dicts.it = {
   'widget.upcoming.netImpact.one': 'Impatto netto · {count} giorno',
   'widget.upcoming.netImpact.other': 'Impatto netto · {count} giorni',
   'widget.budget.ofBudgeted': 'su {amount} di budget',
-  'widget.budget.moreInGoals.one': '+{count} altro in Obiettivi',
-  'widget.budget.moreInGoals.other': '+{count} altri in Obiettivi',
+  'widget.budget.moreInGoals.one': '+{count} altro in Budget',
+  'widget.budget.moreInGoals.other': '+{count} altri in Budget',
   'widget.fifty.baseLabel': 'entrate mensili previste',
   'widget.fifty.baseLabelFallback': 'entrate mensili previste · uso 50/30/20 (correggi la ripartizione)',
   'widget.fifty.sumHint': 'Ora il totale è {pct} — la ripartizione deve fare {total}',

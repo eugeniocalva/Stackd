@@ -7,7 +7,12 @@ window.I18n.dicts.es = {
   // ── Bottom nav + FAB menu (P8c) ──────────────────────────────────────────
   'nav.dashboard': 'Panel',
   'nav.history': 'Historial',
-  'nav.goals': 'Objetivos',
+  'nav.goals': 'Objetivos', // 1.5.0 (GL-1)
+  'nav.budget': 'Presupuesto', // 1.5.0 (GL-1)
+  // ── Goals (1.5.0 GL, docs/goals-plan.md) ──
+  'goals.title': 'Objetivos',
+  'goals.empty.title': 'Aún no hay objetivos',
+  'goals.empty.body': "Di para qué ahorras y Stack'd calcula una cantidad mensual a partir de tus propios movimientos, en este teléfono.",
   'nav.analytics': 'Estadísticas',
   'nav.insights': 'Consejos inteligentes', // 1.2.2 (HG-7)
   'nav.toggleActions': 'Menú de acciones',
@@ -273,7 +278,7 @@ window.I18n.dicts.es = {
 
   // ── Budget / Goals (P8d) ─────────────────────────────────────────────────
   'common.optional': '(opcional)',
-  'budget.title': 'Objetivos', // 1.2.2 (UJ): the page is named like its tab (was Budget)
+  'budget.title': 'Presupuesto', // 1.2.2 (UJ): the page is named like its tab (was Budget)
   'budget.prevMonth': 'Mes anterior',
   'budget.nextMonth': 'Mes siguiente',
   'budget.currentMonthAria': 'Mes de presupuesto actual: {month}. Toca para cambiar.',
@@ -1020,7 +1025,7 @@ window.I18n.dicts.es = {
   // ── User Manual (P8f) ────────────────────────────────────────────────────
   'manual.around.title': 'Moverse por la app',
   'manual.around.bottomBar.h': 'Barra inferior',
-  'manual.around.bottomBar.d': "Cinco pestañas: Panel, Historial, Objetivos, Estadísticas y Consejos inteligentes. Puedes cambiar su orden en Otros, en Barra de pestañas. Toca la pestaña en la que ya estás para volver arriba (en el Historial, volver a hoy).",
+  'manual.around.bottomBar.d': "Seis pestañas: Panel, Historial, Presupuesto, Objetivos, Estadísticas y Consejos inteligentes. Puedes cambiar su orden en Otros, en Barra de pestañas. Cuando no caben todas, desliza la barra de lado para ver las demás. Toca la pestaña en la que ya estás para volver arriba (en el Historial, volver a hoy).",
   'manual.around.plusButton.h': 'El botón +',
   'manual.around.plusButton.d': 'Abre el menú de acciones rápidas: Añadir movimiento, Añadir cuenta, Deudas, Añadir categoría y Otros y ajustes.',
   'manual.around.settings.h': 'Ajustes',
@@ -1076,9 +1081,9 @@ window.I18n.dicts.es = {
   'manual.history.filterSort.d': 'La píldora de controles filtra por tipo de movimiento, wallet y categoría, y alterna Más recientes primero / Más antiguos primero. La píldora de borrado reinicia todos los filtros.',
   'manual.history.summary.h': 'Tarjeta de resumen',
   'manual.history.summary.d': 'Muestra el saldo de Inicio, el saldo de Fin y el Cambio neto del período seleccionado. Con un filtro de categoría, tipo o etiqueta activo, muestra en su lugar las Entradas, las Salidas y el Neto de las filas filtradas (las transferencias quedan fuera, como en los totales diarios). Las transacciones no pagadas no se cuentan.',
-  'manual.goals.title': 'Objetivos (presupuesto)',
+  'manual.goals.title': 'Presupuesto',
   'manual.goals.limits.h': 'Límites mensuales',
-  'manual.goals.limits.d': 'Los objetivos son límites mensuales de gasto (o ingreso) por categoría. Alterna entre Gastos e Ingreso, y cambia de mes con las flechas ‹ › o tocando el nombre del mes.',
+  'manual.goals.limits.d': 'Los presupuestos son límites mensuales de gasto (o ingreso) por categoría. Alterna entre Gastos e Ingreso, y cambia de mes con las flechas ‹ › o tocando el nombre del mes.',
   'manual.goals.setLimit.h': 'Definir un límite',
   'manual.goals.setLimit.d': 'Toca cualquier categoría para definir su Límite mensual, un Mes de inicio y un Mes de fin opcional.',
   'manual.goals.rollover.h': 'Arrastre',
@@ -1129,13 +1134,13 @@ window.I18n.dicts.es = {
   'manual.widgets.add.h': 'Añadir un widget',
   'manual.widgets.add.d': 'En el panel, toca Añadir en la sección Widgets, elige uno de la galería, previsualízalo con tus datos reales, elige Pequeño o Ancho, y configúralo si tiene opciones.',
   'manual.widgets.types.h': 'Tipos de widget',
-  'manual.widgets.types.d': "Últimos movimientos, Saldos de las cuentas, Ingresos vs gastos, Categorías, Patrimonio neto, Ahorro personal, Próximos movimientos, Objetivos de presupuesto, el presupuesto 50/30/20 y Consejos inteligentes.",
+  'manual.widgets.types.d': "Últimos movimientos, Saldos de las cuentas, Ingresos vs gastos, Categorías, Patrimonio neto, Ahorro personal, Próximos movimientos, Presupuesto, el presupuesto 50/30/20 y Consejos inteligentes.",
   'manual.widgets.editMode.h': 'Modo edición',
   'manual.widgets.editMode.d': "Mantén pulsado un widget (o toca Editar) para reorganizar: arrastra para reordenar, quita con la insignia ×, redimensiona con la píldora Pequeño / Ancho, configura con la rueda dentada, y luego toca Listo.",
   'manual.widgets.shortcuts.h': 'Atajos',
-  'manual.widgets.shortcuts.d': 'Fuera del modo edición, tocar un widget lleva a su página relacionada — Historial, Objetivos o Estadísticas.',
+  'manual.widgets.shortcuts.d': 'Fuera del modo edición, tocar un widget lleva a su página relacionada — Historial, Presupuesto o Estadísticas.',
   'manual.widgets.options.h': 'Opciones',
-  'manual.widgets.options.d': 'La mayoría de widgets se pueden limitar a cuentas concretas; Categorías y Objetivos de presupuesto permiten elegir categorías; Próximos movimientos tiene un horizonte de 7 / 30 / 60 días; el widget 50/30/20 toma un ingreso mensual previsto y un reparto personalizado, y simplemente muestra cómo se divide.',
+  'manual.widgets.options.d': 'La mayoría de widgets se pueden limitar a cuentas concretas; Categorías y Presupuesto permiten elegir categorías; Próximos movimientos tiene un horizonte de 7 / 30 / 60 días; el widget 50/30/20 toma un ingreso mensual previsto y un reparto personalizado, y simplemente muestra cómo se divide.',
   'manual.others.title': 'Otros y ajustes',
   'manual.others.manage.h': 'Gestionar',
   'manual.others.manage.d': 'Atajos a tus Cuentas, Categorías y Etiquetas.',
@@ -1470,7 +1475,7 @@ window.I18n.dicts.es = {
   'others.currencySwitchExcluded.zero': "Todas las cuentas contarán en tus totales.",
   'others.currencySwitchExcluded.one': "{count} cuenta no está en {currency}. Conserva su saldo, pero quedará fuera de tus totales.",
   'others.currencySwitchExcluded.other': "{count} cuentas no están en {currency}. Conservan sus saldos, pero quedarán fuera de tus totales.",
-  'others.currencySwitchNoneCounted': "Ninguna de tus cuentas contaría, así que Panel, Objetivos y Estadísticas mostrarían cero.",
+  'others.currencySwitchNoneCounted': "Ninguna de tus cuentas contaría, así que Panel, Presupuesto y Estadísticas mostrarían cero.",
   'others.currencySwitchRelabel.one': "Cambiar también mi cuenta en {from} a {to} (solo cambia la etiqueta, los importes no se convierten)",
   'others.currencySwitchRelabel.other': "Cambiar también mis {count} cuentas en {from} a {to} (solo cambia la etiqueta, los importes no se convierten)",
   'others.currencySwitchNote': "Los importes nunca se convierten: los presupuestos y préstamos conservan sus cifras. No se elimina nada y puedes volver a cambiar cuando quieras.",
@@ -1517,8 +1522,8 @@ window.I18n.dicts.es = {
   'widget.upcoming.netImpact.one': 'Impacto neto · {count} día',
   'widget.upcoming.netImpact.other': 'Impacto neto · {count} días',
   'widget.budget.ofBudgeted': 'de {amount} presupuestados',
-  'widget.budget.moreInGoals.one': '+{count} más en Objetivos',
-  'widget.budget.moreInGoals.other': '+{count} más en Objetivos',
+  'widget.budget.moreInGoals.one': '+{count} más en Presupuesto',
+  'widget.budget.moreInGoals.other': '+{count} más en Presupuesto',
   'widget.fifty.baseLabel': 'ingresos mensuales previstos',
   'widget.fifty.baseLabelFallback': 'ingresos mensuales previstos · usando 50/30/20 (corrige el reparto)',
   'widget.fifty.sumHint': 'Ahora suma {pct} — el reparto debe sumar {total}',

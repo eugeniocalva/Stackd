@@ -10,7 +10,12 @@ window.I18n.dicts.en = {
   // ── Bottom nav + FAB menu (P8c) ──────────────────────────────────────────
   'nav.dashboard': 'Dashboard',
   'nav.history': 'History',
-  'nav.goals': 'Goals',
+  'nav.goals': 'Goals', // 1.5.0 (GL-1): the new savings Goals tab
+  'nav.budget': 'Budget', // 1.5.0 (GL-1): the page that was called Goals
+  // ── Goals (1.5.0 GL, docs/goals-plan.md) ──
+  'goals.title': 'Goals',
+  'goals.empty.title': 'No goals yet',
+  'goals.empty.body': "Say what you're saving for, and Stack'd works out a monthly amount from your own entries, on this phone.",
   'nav.analytics': 'Analytics',
   'nav.insights': 'Smart Insights', // 1.2.2 (HG-7)
   'nav.toggleActions': 'Toggle Actions',
@@ -278,7 +283,7 @@ window.I18n.dicts.en = {
 
   // ── Budget / Goals (P8d) ─────────────────────────────────────────────────
   'common.optional': '(Optional)',
-  'budget.title': 'Goals', // 1.2.2 (UJ): the page is named like its tab (was Budget)
+  'budget.title': 'Budget', // 1.5.0 (GL-1): named like its tab again; Goals is the new savings area
   'budget.prevMonth': 'Previous month',
   'budget.nextMonth': 'Next month',
   'budget.currentMonthAria': 'Current budget month: {month}. Tap to change.',
@@ -849,7 +854,7 @@ window.I18n.dicts.en = {
   'widget.savings.desc': 'See how much you actually put aside each month — what is left after expenses.',
   'widget.upcoming.title': 'Upcoming transactions',
   'widget.upcoming.desc': 'Your next scheduled payments — recurring transactions, subscriptions and loan instalments.',
-  'widget.budget.title': 'Budget goals',
+  'widget.budget.title': 'Budget',
   'widget.budget.desc': 'Track your monthly spending limits and see how much room is left.',
   'widget.fifty.title': '50/30/20 budget',
   'widget.fifty.desc': 'Split your planned monthly income into needs, wants and savings.',
@@ -1039,7 +1044,7 @@ window.I18n.dicts.en = {
   // ── User Manual (P8f) — PLAIN TEXT only: search highlights it by escaping ─
   'manual.around.title': 'Getting around',
   'manual.around.bottomBar.h': 'Bottom bar',
-  'manual.around.bottomBar.d': "Five tabs: Home, History, Goals, Analytics and Smart Insights. You can change their order in Others, under Tab bar. Tap the tab you are already on to jump back to the top (in History, back to today).",
+  'manual.around.bottomBar.d': "Six tabs: Home, History, Budget, Goals, Analytics and Smart Insights. You can change their order in Others, under Tab bar. When they don't all fit, slide the tab bar sideways to reach the others. Tap the tab you are already on to jump back to the top (in History, back to today).",
   'manual.around.plusButton.h': 'The + button',
   'manual.around.plusButton.d': 'Opens the quick actions menu: Add Log, Add Account, Debt, Add Category, and Others & Settings.',
   'manual.around.settings.h': 'Settings',
@@ -1095,9 +1100,9 @@ window.I18n.dicts.en = {
   'manual.history.filterSort.d': 'The sliders pill filters by transaction type, wallet and category, and switches Newest First / Oldest First. The clear pill resets every filter.',
   'manual.history.summary.h': 'Summary card',
   'manual.history.summary.d': 'Shows the Start balance, End balance and Net Change for the selected period. With a category, type or tag filter on, it shows In, Out and Net for the filtered rows instead (transfers are left out, as in the daily sums). Unpaid transactions are not counted.',
-  'manual.goals.title': 'Goals (budget)',
+  'manual.goals.title': 'Budget',
   'manual.goals.limits.h': 'Monthly limits',
-  'manual.goals.limits.d': 'Goals are monthly spending (or income) limits per category. Switch between Expenses and Income, and change month with the ‹ › arrows or by tapping the month name.',
+  'manual.goals.limits.d': 'Budgets are monthly spending (or income) limits per category. Switch between Expenses and Income, and change month with the ‹ › arrows or by tapping the month name.',
   'manual.goals.setLimit.h': 'Set a limit',
   'manual.goals.setLimit.d': 'Tap any category to set its Monthly Limit, a Start Month and an optional End Month.',
   'manual.goals.rollover.h': 'Rollover',
@@ -1148,13 +1153,13 @@ window.I18n.dicts.en = {
   'manual.widgets.add.h': 'Add a widget',
   'manual.widgets.add.d': 'On Home, tap Add in the Widgets section, pick from the gallery, preview it with your real data, choose Small or Wide, and configure it if it has options.',
   'manual.widgets.types.h': 'Widget types',
-  'manual.widgets.types.d': "Latest transactions, Account balances, Income vs Expenses, Categories, Net worth, Personal savings, Upcoming transactions, Budget goals, the 50/30/20 budget and Smart Insights.",
+  'manual.widgets.types.d': "Latest transactions, Account balances, Income vs Expenses, Categories, Net worth, Personal savings, Upcoming transactions, Budget, the 50/30/20 budget and Smart Insights.",
   'manual.widgets.editMode.h': 'Edit mode',
   'manual.widgets.editMode.d': "Long-press a widget (or tap Edit) to rearrange: drag to reorder, remove with the × badge, resize with the Small / Wide pill, configure with the gear, then tap Done.",
   'manual.widgets.shortcuts.h': 'Shortcuts',
-  'manual.widgets.shortcuts.d': 'Outside edit mode, tapping a widget jumps to its related page — History, Goals or Analytics.',
+  'manual.widgets.shortcuts.d': 'Outside edit mode, tapping a widget jumps to its related page — History, Budget or Analytics.',
   'manual.widgets.options.h': 'Options',
-  'manual.widgets.options.d': 'Most widgets can be limited to specific accounts; Categories and Budget goals can pick categories; Upcoming has a 7 / 30 / 60 day horizon; the 50/30/20 widget takes a planned monthly income and a custom split, and simply shows how that income divides.',
+  'manual.widgets.options.d': 'Most widgets can be limited to specific accounts; Categories and Budget can pick categories; Upcoming has a 7 / 30 / 60 day horizon; the 50/30/20 widget takes a planned monthly income and a custom split, and simply shows how that income divides.',
   'manual.others.title': 'Others & settings',
   'manual.others.manage.h': 'Manage',
   'manual.others.manage.d': 'Shortcuts to your Accounts, Categories and Tags.',
@@ -1491,7 +1496,7 @@ window.I18n.dicts.en = {
   'others.currencySwitchExcluded.zero': "Every account will count in your totals.",
   'others.currencySwitchExcluded.one': "{count} account isn’t in {currency}. It keeps its balance, but it will be left out of your totals.",
   'others.currencySwitchExcluded.other': "{count} accounts aren’t in {currency}. They keep their balances, but they will be left out of your totals.",
-  'others.currencySwitchNoneCounted': "None of your accounts would count, so Dashboard, Goals and Analytics would show zero.",
+  'others.currencySwitchNoneCounted': "None of your accounts would count, so Dashboard, Budget and Analytics would show zero.",
   'others.currencySwitchRelabel.one': "Also switch my {from} account to {to} (relabel only, amounts are not converted)",
   'others.currencySwitchRelabel.other': "Also switch my {count} {from} accounts to {to} (relabel only, amounts are not converted)",
   'others.currencySwitchNote': "Amounts are never converted: budgets and loans keep their numbers. Nothing is deleted, and you can switch back at any time.",
@@ -1538,8 +1543,8 @@ window.I18n.dicts.en = {
   'widget.upcoming.netImpact.one': 'Net impact · {count} day',
   'widget.upcoming.netImpact.other': 'Net impact · {count} days',
   'widget.budget.ofBudgeted': 'of {amount} budgeted',
-  'widget.budget.moreInGoals.one': '+{count} more in Goals',
-  'widget.budget.moreInGoals.other': '+{count} more in Goals',
+  'widget.budget.moreInGoals.one': '+{count} more in Budget',
+  'widget.budget.moreInGoals.other': '+{count} more in Budget',
   'widget.fifty.baseLabel': 'planned monthly income',
   'widget.fifty.baseLabelFallback': 'planned monthly income · using 50/30/20 (fix the split)',
   'widget.fifty.sumHint': 'Currently {pct} — the split must total {total}',

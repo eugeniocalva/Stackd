@@ -6087,3 +6087,46 @@ button.page-close { border: 0; padding: 0; cursor: pointer; }
 @keyframes bdgLabelIn {
   from { opacity: 0; }
 }
+
+
+/* 1.5.0 (GL-1, docs/goals-plan.md): six tabs. The tabs sit in a track; when a
+   tab would get under the 48 px target size the pill gets .nav-pill--scroll and
+   the track scrolls sideways, N and a half tabs wide, with a fade on each edge
+   that hides tabs (data-fade-l / data-fade-r, set by BottomNav._fades). */
+.bottom-nav .nav-pill { min-width: 0; } /* never grow to fit a scrolling track (it pushed the + button off screen) */
+.nav-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.nav-pill--scroll .nav-track {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.nav-pill--scroll .nav-track::-webkit-scrollbar { display: none; }
+.nav-pill--scroll .nav-item {
+  flex: 0 0 var(--nav-tab-w, 52px);
+  scroll-snap-align: start;
+}
+/* .nav-item has `transition: all`: never animate a tab's size or position,
+   or a width change is caught half-way (and every layout pass replays it) */
+.nav-track .nav-item {
+  transition-property: color, background-color, opacity, transform;
+}
+.nav-track[data-fade-r]:not([data-fade-l]) {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.nav-track[data-fade-l]:not([data-fade-r]) {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.nav-track[data-fade-l][data-fade-r] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}

@@ -256,9 +256,9 @@ test.describe('Journey B1 — Nora, first-time user', () => {
     await logExpense(page, { amount: '12.50', categoryId: 'cat_groceries', note: 'Weekly shop' });
 
     // N10 — Goals: the limit editor, then the ring and the row.
-    // The tab is "Goals" (nav.goals); the page's own title reads "Budget"
-    // (budget.title) — noted in the journey report, not asserted here.
-    await expect(page.locator('#bottom-nav a.nav-item[data-view="budget"]')).toHaveAttribute('aria-label', 'Goals');
+    // 1.5.0 (GL-1): the tab and the page are "Budget" again; "Goals" is the new savings tab
+    await expect(page.locator('#bottom-nav a.nav-item[data-view="budget"]')).toHaveAttribute('aria-label', 'Budget');
+    await expect(page.locator('#bottom-nav a.nav-item[data-view="goals"]')).toHaveAttribute('aria-label', 'Goals');
     await tabTo(page, 'budget');
     await expect(page.locator('.page-header-title')).toBeVisible();
     const groceriesRow = page.locator('.budget-cat-row[data-id="cat_groceries"]');

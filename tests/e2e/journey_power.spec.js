@@ -509,14 +509,14 @@ test.describe('Journey · Lea (power user)', () => {
     // ── L16 Tab bar: Smart Insights up twice ──────────────────────────────
     await openSettings(page);
     await page.waitForSelector('#nav-order-list');
-    expect(await tabs()).toEqual(['dashboard', 'transactions', 'budget', 'analytics', 'insights']);
+    expect(await tabs()).toEqual(['dashboard', 'transactions', 'budget', 'goals', 'analytics', 'insights']);
     const up = page.locator('button[data-nav-move="up"][data-nav-view="insights"]');
     await up.click();
-    await expect(page.locator('#sr-announcer')).toHaveText('Smart Insights is now in position 4 of 5.');
+    await expect(page.locator('#sr-announcer')).toHaveText('Smart Insights is now in position 5 of 6.');
     await up.click();
-    await expect(page.locator('#sr-announcer')).toHaveText('Smart Insights is now in position 3 of 5.');
-    expect(await tabs()).toEqual(['dashboard', 'transactions', 'insights', 'budget', 'analytics']);
-    expect(await state(page, () => window.Store.getState().navOrder)).toEqual(['transactions', 'insights', 'budget', 'analytics']);
+    await expect(page.locator('#sr-announcer')).toHaveText('Smart Insights is now in position 4 of 6.');
+    expect(await tabs()).toEqual(['dashboard', 'transactions', 'budget', 'insights', 'goals', 'analytics']);
+    expect(await state(page, () => window.Store.getState().navOrder)).toEqual(['transactions', 'budget', 'insights', 'goals', 'analytics']);
 
     // ── L17 Hide balances → Home masked, History not; the pill's sheet ─────
     await page.locator('label.toggle-switch:has(#toggle-hide-balances)').click();
@@ -556,7 +556,8 @@ test.describe('Journey · Lea (power user)', () => {
     await expect(page.locator('h1.header-title')).toHaveText('Altro');
     await expect(page.locator('#btn-manage-accounts')).toContainText('Conti');
     await expect(page.locator('.nav-item[data-view="transactions"]')).toHaveAttribute('aria-label', 'Cronologia');
-    await expect(page.locator('.nav-item[data-view="budget"]')).toHaveAttribute('aria-label', 'Obiettivi');
+    await expect(page.locator('.nav-item[data-view="budget"]')).toHaveAttribute('aria-label', 'Budget');
+    await expect(page.locator('.nav-item[data-view="goals"]')).toHaveAttribute('aria-label', 'Obiettivi');
     await expect(page.locator('.nav-item[data-view="analytics"]')).toHaveAttribute('aria-label', 'Statistiche');
     expect(await state(page, () => window.Store.getState().language)).toBe('it');
     await page.click('#btn-open-language');

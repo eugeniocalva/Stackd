@@ -465,7 +465,7 @@ describe('budgets widget', () => {
     const { html } = renderOne('budgets', 'large', {});
     expect(html.match(/class="widget-minibar"/g)).toHaveLength(4);
     expect(html.indexOf('Utilities')).toBeLessThan(html.indexOf('Health'));
-    expect(html).toContain('+2 more in Goals');
+    expect(html).toContain('+2 more in Budget');
   });
 
   it('renders an aggregate donut with the usage percentage when small', () => {

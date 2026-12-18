@@ -48,31 +48,31 @@ afterEach(() => { document.body.innerHTML = ''; });
 
 const Store = () => global.window.Store;
 const Nav = () => global.window.Components.BottomNav;
-const DEFAULT = ['transactions', 'budget', 'analytics', 'insights'];
+const DEFAULT = ['transactions', 'budget', 'goals', 'analytics', 'insights']; // 1.5.0 (GL-1): + Goals after Budget
 
 describe('Store: the tab bar order', () => {
   beforeEach(() => boot());
 
-  it('defaults to History, Goals, Analytics, Smart Insights; Home is never in the list', () => {
+  it('defaults to History, Budget, Goals, Analytics, Smart Insights; Home is never in the list', () => {
     expect(Store().getNavOrder()).toEqual(DEFAULT);
     expect(Store().NAV_TABS).toEqual(DEFAULT);
   });
 
   it('normalises: unknown ids and Home dropped, duplicates kept once, missing tabs appended in the default order', () => {
     expect(Store().normalizeNavOrder(['insights', 'dashboard', 'bogus', 'insights', 'budget', 42]))
-      .toEqual(['insights', 'budget', 'transactions', 'analytics']);
+      .toEqual(['insights', 'budget', 'goals', 'transactions', 'analytics']);
     expect(Store().normalizeNavOrder(null)).toEqual(DEFAULT);
     expect(Store().normalizeNavOrder('analytics')).toEqual(DEFAULT);
   });
 
   it('SET_NAV_ORDER saves per device, a new boot reads it, RESET_APP restores the default and drops the key', () => {
-    Store().dispatch('SET_NAV_ORDER', ['insights', 'transactions', 'budget', 'analytics']);
-    expect(Store().getNavOrder()).toEqual(['insights', 'transactions', 'budget', 'analytics']);
+    Store().dispatch('SET_NAV_ORDER', ['insights', 'transactions', 'budget', 'goals', 'analytics']);
+    expect(Store().getNavOrder()).toEqual(['insights', 'transactions', 'budget', 'goals', 'analytics']);
     const saved = global.window.localStorage.getItem('stackd_v1_navOrder');
-    expect(JSON.parse(saved)).toEqual(['insights', 'transactions', 'budget', 'analytics']);
+    expect(JSON.parse(saved)).toEqual(['insights', 'transactions', 'budget', 'goals', 'analytics']);
 
     boot({ stackd_v1_navOrder: saved });
-    expect(Store().getNavOrder()).toEqual(['insights', 'transactions', 'budget', 'analytics']);
+    expect(Store().getNavOrder()).toEqual(['insights', 'transactions', 'budget', 'goals', 'analytics']);
 
     Store().dispatch('RESET_APP', {});
     expect(Store().getNavOrder()).toEqual(DEFAULT);
@@ -81,7 +81,13 @@ describe('Store: the tab bar order', () => {
 
   it('a stored order from an older build gains the tabs it lacks', () => {
     boot({ stackd_v1_navOrder: JSON.stringify(['analytics', 'transactions']) });
-    expect(Store().getNavOrder()).toEqual(['analytics', 'transactions', 'budget', 'insights']);
+    expect(Store().getNavOrder()).toEqual(['analytics', 'transactions', 'budget', 'goals', 'insights']);
+  });
+
+  // 1.5.0 (GL-1): an order saved by 1.4 (four tabs) gets Goals right after Budget, wherever Budget is
+  it('a 1.4 order gains Goals right after Budget', () => {
+    boot({ stackd_v1_navOrder: JSON.stringify(['insights', 'budget', 'analytics', 'transactions']) });
+    expect(Store().getNavOrder()).toEqual(['insights', 'budget', 'goals', 'analytics', 'transactions']);
   });
 
   it('a rolled-back change reloads the slice (_reloadSlice knows the key)', () => {
@@ -101,18 +107,18 @@ describe('BottomNav', () => {
   };
 
   it('Home first, then the saved order', () => {
-    expect(views()).toEqual(['dashboard:#dashboard', 'transactions:#transactions', 'budget:#budget', 'analytics:#analytics', 'insights:#insights']);
-    Store().dispatch('SET_NAV_ORDER', ['insights', 'analytics', 'budget', 'transactions']);
-    expect(views()).toEqual(['dashboard:#dashboard', 'insights:#insights', 'analytics:#analytics', 'budget:#budget', 'transactions:#transactions']);
+    expect(views()).toEqual(['dashboard:#dashboard', 'transactions:#transactions', 'budget:#budget', 'goals:#goals', 'analytics:#analytics', 'insights:#insights']);
+    Store().dispatch('SET_NAV_ORDER', ['insights', 'analytics', 'goals', 'budget', 'transactions']);
+    expect(views()).toEqual(['dashboard:#dashboard', 'insights:#insights', 'analytics:#analytics', 'goals:#goals', 'budget:#budget', 'transactions:#transactions']);
   });
 
   it('every tab keeps its label; the rebuild key follows the order and the language', () => {
     const div = document.createElement('div');
     div.innerHTML = Nav().render();
     expect([...div.querySelectorAll('.nav-item')].map(a => a.getAttribute('aria-label')))
-      .toEqual(['Dashboard', 'History', 'Goals', 'Analytics', 'Smart Insights']);
+      .toEqual(['Dashboard', 'History', 'Budget', 'Goals', 'Analytics', 'Smart Insights']);
     const k1 = Nav().key(Store().getState());
-    Store().dispatch('SET_NAV_ORDER', ['budget', 'transactions', 'analytics', 'insights']);
+    Store().dispatch('SET_NAV_ORDER', ['budget', 'transactions', 'goals', 'analytics', 'insights']);
     const k2 = Nav().key(Store().getState());
     expect(k2).not.toBe(k1);
     expect(Nav().key({ ...Store().getState(), language: 'fr' })).not.toBe(k2);
@@ -133,7 +139,7 @@ describe('Settings → Tab bar', () => {
   const btn = (root, dir, view) => root.querySelector(`button[data-nav-move="${dir}"][data-nav-view="${view}"]`);
   const announced = () => new Promise(r => setTimeout(() => r((document.getElementById('sr-announcer') || {}).textContent), 90));
 
-  it('Home is locked first; four rows with labelled Move up / Move down, disabled at the ends', () => {
+  it('Home is locked first; five rows with labelled Move up / Move down, disabled at the ends', () => {
     const root = mount();
     expect(rows(root)).toEqual(['dashboard', ...DEFAULT]);
     const home = root.querySelector('li[data-nav-view="dashboard"]');
@@ -144,7 +150,8 @@ describe('Settings → Tab bar', () => {
     expect(btn(root, 'down', 'transactions').disabled).toBe(false);
     expect(btn(root, 'down', 'insights').disabled).toBe(true);
     expect(btn(root, 'up', 'insights').getAttribute('aria-label')).toBe('Move Smart Insights up');
-    expect(btn(root, 'down', 'budget').getAttribute('aria-label')).toBe('Move Goals down');
+    expect(btn(root, 'down', 'budget').getAttribute('aria-label')).toBe('Move Budget down');
+    expect(btn(root, 'down', 'goals').getAttribute('aria-label')).toBe('Move Goals down');
     // the grips are for the pointer only
     root.querySelectorAll('.nav-order-grip').forEach(g => expect(g.getAttribute('aria-hidden')).toBe('true'));
     // the live region exists before the first message
@@ -156,11 +163,11 @@ describe('Settings → Tab bar', () => {
   it('Move up: the new order is saved, focus stays on the moved row and the live region says where it went', async () => {
     let root = mount();
     btn(root, 'up', 'insights').click();
-    expect(Store().getNavOrder()).toEqual(['transactions', 'budget', 'insights', 'analytics']);
+    expect(Store().getNavOrder()).toEqual(['transactions', 'budget', 'goals', 'insights', 'analytics']);
     root = mount(); // the re-render the dispatch triggers
-    expect(rows(root)).toEqual(['dashboard', 'transactions', 'budget', 'insights', 'analytics']);
+    expect(rows(root)).toEqual(['dashboard', 'transactions', 'budget', 'goals', 'insights', 'analytics']);
     expect(document.activeElement).toBe(btn(root, 'up', 'insights'));
-    expect(await announced()).toBe('Smart Insights is now in position 4 of 5.');
+    expect(await announced()).toBe('Smart Insights is now in position 5 of 6.');
   });
 
   it('a row that reaches an end keeps focus on its other button', async () => {
@@ -170,11 +177,11 @@ describe('Settings → Tab bar', () => {
     expect(Store().getNavOrder()[0]).toBe('budget');
     expect(btn(root, 'up', 'budget').disabled).toBe(true);
     expect(document.activeElement).toBe(btn(root, 'down', 'budget'));
-    expect(await announced()).toBe('Goals is now in position 2 of 5.');
+    expect(await announced()).toBe('Budget is now in position 2 of 6.');
   });
 
   it('Restore the default order appears once the order differs, and restores it', async () => {
-    Store().dispatch('SET_NAV_ORDER', ['insights', 'analytics', 'budget', 'transactions']);
+    Store().dispatch('SET_NAV_ORDER', ['insights', 'analytics', 'goals', 'budget', 'transactions']);
     let root = mount();
     const reset = root.querySelector('#btn-nav-order-reset');
     expect(reset.textContent).toBe('Restore the default order');

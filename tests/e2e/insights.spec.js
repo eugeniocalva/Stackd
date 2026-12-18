@@ -41,7 +41,7 @@ test.describe('Insights page', () => {
     await bootstrap(page);
     await seed(page);
     const tabs = page.locator('#bottom-nav a.nav-item');
-    await expect(tabs).toHaveCount(5);
+    await expect(tabs).toHaveCount(6); // 1.5.0 (GL-1): + Goals
     const tab = page.locator('#bottom-nav a.nav-item[data-view="insights"]');
     await expect(tab).toHaveAttribute('aria-label', 'Smart Insights');
     // every tab keeps a 44 px target at this width
