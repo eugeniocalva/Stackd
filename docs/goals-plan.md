@@ -416,6 +416,29 @@ pad and keyboard on iOS, Back on Android, the tab bar by touch).
 **Confidence: 90 %** (was 80 %; Q13 is settled). Needed for 100 %: a check with the App
 lock on a phone.
 
+**As built (2026-12-20, branch `goals`):**
+- **Smart Insights `goals` family** (`insights.js`, section "Goals" right after
+  Needs attention, catalogue group `goals`, so the Home widget shows one):
+  `goalBehind` (the goal furthest behind), `goalRecheck` (the worst goal whose
+  level fell since setup), `goalOnTrack` (the goal furthest ahead, or "All {n}
+  goals are on track"; goals not started yet say nothing), `goalLeftover` and
+  `goalIrregular` (last month, until answered on the Goals page). Each opens
+  the goal or `#goals` and carries no actions. They tolerate a boot without
+  `goals.js`.
+- **New-month sheet** (`Views._GoalMonthSheet`, armed from
+  `DashboardView.attachEvents`, disarmed in `destroy`): once per month
+  (`goalPrefs.monthSheetYm`), only when an active or paused goal was set up
+  before this month. It waits (500 ms steps) while the splash, the App lock or
+  any sheet is up, so it comes after the first-run and lock screens (Q13).
+  "{month} has started", the months it measured, "{n} goals need a look" (behind
+  or now worse) or "Every goal still fits", a row per goal (status, comfort
+  badge, "Was {level} when you set it up"), last month's leftover / irregular
+  income, **Review goals** / **Later**. Amounts follow Hidden balances (it opens
+  on Home). It reports only.
+- 26 strings in all five languages; unit `goalsInsights.test.js` (7),
+  `insights.test.js` knows the `goals` group; e2e `goals_new_month.spec.js` (5,
+  clock pinned to 3 January 2027).
+
 ### Phase 7 — Backup, Pro, finish and release (A10, A11)
 
 - **Backup (Q5).**

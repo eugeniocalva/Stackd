@@ -826,6 +826,9 @@ window.Views = {
       // 1.2.2 (HG-4): hidden balances — the pill's sheet, and shake to flip
       this._wirePrivacy(container);
 
+      // 1.5.0 (GL-6): once a month, the goals checked again
+      if (window.Views._GoalMonthSheet) window.Views._GoalMonthSheet.arm();
+
       if (!container.querySelector('#balanceChart')) return;
       if (!window.Chart) {
         console.error('DashboardView: window.Chart is NOT available.');
@@ -1681,6 +1684,7 @@ window.Views = {
     },
 
     destroy() {
+      if (window.Views._GoalMonthSheet) window.Views._GoalMonthSheet.disarm(); // 1.5.0 (GL-6)
       if (window.Components && window.Components.PrivacyShake) window.Components.PrivacyShake.stop(); // 1.2.2 (HG-4)
       this._flushMotion(); // 1.2.2 (HG-13)
       if (window.Widgets) window.Widgets.destroyCharts();
@@ -4796,6 +4800,89 @@ Object.assign(window.Views, {
       if (act === 'delete') confirm('goals.delete.title', 'goals.delete.body', 'goals.manage.delete', 'DELETE_GOAL', 'goals.toast.deleted', () => leaveTo('#goals'));
     },
     destroy() { this._celebrate = null; this._open = null; }
+  },
+
+  // 1.5.0 (GL-6, docs/goals-plan.md Phase 6): the new-month sheet on Home.
+  // Once per month, the first time Home opens in it, and only for goals set
+  // up before this month. It waits for the splash, the App lock and any open
+  // sheet (first run, What's new), follows Hidden balances (formatCurrency
+  // masks on Home) and only reports: every change happens on the Goals page.
+  _GoalMonthSheet: {
+    _timer: null,
+    due() {
+      const S = window.Store;
+      if (!S.getGoals || !window.Goals) return false;
+      const cur = window.Views._Goals.curYm();
+      if (S.getGoalPrefs().monthSheetYm === cur) return false;
+      const first = cur + '-01';
+      return S.getGoals().some(g => (g.status === 'active' || g.status === 'paused') && g.createdAt && S._localYMD(new Date(g.createdAt)) < first);
+    },
+    arm() {
+      if (this._timer || !this.due()) return;
+      let tries = 0;
+      const tick = () => {
+        this._timer = null;
+        const S = window.Store;
+        if (!this.due() || S.getState().activeView !== 'dashboard') return;
+        const AL = window.AppLock;
+        const blocked = document.getElementById('splash-screen') || (AL && AL.isOpen && AL.isOpen()) || document.querySelector('#modal-container .modal-backdrop');
+        if (blocked) { if (++tries < 240) this._timer = setTimeout(tick, 500); return; }
+        this.show();
+      };
+      this._timer = setTimeout(tick, 400);
+    },
+    disarm() { if (this._timer) { clearTimeout(this._timer); this._timer = null; } },
+    _month(ym) {
+      const [y, m] = String(ym).split('-').map(Number);
+      try { return new Intl.DateTimeFormat(window.Store.getLocale(), { month: 'long' }).format(new Date(y, m - 1, 15)); } catch (e) { return ym; }
+    },
+    show() {
+      const S = window.Store;
+      const W = window.Goals;
+      const G = window.Views._Goals;
+      const t = G.t.bind(G);
+      const cur = G.curYm();
+      const prev = S._goalYmAdd(cur, -1);
+      S.dispatch('SET_GOAL_PREFS', { monthSheetYm: cur });
+      const state = S.getState();
+      const typ = W.typical(state);
+      const goals = S.getGoals().filter(g => g.status === 'active' || g.status === 'paused');
+      let need = 0;
+      const rows = goals.map(g => {
+        const p = S.goalProgress(g);
+        const st = G.status(g, p);
+        const r = g.status === 'active' ? W.recheck(g, state, { typical: typ }) : null;
+        if ((g.status === 'active' && p.diff < -0.004) || (r && r.worse)) need++;
+        return `<li class="gm-row"><span class="goal-emoji" aria-hidden="true">${esc(g.emoji)}</span>
+          <span class="goal-card-name"><b>${esc(g.name)}</b><small class="${st.cls}">${esc(st.text)}</small>${r && r.worse ? `<small>${esc(t('goals.month.was', { level: t('goals.level.' + r.was) }))}</small>` : ''}</span>
+          ${r ? window.Views.GoalFlowView._levelBadge(r.now) : ''}</li>`;
+      }).join('');
+      const pm = this._month(prev);
+      const body = typ.months.length && !typ.rough
+        ? t('goals.month.body', { prev: pm, from: this._month(typ.months[0]), to: this._month(typ.months[typ.months.length - 1]) })
+        : t('goals.month.bodyShort', { prev: pm });
+      const lo = W.leftover(state);
+      const ir = W.irregular(state);
+      const loOn = lo.total > 0 && !G.dismissed(lo.ym, 'leftover');
+      const irOn = ir.total > 0 && !G.dismissed(ir.ym, 'irregular');
+      const also = loOn && irOn ? t('goals.month.also.both', { prev: pm, leftover: G.money(lo.total), irregular: G.money(ir.total) })
+        : loOn ? t('goals.month.also.leftover', { prev: pm, leftover: G.money(lo.total) })
+        : irOn ? t('goals.month.also.irregular', { prev: pm, irregular: G.money(ir.total) }) : '';
+      window.Components.Modal.show({
+        title: esc(t('goals.month.title', { month: this._month(cur) })),
+        content: `<div id="goal-month-sheet">
+          <p class="goals-sheet-p">${esc(body)}</p>
+          <p class="goals-sheet-p gm-need"><b>${esc(need ? t(need === 1 ? 'goals.month.need.one' : 'goals.month.need.other', { count: need }) : t('goals.month.allGood'))}</b></p>
+          <ul class="gm-list">${rows}</ul>
+          ${also ? `<p class="goals-sheet-p">${esc(also)}</p>` : ''}
+        </div>`,
+        saveText: esc(t('goals.month.review')),
+        saveClass: 'btn-primary',
+        showCancel: true,
+        cancelText: esc(t('goals.month.later')),
+        onSave: (close) => { close(); window.Router.navigate('#goals'); }
+      });
+    }
   },
 
   // 1.5.0 (GL-5b, docs/goals-plan.md Phase 5): the new-goal flow (#goal-new) and

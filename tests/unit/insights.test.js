@@ -989,7 +989,7 @@ describe('batch 2 rules (P4)', () => {
   it('every rule is in one catalogue family, and the widget never shows two of a family', () => {
     const groups = Insights().rules.map(r => r.group);
     expect(groups.every(Boolean)).toBe(true);
-    expect([...new Set(groups)].sort()).toEqual(['balance', 'bank', 'budgets', 'cashflow', 'data', 'loans', 'seasonal', 'spending', 'unpaid', 'upcoming']);
+    expect([...new Set(groups)].sort()).toEqual(['balance', 'bank', 'budgets', 'cashflow', 'data', 'goals', 'loans', 'seasonal', 'spending', 'unpaid', 'upcoming']);
   });
 });
 
