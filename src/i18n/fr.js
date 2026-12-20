@@ -735,6 +735,8 @@ window.I18n.dicts.fr = {
   'others.importedLoans.other': 'Réussi ! {count} prêts importés.',
   'others.importedBudgets.one': 'Réussi ! {count} budget importé.',
   'others.importedBudgets.other': 'Réussi ! {count} budgets importés.',
+  'others.importedGoals.one': "Réussi ! {count} objectif importé.",
+  'others.importedGoals.other': "Réussi ! {count} objectifs importés.",
   'others.importedAccounts.one': 'Réussi ! {count} compte importé.',
   'others.importedAccounts.other': 'Réussi ! {count} comptes importés.',
   'others.importedCategories.one': 'Réussi ! {count} catégorie importée.',
@@ -1337,6 +1339,18 @@ window.I18n.dicts.fr = {
   'manual.goals.rollover.d': "L'interrupteur Report cumulatif reporte le budget non utilisé sur le mois suivant ; un dépassement en est déduit.",
   'manual.goals.progress.h': 'Progression',
   'manual.goals.progress.d': "L'anneau affiche Alloué, Total dépensé et Restant. Les barres de catégorie passent à l'ambre à 75 % et au rouge à 90 % ou en cas de dépassement. Supprimer la limite de budget efface une limite.",
+  // 1.5.0 (GL-7): the savings Goals section
+  'manual.savings.title': "Objectifs d’épargne",
+  'manual.savings.new.h': "Nouvel objectif",
+  'manual.savings.new.d': "Ouvrez l’onglet Objectifs et touchez Nouvel objectif. Écrivez l’objectif en une ligne, par exemple 3 000 pour des vacances l’été prochain. Stack'd le lit sur votre téléphone et ne demande que ce qui manque : le montant, le mois et le compte qui garde l’argent. Ou choisissez Fonds d’urgence pour mettre de côté quelques mois de dépenses fixes.",
+  'manual.savings.plan.h': "Le plan",
+  'manual.savings.plan.d': "Votre mois type est la moyenne des 3 derniers mois complets : revenus récurrents moins dépenses fixes et variables et ce que prennent les autres objectifs. Le reste est votre marge d’épargne. Un plan est Confortable s’il laisse au moins un quart de cette marge, Serré à partir d’un dixième, et À risque en dessous. Pourquoi ce chiffre ? liste ce qui a été écarté, comme une réparation exceptionnelle ou des revenus irréguliers.",
+  'manual.savings.paid.h': "Marquer payé",
+  'manual.savings.paid.d': "Rien ne bouge tout seul. Quand vous avez déplacé l’argent, touchez Marquer payé sur ce mois : Stack'd ajoute un virement à l’historique. Touchez un mois payé pour le marquer non payé. Supprimer ce virement dans l’historique remet aussi le mois dans le plan.",
+  'manual.savings.suggestions.h': "Suggestions",
+  'manual.savings.suggestions.d': "Les objectifs peuvent suggérer d’ajouter le reste des budgets du mois dernier ou des revenus irréguliers, de rattraper un mois manqué et, une fois par mois, une solution quand un plan ne tient plus avec vos dépenses. Chaque suggestion montre d’abord le changement, et Annuler le défait. Un nouveau mois commence par une courte vérification sur l’accueil.",
+  'manual.savings.manage.h': "Pause, modification, fin",
+  'manual.savings.manage.d': "Sur la page d’un objectif, Mettre en pause saute les mois à venir et Reprendre les remet à partir du mois prochain. Modifier change le nom, le montant, la date ou les comptes et replanifie les mois non payés. Un objectif qui atteint son montant passe dans Terminés. L’offre gratuite permet un objectif actif à la fois ; Stack'd Pro n’a pas de limite.",
   'manual.analytics.title': 'Statistiques',
   'manual.analytics.filters.h': 'Filtres',
   'manual.analytics.filters.d': "Les statistiques utilisent la même barre de filtres que l'Historique : périodes, plages personnalisées et filtres type / wallet / catégorie.",
@@ -2184,6 +2198,8 @@ window.I18n.dicts.fr = {
   'backup.file.transactions': "Transactions",
   'backup.file.loans': "Prêts",
   'backup.file.budgets': "Budgets",
+  'backup.badGoalRow': "Données d’objectif illisibles", // 1.5.0 (GL-7)
+  'backup.file.goals': "Objectifs", // 1.5.0 (GL-7)
   'backup.file.rules': "Règles d'import",
   // Review fixes (UX-11): saved files listing, CSV card copy, count line
   'backup.savedTitle': "Sauvegardes enregistrées",

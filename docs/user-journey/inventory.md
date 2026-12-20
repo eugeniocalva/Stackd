@@ -16,7 +16,7 @@ Build 1.2.x (public 1.2), English, light theme, invented example data.
 
 | Element | What it is | Leads to |
 |---|---|---|
-| **Bottom bar** | Five tabs: **Home** (always first), then **History**, **Goals**, **Analytics**, **Smart Insights** in the user's order (Settings → Tab bar). Tapping the tab you are on scrolls to the top (History: back to today). | the five tabs |
+| **Bottom bar** | Six tabs (1.5.0): **Home** (always first), then **History**, **Budget**, **Goals** (piggy bank), **Analytics**, **Smart Insights** in the user's order (Settings → Tab bar). When a tab would be under 48 px the bar scrolls sideways: four and a half tabs show, a fade marks the hidden ones. Tapping the tab you are on scrolls to the top (History: back to today). | the six tabs |
 | **+ button** | Round primary button at the right of the bar. Opens the quick-actions menu over a dimmed background. | the menu |
 | **Quick-actions menu** | Five actions: **Add Log**, **Add Account**, **Debt** (Loans), **Add Category**, **Others & Settings**. Tap outside or Back closes it. | New Log · New Account · Loans · New Category · Others |
 | **Close ✕** | Full-screen pages (New Log, New Account, editors, Loans simulator and results, Import, Export, Backup, In-app purchases) carry a filled round ✕ at the top right; closing returns to where you came from without pushing history. | back |
@@ -71,9 +71,18 @@ Build 1.2.x (public 1.2), English, light theme, invented example data.
 
 Account Name · Type (Bank, Debit card, Cash, Savings, Credit card, Investment, Wallet, Account) · icon (Select Icon picker with search) · Account Color (palette) · Currency · Opening Balance with Positive / Negative and **Opening Balance Date** · **Set as Default Wallet** ("Preselected for new logs."). **Create Account** / **Save Changes**; **Delete Account** → "Delete Account?" (all its transactions go). Changing the opening date past existing entries → **Entries before this date** sheet (Open on … instead / Change anyway). A duplicate name is refused inline. Free plan: the third account shows **Account limit reached** with **See Stack'd Pro**.
 
-### A7. Goals (Budget)
+### A7. Budget (called Goals before 1.5.0)
 
 Title, the month bar `‹ [November 2026] ›` (pill → Select Month), the **ring** (Allocated in the centre; slices biggest first, Others folds the rest; tap a slice → badge with icon and share; Overspent in red), **Total Spent** / **Remaining**, the **Expenses · Income** switch, one row per category (`€617.84 of €600.00 · Over by €17.84`, a percentage ring, a bar amber at 75 %, red at 90 % or over). Row tap → the **limit editor** (Monthly Limit, Start Month, End Month, Cumulative Rollover, a hint with the recent average; **Save**, **Remove Budget Limit**; "The new limit applies from {month} on").
+
+### A7b. Goals (savings, 1.5.0)
+
+| Screen | Shows | Controls | Leads to |
+|---|---|---|---|
+| **Goals** (`#goals`) | "{amount} set aside across {n} goals", **New goal**, Active · n / Completed · n, the last-month suggestions (budget leftover, irregular income), a card per goal (emoji, saved of target, %, bar with 25/50/75 % marks, ahead / behind / on track, next month, streak), a card per savings account (balance, set aside, available). Empty: "No goals yet…". | New goal, a card, See the change / Confirm / Not now on a suggestion | Goal page · New goal |
+| **Goal page** (`#goal?id=`) | Hero (saved, target, %, milestones, status, "By {month}"), the re-check and catch-up cards when they apply, the months (Mark paid / ✓ Paid / Planned), Manage (Edit, Pause or Resume, Cancel goal; Delete goal when finished). A goal reaching its target shows a banner and the Done stamp. | Mark paid (toast + Undo), a paid month → "Mark as not paid" sheet, Manage chips | New goal (Edit) · Goals |
+| **New goal** (`#goal-new`, Edit `?edit=`) | "What are you saving for?" + one line + three example lines, "Or start a safety net" → Emergency fund. Then the line as a bubble, "What Stack'd read" pills, one question card at a time, **Your typical month**, the **Suggested** card (monthly amount, comfort badge, Move / Lower, Why this number?), **Review** (icon, name, target, By, From, Into, Already saved) and **Approve**. The free plan's second active goal shows the Pro lock page. | Continue, chips, OK, Set it up, Approve / Save changes, ✕ (asks when changed) | Goal page |
+| **New-month sheet** (Home) | "{month} has started", the months measured, "{n} goals need a look", a row per goal with its comfort badge, last month's leftover / irregular income. | Review goals, Later | Goals |
 
 ### A8. Analytics
 
@@ -81,7 +90,7 @@ Title + Filter button; the period bar; **Total Net Balance · Today** hero with 
 
 ### A9. Smart Insights
 
-Title "Smart Insights" + "Worked out from your own entries, on this phone." Sections **Needs attention**, **This month**, **Trends**, **Accounts and loans**, **Tidy up**, **Unlocks with more data**. Each insight is a card (eyebrow, figure, headline, body, mini-chart) that opens its destination: History on a category / month, Goals on a budget, the balance graph sheet, a **Recurring payments** sheet, a loan. A new install shows the **Getting started** card ("Log a few days of spending to unlock insights", "n of 10 entries so far", **Add a transaction**).
+Title "Smart Insights" + "Worked out from your own entries, on this phone." Sections **Needs attention**, **Goals** (1.5.0), **This month**, **Trends**, **Accounts and loans**, **Tidy up**, **Unlocks with more data**. Each insight is a card (eyebrow, figure, headline, body, mini-chart) that opens its destination: History on a category / month, Goals on a budget, the balance graph sheet, a **Recurring payments** sheet, a loan. A new install shows the **Getting started** card ("Log a few days of spending to unlock insights", "n of 10 entries so far", **Add a transaction**).
 
 ### A10. Loans (Debt)
 

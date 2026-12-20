@@ -361,7 +361,7 @@ describe('1.0.2 (BUG-30) same-named accounts survive a restore', () => {
 
   it('StackdExport.TX_HEADERS ends with AccountId and Id, and the cells are the ids', () => {
     // 1.2.0 (UX-10): columns are only ever appended — Attachments follows Id
-    expect(window.StackdExport.TX_HEADERS.slice(-3)).toEqual(['AccountId', 'Id', 'Attachments']);
+    expect(window.StackdExport.TX_HEADERS.slice(-4)).toEqual(['AccountId', 'Id', 'Attachments', 'GoalId']); // 1.5.0 (GL-7): GoalId appended
     const { debit } = buildVisas();
     const rows = I().parseCSV(exportFiles().transactions);
     const fuel = rows.find(r => r.note === 'Fuel');

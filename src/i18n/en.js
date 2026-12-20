@@ -742,6 +742,8 @@ window.I18n.dicts.en = {
   'others.importedLoans.other': 'Success! Imported {count} loans.',
   'others.importedBudgets.one': 'Success! Imported {count} budget.',
   'others.importedBudgets.other': 'Success! Imported {count} budgets.',
+  'others.importedGoals.one': "Success! Imported {count} goal.",
+  'others.importedGoals.other': "Success! Imported {count} goals.",
   'others.importedAccounts.one': 'Success! Imported {count} account.',
   'others.importedAccounts.other': 'Success! Imported {count} accounts.',
   'others.importedCategories.one': 'Success! Imported {count} category.',
@@ -1356,6 +1358,18 @@ window.I18n.dicts.en = {
   'manual.goals.rollover.d': 'The Cumulative Rollover toggle carries unused budget into the next month; overspending deducts from it.',
   'manual.goals.progress.h': 'Progress',
   'manual.goals.progress.d': 'The donut shows Allocated, Total Spent and Remaining. Category bars turn amber at 75% and red at 90% or when over budget. Remove Budget Limit clears a limit.',
+  // 1.5.0 (GL-7): the savings Goals section
+  'manual.savings.title': "Savings goals",
+  'manual.savings.new.h': "New goal",
+  'manual.savings.new.d': "Open the Goals tab and tap New goal. Write the goal in one line, such as 3,000 for a holiday next summer. Stack'd reads it on your phone and asks only for what is missing: the amount, the month, and the account that keeps the money. Or choose Emergency fund to save a few months of your fixed costs.",
+  'manual.savings.plan.h': "The plan",
+  'manual.savings.plan.d': "Your typical month is the average of the last 3 complete months: recurring income minus fixed and flexible costs and what other goals take. What is left is your room to save. A plan is Comfortable when it leaves at least a quarter of that room, Tight from a tenth, and At risk below. Why this number? lists what was left out, such as a one-off repair or irregular income.",
+  'manual.savings.paid.h': "Mark paid",
+  'manual.savings.paid.d': "Nothing moves on its own. When you have moved the money, tap Mark paid on that month: Stack'd adds one transfer to History. Tap a paid month to mark it as not paid. Deleting that transfer in History also puts the month back into the plan.",
+  'manual.savings.suggestions.h': "Suggestions",
+  'manual.savings.suggestions.d': "Goals can suggest adding last month's budget leftover or irregular income, catching up after a missed month, and, once a month, a fix when a plan no longer fits your spending. Every suggestion shows the change first, and Undo takes it back. A new month starts with a short check on Home.",
+  'manual.savings.manage.h': "Pause, edit, finish",
+  'manual.savings.manage.d': "On a goal's page, Pause skips the months ahead and Resume adds them back from next month. Edit changes the name, target, date or accounts and plans the months still unpaid again. A goal that reaches its target moves to Completed. The free plan has one active goal at a time; Stack'd Pro has no limit.",
   'manual.analytics.title': 'Analytics',
   'manual.analytics.filters.h': 'Filters',
   'manual.analytics.filters.d': 'Analytics uses the same filter bar as History: periods, custom ranges, and type / wallet / category filters.',
@@ -2205,6 +2219,8 @@ window.I18n.dicts.en = {
   'backup.file.transactions': "Transactions",
   'backup.file.loans': "Loans",
   'backup.file.budgets': "Budgets",
+  'backup.badGoalRow': "Goal data that could not be read", // 1.5.0 (GL-7)
+  'backup.file.goals': "Goals", // 1.5.0 (GL-7)
   'backup.file.rules': "Import rules",
   // Review fixes (UX-11): saved files listing, CSV card copy, count line
   'backup.savedTitle': "Saved backups",

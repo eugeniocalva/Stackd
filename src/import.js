@@ -646,6 +646,9 @@ window.StackdImport = {
       // file paths
       const attachments = trusted ? this._parseAttachments(row['attachments']) : [];
       if (attachments.length) tx.attachments = attachments;
+      // 1.5.0 (GL-7): the goal this leg pays into (a Stack'd export only)
+      const goalId = trusted ? window.Store.fileId(row['goalid']) : '';
+      if (goalId) tx.goalId = goalId;
 
       const recurrence = this._buildRecurrence(row, date);
       if (recurrence) tx.recurrence = recurrence;
@@ -989,6 +992,9 @@ window.StackdImport = {
       if (!refMap[csvRef]) refMap[csvRef] = window.StackdDB.generateId();
       t.transferRef = refMap[csvRef];
     });
+    // 1.5.0 (GL-7): a bundle restore hands the map to the goals file, so a
+    // paid line follows its transfer onto the new ref
+    if (this._goalRefMap) Object.assign(this._goalRefMap, refMap);
   },
 
   // v0.68: re-key seriesId, then enforce the one-armed-tail invariant (see the
@@ -1988,6 +1994,38 @@ window.StackdImport = {
   // Recognised by Category+Amount+StartMonth WITHOUT the transaction columns.
   // A transactions backup also has Category and Amount (and StartDate for
   // recurrence), so the absence of Date/Account is what keeps the two apart.
+  // 1.5.0 (GL-7): a goals backup (export.js GOAL_HEADERS)
+  isGoalRows(rows) {
+    if (!rows || !rows.length) return false;
+    const r = rows[0];
+    return Object.prototype.hasOwnProperty.call(r, 'goaldata') && !Object.prototype.hasOwnProperty.call(r, 'date');
+  },
+
+  // The goals file's records, cleaned by the store (RESTORE_GOALS). A row
+  // whose JSON does not read is skipped and counted.
+  buildGoals(rows) {
+    const goals = [];
+    const stats = { importedCount: 0, skippedCount: 0, skipped: {}, duplicateCount: 0 };
+    const bad = window.I18n.t('backup.badGoalRow');
+    (rows || []).forEach(row => {
+      let g = null;
+      try { g = JSON.parse(String(row['goaldata'] || '')); } catch (e) { g = null; }
+      if (!g || typeof g !== 'object' || Array.isArray(g)) {
+        stats.skippedCount++;
+        stats.skipped[bad] = (stats.skipped[bad] || 0) + 1;
+        return;
+      }
+      goals.push(g);
+    });
+    const keep = !!(this._bundleRun && this._bundleRun.keep);
+    window.Store.dispatch('RESTORE_GOALS', { goals, refMap: this._goalRefMap || null, keep });
+    const res = window.Store.lastGoalRestore || { added: 0, kept: 0, differ: 0 };
+    stats.importedCount = res.added;
+    stats.duplicateCount = res.kept;
+    if (this._bundleRun && this._bundleRun.keep) this._bundleRun.differ += res.differ;
+    return stats;
+  },
+
   isBudgetRows(rows) {
     if (!rows || !rows.length) return false;
     const r = rows[0];
@@ -2363,6 +2401,7 @@ window.StackdImport = {
     if (this.isLoanRows(rows)) return 'loans';
     if (this.isRuleRows(rows)) return 'rules';
     if (this.isBudgetRows(rows)) return 'budgets';
+    if (this.isGoalRows(rows)) return 'goals'; // 1.5.0 (GL-7)
     if (this.isAccountRows(rows)) return 'accounts';
     if (this.isCategoryRows(rows)) return 'categories';
     if (['date', 'amount', 'account', 'type'].every(k => Object.prototype.hasOwnProperty.call(row, k))) return 'transactions';
@@ -3331,6 +3370,7 @@ window.StackdImport = {
     const backupKind = this.isLoanRows(probe) ? 'loans'
       : this.isRuleRows(probe) ? 'rules'
       : this.isBudgetRows(probe) ? 'budgets'
+      : this.isGoalRows(probe) ? 'goals' // 1.5.0 (GL-7)
       : this.isAccountRows(probe) ? 'accounts'
       : this.isCategoryRows(probe) ? 'categories'
       : ['date', 'amount', 'account', 'type'].every(has) ? 'transactions'
@@ -3560,6 +3600,12 @@ window.StackdImport = {
           if (onComplete) onComplete({ ...stats, kind: 'budgets' });
           return;
         }
+        // 1.5.0 (GL-7): a goals export restores directly
+        if (this.isGoalRows(rows)) {
+          const stats = this.buildGoals(rows);
+          if (onComplete) onComplete({ ...stats, kind: 'goals' });
+          return;
+        }
         // v1.19 (A-17): accounts and categories files restore instead of
         // opening the bank column-mapping flow.
         if (this.isAccountRows(rows)) {
@@ -3640,7 +3686,8 @@ window.StackdImport = {
   // Restore order: accounts and categories first (rows name them), then the
   // transactions, the loans (relinked to their series), budgets and rules.
   BUNDLE_FILES: [['accounts', 'accounts'], ['categories', 'categories'], ['transactions', 'transactions'],
-    ['loans', 'loans'], ['budgets', 'budgets'], ['importRules', 'rules']],
+    ['loans', 'loans'], ['budgets', 'budgets'], ['importRules', 'rules'],
+    ['goals', 'goals']], // 1.5.0 (GL-7): after the transactions it links to
 
   // The parsed bundle, or null when the text is anything else. A leading BOM
   // or whitespace is tolerated; a JSON text that is not a bundle (another
@@ -3696,7 +3743,9 @@ window.StackdImport = {
   _restoreBundle(bundle, o) {
     const run = { keep: !(o && o.replace), differ: 0 };
     const prevRun = this._bundleRun;
+    const prevMap = this._goalRefMap;
     this._bundleRun = run;
+    this._goalRefMap = {}; // 1.5.0 (GL-7): transfer refs re-keyed by this restore
     try {
       const out = this._restoreBundleFiles(bundle);
       out.replaced = !run.keep;
@@ -3704,6 +3753,7 @@ window.StackdImport = {
       return out;
     } finally {
       this._bundleRun = prevRun || null;
+      this._goalRefMap = prevMap || null;
     }
   },
 

@@ -735,6 +735,8 @@ window.I18n.dicts.it = {
   'others.importedLoans.other': 'Fatto! {count} prestiti importati.',
   'others.importedBudgets.one': 'Fatto! {count} budget importato.',
   'others.importedBudgets.other': 'Fatto! {count} budget importati.',
+  'others.importedGoals.one': "Fatto! Importato {count} obiettivo.",
+  'others.importedGoals.other': "Fatto! Importati {count} obiettivi.",
   'others.importedAccounts.one': 'Fatto! {count} conto importato.',
   'others.importedAccounts.other': 'Fatto! {count} conti importati.',
   'others.importedCategories.one': 'Fatto! {count} categoria importata.',
@@ -1337,6 +1339,18 @@ window.I18n.dicts.it = {
   'manual.goals.rollover.d': "L'interruttore Riporto cumulativo porta il budget non utilizzato al mese successivo; gli sforamenti vengono detratti.",
   'manual.goals.progress.h': 'Avanzamento',
   'manual.goals.progress.d': "L'anello mostra Allocato, Totale speso e Rimanente. Le barre delle categorie diventano ambra al 75% e rosse al 90% o in caso di sforamento. Rimuovi il limite di budget cancella un limite.",
+  // 1.5.0 (GL-7): the savings Goals section
+  'manual.savings.title': "Obiettivi di risparmio",
+  'manual.savings.new.h': "Nuovo obiettivo",
+  'manual.savings.new.d': "Apri la scheda Obiettivi e tocca Nuovo obiettivo. Scrivi l’obiettivo in una riga, per esempio 3.000 per una vacanza la prossima estate. Stack'd lo legge sul telefono e chiede solo ciò che manca: l’importo, il mese e il conto che tiene i soldi. Oppure scegli Fondo di emergenza per mettere da parte qualche mese di spese fisse.",
+  'manual.savings.plan.h': "Il piano",
+  'manual.savings.plan.d': "Il tuo mese tipo è la media degli ultimi 3 mesi completi: entrate ricorrenti meno spese fisse e variabili e quanto prendono gli altri obiettivi. Ciò che resta è il margine di risparmio. Un piano è Comodo se lascia almeno un quarto del margine, Stretto da un decimo, A rischio sotto. Perché questa cifra? elenca ciò che è stato escluso, come una riparazione una tantum o entrate irregolari.",
+  'manual.savings.paid.h': "Segna pagato",
+  'manual.savings.paid.d': "Niente si muove da solo. Quando hai spostato i soldi, tocca Segna pagato su quel mese: Stack'd aggiunge un trasferimento alla cronologia. Tocca un mese pagato per segnarlo non pagato. Eliminare quel trasferimento dalla cronologia rimette il mese nel piano.",
+  'manual.savings.suggestions.h': "Suggerimenti",
+  'manual.savings.suggestions.d': "Gli obiettivi possono suggerire di aggiungere l’avanzo dei budget del mese scorso o entrate irregolari, di recuperare un mese saltato e, una volta al mese, una soluzione quando un piano non regge più con le tue spese. Ogni suggerimento mostra prima la modifica, e Annulla la ritira. Un nuovo mese inizia con un breve controllo nella Home.",
+  'manual.savings.manage.h': "Pausa, modifica, fine",
+  'manual.savings.manage.d': "Nella pagina di un obiettivo, Metti in pausa salta i mesi a venire e Riprendi li rimette dal mese prossimo. Modifica cambia nome, importo, data o conti e ripianifica i mesi non pagati. Un obiettivo che raggiunge l’importo passa tra i Completati. Il piano gratuito ha un obiettivo attivo alla volta; Stack'd Pro non ha limiti.",
   'manual.analytics.title': 'Statistiche',
   'manual.analytics.filters.h': 'Filtri',
   'manual.analytics.filters.d': 'Le statistiche usano la stessa barra dei filtri della Cronologia: periodi, intervalli personalizzati e filtri tipo / wallet / categoria.',
@@ -2184,6 +2198,8 @@ window.I18n.dicts.it = {
   'backup.file.transactions': "Transazioni",
   'backup.file.loans': "Prestiti",
   'backup.file.budgets': "Budget",
+  'backup.badGoalRow': "Dati dell’obiettivo non leggibili", // 1.5.0 (GL-7)
+  'backup.file.goals': "Obiettivi", // 1.5.0 (GL-7)
   'backup.file.rules': "Regole di importazione",
   // Review fixes (UX-11): saved files listing, CSV card copy, count line
   'backup.savedTitle': "Backup salvati",

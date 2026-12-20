@@ -735,6 +735,8 @@ window.I18n.dicts.es = {
   'others.importedLoans.other': '¡Listo! {count} préstamos importados.',
   'others.importedBudgets.one': '¡Listo! {count} presupuesto importado.',
   'others.importedBudgets.other': '¡Listo! {count} presupuestos importados.',
+  'others.importedGoals.one': "¡Listo! Se importó {count} objetivo.",
+  'others.importedGoals.other': "¡Listo! Se importaron {count} objetivos.",
   'others.importedAccounts.one': '¡Listo! {count} cuenta importada.',
   'others.importedAccounts.other': '¡Listo! {count} cuentas importadas.',
   'others.importedCategories.one': '¡Listo! {count} categoría importada.',
@@ -1337,6 +1339,18 @@ window.I18n.dicts.es = {
   'manual.goals.rollover.d': 'El interruptor Arrastre acumulado lleva el presupuesto no usado al mes siguiente; los excesos se descuentan de él.',
   'manual.goals.progress.h': 'Progreso',
   'manual.goals.progress.d': 'El anillo muestra Asignado, Total gastado y Restante. Las barras de categoría se vuelven ámbar al 75 % y rojas al 90 % o al superar el presupuesto. Eliminar el límite de presupuesto borra un límite.',
+  // 1.5.0 (GL-7): the savings Goals section
+  'manual.savings.title': "Objetivos de ahorro",
+  'manual.savings.new.h': "Nuevo objetivo",
+  'manual.savings.new.d': "Abre la pestaña Objetivos y toca Nuevo objetivo. Escribe el objetivo en una línea, por ejemplo 3.000 para unas vacaciones el próximo verano. Stack'd lo lee en tu teléfono y solo pregunta lo que falta: el importe, el mes y la cuenta que guarda el dinero. O elige Fondo de emergencia para apartar unos meses de gastos fijos.",
+  'manual.savings.plan.h': "El plan",
+  'manual.savings.plan.d': "Tu mes típico es la media de los últimos 3 meses completos: ingresos recurrentes menos gastos fijos y variables y lo que toman otros objetivos. Lo que queda es tu margen de ahorro. Un plan es Cómodo si deja al menos una cuarta parte de ese margen, Justo desde una décima parte y En riesgo por debajo. ¿Por qué esta cifra? muestra lo que se dejó fuera, como una reparación puntual o ingresos irregulares.",
+  'manual.savings.paid.h': "Marcar pagado",
+  'manual.savings.paid.d': "Nada se mueve solo. Cuando hayas movido el dinero, toca Marcar pagado en ese mes: Stack'd añade una transferencia al historial. Toca un mes pagado para marcarlo como no pagado. Eliminar esa transferencia del historial también devuelve el mes al plan.",
+  'manual.savings.suggestions.h': "Sugerencias",
+  'manual.savings.suggestions.d': "Los objetivos pueden sugerir añadir el sobrante de presupuestos del mes pasado o ingresos irregulares, ponerte al día tras un mes saltado y, una vez al mes, una solución cuando un plan ya no encaja con tus gastos. Cada sugerencia muestra antes el cambio, y Deshacer lo revierte. Un mes nuevo empieza con una breve revisión en Inicio.",
+  'manual.savings.manage.h': "Pausar, editar, terminar",
+  'manual.savings.manage.d': "En la página de un objetivo, Pausar omite los meses siguientes y Reanudar los devuelve desde el mes que viene. Editar cambia el nombre, la meta, la fecha o las cuentas y vuelve a planificar los meses sin pagar. Un objetivo que alcanza su meta pasa a Completados. El plan gratuito tiene un objetivo activo a la vez; Stack'd Pro no tiene límite.",
   'manual.analytics.title': 'Estadísticas',
   'manual.analytics.filters.h': 'Filtros',
   'manual.analytics.filters.d': 'Las estadísticas usan la misma barra de filtros que el Historial: períodos, rangos personalizados y filtros de tipo / wallet / categoría.',
@@ -2184,6 +2198,8 @@ window.I18n.dicts.es = {
   'backup.file.transactions': "Transacciones",
   'backup.file.loans': "Préstamos",
   'backup.file.budgets': "Presupuestos",
+  'backup.badGoalRow': "Datos del objetivo que no se pudieron leer", // 1.5.0 (GL-7)
+  'backup.file.goals': "Objetivos", // 1.5.0 (GL-7)
   'backup.file.rules': "Reglas de importación",
   // Review fixes (UX-11): saved files listing, CSV card copy, count line
   'backup.savedTitle': "Copias guardadas",

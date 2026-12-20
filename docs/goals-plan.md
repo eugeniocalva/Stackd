@@ -460,6 +460,36 @@ lock on a phone.
 series ids to remap). Needed for 100 %: the store copy, and a restore test with both
 kinds of paid line.
 
+**As built, 7a backup (2026-12-20, branch `goals`):**
+- `StackdExport.exportGoals` writes `stackd_goals.csv` (`Name, Status, Target,
+  GoalData`; GoalData = the record as JSON, plan lines included) and is the
+  bundle's 7th file (`StackdBackup.buildBundle`, last, after the transfers it
+  links to). `TX_HEADERS` appends `GoalId`.
+- Restore: `StackdImport.isGoalRows` / `buildGoals` (single file and bundle,
+  `BUNDLE_FILES` + `goals`); the transactions reader keeps `goalId` (Stack'd
+  export only, `Store.fileId`). A bundle restore records how
+  `_relinkTransfers` re-keyed each transfer (`_goalRefMap`).
+- Store `RESTORE_GOALS {goals, refMap, keep}`: ids kept; a goal already here is
+  kept (Merge; counted as duplicate, and in `differCount` when the file's copy
+  differs); a paid line's ref follows the map, else a leg of this goal in the
+  same month and amount, then the same amount later, then the same month; a
+  line still without its transfer is unpaid again (`_syncGoalLinks`); a goal
+  whose accounts are missing is paused (`pausedReason: 'account'`). Replace
+  works through `CLEAR_LEDGER`, which already empties goals.
+- Result wording: "Imported {n} goals" and the bundle's per-file line "Goals".
+- Tests: unit `goalsBackup.test.js` (6: the columns, a new install, Merge and
+  Replace, a goals file restored on its own after the transactions file,
+  missing accounts, an unreadable row); the bundle, CSV round-trip and header
+  tests (unit and `backup_page.spec.js`) know the new file and column.
+
+**As built, 7b docs (2026-12-20):** a Savings Goals section in `CLAUDE.md`; the
+in-app manual's new "Savings goals" section (`manual.savings.*`: New goal, The
+plan, Mark paid, Suggestions, Pause/edit/finish) in all five languages; the
+bottom-bar text already says six tabs; `docs/user-journey/inventory.md` lists
+the Goals screens (A7b), the six tabs and the Goals insights section. Still to
+do there: journey steps and capture shots for Goals (`tools/journey/*`,
+`tests/e2e/journey_*.spec.js`).
+
 ## 3. Decisions (owner, 2026-12-17) and what is still open
 
 | # | Phase | Decision |

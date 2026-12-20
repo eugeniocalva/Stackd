@@ -7481,7 +7481,8 @@ ${native ? `
   // ── 1.2.0 (UX-11) Backup page helpers ────────────────────────────────────
   _BACKUP_FILE_KEYS: [['accounts', 'backup.file.accounts'], ['categories', 'backup.file.categories'],
     ['transactions', 'backup.file.transactions'], ['loans', 'backup.file.loans'],
-    ['budgets', 'backup.file.budgets'], ['importRules', 'backup.file.rules']],
+    ['budgets', 'backup.file.budgets'], ['importRules', 'backup.file.rules'],
+    ['goals', 'backup.file.goals']], // 1.5.0 (GL-7)
 
   // "5 Nov 2026, 09:12" in the app locale from an ISO time; '' when invalid.
   _fmtBackupTime(iso) {
@@ -7819,6 +7820,8 @@ ${native ? `
           ? window.I18n.t('bankImport.importedRules', { count: result.importedCount })
           : result.kind === 'budgets' // v1.19: restored budgets
           ? window.I18n.t('others.importedBudgets', { count: result.importedCount })
+          : result.kind === 'goals' // 1.5.0 (GL-7)
+          ? window.I18n.t('others.importedGoals', { count: result.importedCount })
           : result.kind === 'accounts' // v1.19 (A-17)
           ? window.I18n.t('others.importedAccounts', { count: result.importedCount })
           : result.kind === 'categories' // v1.19 (A-17)

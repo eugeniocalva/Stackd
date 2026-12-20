@@ -4470,6 +4470,72 @@ window.Store = {
         break;
       }
 
+      // 1.5.0 (GL-7, Q5) RESTORE_GOALS {goals, refMap?, keep}: a backup's goals.
+      // Ids are kept (Store.fileId); a goal already here is kept as it is (Merge,
+      // counted in `differ` when the file's copy is not the same) — Replace
+      // emptied them first (CLEAR_LEDGER). A paid line's transfer ref follows
+      // the restore's re-keying (refMap); failing that, it is matched to a leg of
+      // this goal (GoalId) in the same month and amount. A line still without a
+      // transfer is unpaid again (_syncGoalLinks), as after a delete in History.
+      // A goal whose accounts are missing is paused like after DELETE_ACCOUNT.
+      case 'RESTORE_GOALS': {
+        const p = payload || {};
+        const map = p.refMap || {};
+        const res = { added: 0, kept: 0, differ: 0 };
+        this.lastGoalRestore = res;
+        const list = this.getGoals().slice();
+        const accs = this.state.accounts || [];
+        this._goalLegIdx = null;
+        const legs = this._goalLegs();
+        const byGoal = new Map();
+        (this.state.transactions || []).forEach(t => {
+          if (t.type !== 'expense' || !t.transferRef || !t.goalId) return;
+          if (!byGoal.has(t.goalId)) byGoal.set(t.goalId, []);
+          byGoal.get(t.goalId).push(t);
+        });
+        (Array.isArray(p.goals) ? p.goals : []).forEach(raw => {
+          const id = this.fileId(raw && raw.id);
+          const g = this._goalClean(Object.assign({}, raw, { id }));
+          if (!g) return;
+          const here = list.find(x => x.id === g.id);
+          if (here) {
+            res.kept += 1;
+            if (JSON.stringify(here) !== JSON.stringify(g)) res.differ += 1;
+            return;
+          }
+          const taken = new Set(g.plan.map(l => l.txRef).filter(r => r && legs.has(r)));
+          const pool = (byGoal.get(g.id) || []).filter(t => !taken.has(t.transferRef));
+          g.plan = g.plan.map(l => {
+            if (!l.txRef) return l;
+            const mapped = map[l.txRef];
+            if (mapped && legs.has(mapped)) return Object.assign({}, l, { txRef: mapped });
+            if (legs.has(l.txRef)) return l;
+            // same month and amount; then the same amount paid later (a month
+            // paid late is dated the day it was paid); then the same month
+            const ym = t => String(t.date).slice(0, 7);
+            const same = t => Math.round(Number(t.amount) * 100) === Math.round(l.amount * 100);
+            let j = pool.findIndex(t => ym(t) === l.ym && same(t));
+            if (j < 0) j = pool.findIndex(t => ym(t) > l.ym && same(t));
+            if (j < 0) j = pool.findIndex(t => ym(t) === l.ym);
+            if (j < 0) return l;
+            const leg = pool.splice(j, 1)[0];
+            return Object.assign({}, l, { txRef: leg.transferRef });
+          });
+          let next = g;
+          const missing = [g.fromAccountId, g.intoAccountId].some(a => !a || !accs.some(x => x.id === a));
+          if (missing && g.status === 'active') next = Object.assign({}, g, this._goalPauseFields(g, this._todayYMD().slice(0, 7)), { pausedReason: 'account' });
+          list.push(next);
+          res.added += 1;
+        });
+        if (res.added) {
+          this.state.goals = list;
+          this._syncGoalLinks();
+          window.StackdDB.save('goals', this.state.goals);
+          changed = true;
+        }
+        break;
+      }
+
       // SET_GOAL_LEVEL {goalId, level}: the comfort level the re-check measures against
       case 'SET_GOAL_LEVEL': {
         const g = this.getGoal(payload && payload.goalId);

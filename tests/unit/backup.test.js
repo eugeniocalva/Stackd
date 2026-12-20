@@ -159,6 +159,7 @@ const sixFiles = () => {
   const st = S().getState();
   E().exportAccounts(st); E().exportCategories(st); E().exportTransactions(st);
   E().exportLoans(st); E().exportBudgets(st); E().exportImportRules(st);
+  E().exportGoals(st); // 1.5.0 (GL-7)
   spy.mockRestore();
   return out;
 };
@@ -198,14 +199,15 @@ describe('1.2.0 (UX-11) backup bundle — build through the export sink', () => 
     expect(bundle.app).toBe("Stack'd " + JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')).version);
     expect(bundle.language).toBe('en');
     expect(Number.isNaN(Date.parse(bundle.createdAt))).toBe(false);
-    expect(Object.keys(bundle.files)).toEqual(['accounts', 'categories', 'transactions', 'loans', 'budgets', 'importRules']);
+    expect(Object.keys(bundle.files)).toEqual(['accounts', 'categories', 'transactions', 'loans', 'budgets', 'importRules', 'goals']);
     expect(bundle.files).toEqual({
       accounts: six['stackd_accounts.csv'],
       categories: six['stackd_categories.csv'],
       transactions: six['stackd_transactions.csv'],
       loans: six['stackd_loans.csv'],
       budgets: six['stackd_budgets.csv'],
-      importRules: six['stackd_import_rules.csv']
+      importRules: six['stackd_import_rules.csv'],
+      goals: six['stackd_goals.csv'] // 1.5.0 (GL-7)
     });
     expect(bundle.files.transactions.charCodeAt(0)).not.toBe(0xFEFF); // the sink sees the text, never the BOM
   });

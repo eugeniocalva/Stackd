@@ -918,6 +918,7 @@ window.Components = {
       { id: 'editTx',     items: ['edit', 'scope', 'delete'] },
       { id: 'history',    items: ['swipe', 'bulk', 'periods', 'customRange', 'filterSort', 'summary'] },
       { id: 'goals',      items: ['limits', 'setLimit', 'rollover', 'progress'] },
+      { id: 'savings',    items: ['new', 'plan', 'paid', 'suggestions', 'manage'] }, // 1.5.0 (GL-7): the Goals tab
       { id: 'analytics',  items: ['filters', 'netBalance', 'netFlow', 'distribution'] },
       { id: 'loans',      items: ['open', 'simulate', 'advanced', 'results', 'saveTrack', 'trackPayment', 'manage'] },
       { id: 'categories', items: ['manage', 'fields', 'detailEdit', 'deleting'] },

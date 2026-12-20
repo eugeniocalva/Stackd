@@ -48,9 +48,9 @@ describe('Support prose (v0.91 P8f)', () => {
     it.each(LANGS)('%s manual has no unresolved keys', (lang) => {
       global.window.I18n.setLang(lang);
       const sections = global.window.Components.ManualModal.SECTIONS;
-      expect(sections).toHaveLength(13);
+      expect(sections).toHaveLength(14); // 1.5.0 (GL-7): + savings goals
       const strings = sections.flatMap(s => [s.title, ...s.items.flatMap(i => [i.h, i.d])]);
-      expect(strings).toHaveLength(13 + 61 * 2); // 1.1.0 (IE-8): + others.backup; 1.2.2 (HG-12): + accounts.order
+      expect(strings).toHaveLength(14 + 66 * 2); // 1.1.0 (IE-8): + others.backup; 1.2.2 (HG-12): + accounts.order
       expect(strings.filter(s => /^manual\./.test(s))).toEqual([]);
     });
 
@@ -99,7 +99,7 @@ describe('Support prose (v0.91 P8f)', () => {
     it('the empty query renders every section', () => {
       global.window.I18n.setLang('fr');
       const body = M()._renderBody('');
-      expect((body.match(/class="manual-section"/g) || [])).toHaveLength(13);
+      expect((body.match(/class="manual-section"/g) || [])).toHaveLength(14);
     });
   });
 });

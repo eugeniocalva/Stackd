@@ -142,7 +142,8 @@ window.StackdBackup = {
     // caught by the sink set for its own call (the file name is not relied on).
     const plan = [['accounts', 'exportAccounts'], ['categories', 'exportCategories'],
       ['transactions', 'exportTransactions'], ['loans', 'exportLoans'],
-      ['budgets', 'exportBudgets'], ['importRules', 'exportImportRules']];
+      ['budgets', 'exportBudgets'], ['importRules', 'exportImportRules'],
+      ['goals', 'exportGoals']]; // 1.5.0 (GL-7): last, after the transfers it links to
     const files = {};
     const prev = E._sink;
     try {
