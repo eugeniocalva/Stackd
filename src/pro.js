@@ -52,6 +52,14 @@ window.Pro = {
     return this.isActive(state);
   },
 
+  // 1.5.0 (GL-5c, Q10/Q15): one ACTIVE goal on the free plan; paused, done
+  // and cancelled goals don't count. UI-only, like the other gates.
+  FREE_GOAL_LIMIT: 1,
+  canAddGoal(state) {
+    if (this.isActive(state)) return true;
+    return ((state && state.goals) || []).filter(g => g && g.status === 'active').length < this.FREE_GOAL_LIMIT;
+  },
+
   // ── Store adapter (rides BankConnect._iap) ────────────────────────────────
 
   storeAvailable() {

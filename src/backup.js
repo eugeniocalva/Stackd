@@ -10,7 +10,7 @@
 // plugin JS wrapper is bundled — see db.js / export.js) and feature-detected,
 // so the page works without any of them (web: download only).
 window.StackdBackup = {
-  VERSION: '1.4.0',
+  VERSION: '1.5.0',
   FOLDER: 'Stackd Backups',
   AUTO_KEEP: 10, // automatic files kept per folder (the newest)
   DAY_MS: 24 * 60 * 60 * 1000,
@@ -142,7 +142,8 @@ window.StackdBackup = {
     // caught by the sink set for its own call (the file name is not relied on).
     const plan = [['accounts', 'exportAccounts'], ['categories', 'exportCategories'],
       ['transactions', 'exportTransactions'], ['loans', 'exportLoans'],
-      ['budgets', 'exportBudgets'], ['importRules', 'exportImportRules']];
+      ['budgets', 'exportBudgets'], ['importRules', 'exportImportRules'],
+      ['goals', 'exportGoals']]; // 1.5.0 (GL-7): last, after the transfers it links to
     const files = {};
     const prev = E._sink;
     try {

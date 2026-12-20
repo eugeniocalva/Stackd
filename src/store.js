@@ -192,7 +192,7 @@ window.Store = {
     appLock: null,
     // 1.2.2 (HG-7 P2): the tab bar order after Home (Home is always first
     // and the start screen). Per-device pref, outside the CSV backup.
-    navOrder: ['transactions', 'budget', 'analytics', 'insights'],
+    navOrder: ['transactions', 'budget', 'goals', 'analytics', 'insights'], // 1.5.0 (GL-1): + goals
     // 1.2.2 (HG-12): the user's account order (ids). [] = none saved yet =
     // alphabetical (the store order). Per-device pref, outside the CSV
     // backup. Read through Store.orderedAccounts().
@@ -294,6 +294,12 @@ window.Store = {
     // error } capped at 20. Both are per-device and outside the CSV backup.
     backupPrefs: null,
     backupLog: [],
+    // 1.5.0 (GL-2, docs/goals-plan.md Phase 2): savings goals. Each goal keeps
+    // its own plan of monthly lines; a real transfer exists only for a line
+    // marked paid (line.txRef = that transfer's transferRef). Goals never use
+    // the recurring engine. goalPrefs is per device and outside the backup.
+    goals: [],
+    goalPrefs: null,
 
     initialized: false
   },
@@ -391,6 +397,8 @@ window.Store = {
     this.state.tagLinks = this._loadTagLinks(); // 1.2.0 (UX-9)
     this.state.backupPrefs = window.StackdDB.load('backupPrefs', null); // 1.2.0 (UX-11)
     this.state.backupLog = this._loadBackupLog(); // 1.2.0 (UX-11)
+    this.state.goals = this._loadGoals(); // 1.5.0 (GL-2)
+    this.state.goalPrefs = this.normalizeGoalPrefs(window.StackdDB.load('goalPrefs', null)); // 1.5.0 (GL-2)
     this.applyTheme();
     this.initThemeListener();
     // Restore persisted history sort preference (default: asc = Oldest First)
@@ -631,6 +639,7 @@ window.Store = {
     this._healRestoredImportKeys(); // 1.0.2 (BUG-32)
     this._healMultilineNotes(); // 1.0.2 (R1)
     this._healTagLinks(); // 1.2.0 (UX-9)
+    if (this._syncGoalLinks()) window.StackdDB.save('goals', this.state.goals); // 1.5.0 (GL-2): a paid line whose transfer is gone is unpaid again
     this._healSystemBudgets(); // 1.4.0 (OB-3)
     this._processRecurringTransactions();
     // 1.2.0 (UX-10): the settled attachment index, then the orphan sweep —
@@ -676,6 +685,8 @@ window.Store = {
         if (e.key === 'stackd_v1_bankConnections') { this.state.bankConnections = window.StackdDB.load('bankConnections', []); changed = true; } // v1.05
         if (e.key === 'stackd_v1_pro') { this.state.pro = this._loadPro(); changed = true; } // v1.13
         if (e.key === 'stackd_v1_tagLinks') { this.state.tagLinks = this._loadTagLinks(); changed = true; } // 1.2.0 (UX-9)
+        if (e.key === 'stackd_v1_goals') { this.state.goals = this._loadGoals(); changed = true; } // 1.5.0 (GL-2)
+        if (e.key === 'stackd_v1_goalPrefs') { this.state.goalPrefs = this.normalizeGoalPrefs(window.StackdDB.load('goalPrefs', null)); changed = true; } // 1.5.0 (GL-2)
         if (e.key === 'stackd_v1_backupPrefs') { this.state.backupPrefs = window.StackdDB.load('backupPrefs', null); changed = true; } // 1.2.0 (UX-11)
         if (e.key === 'stackd_v1_backupLog') { this.state.backupLog = this._loadBackupLog(); changed = true; } // 1.2.0 (UX-11)
         if (e.key === 'stackd_v1_expandedGraphFilters') { this.state.expandedGraphFilters = window.StackdDB.load('expandedGraphFilters', { interval: 'monthly', accounts: [], categories: [] }); changed = true; } // 1.0.2 (BUG-29)
@@ -1149,6 +1160,23 @@ window.Store = {
       this.state.defaultAccountId = pick ? pick.id : '';
       window.StackdDB.save('defaultAccountId', this.state.defaultAccountId);
     }
+    // 1.5.0 (GL-2): a goal whose account is gone is paused and says why; its
+    // paid lines keep their amount (the money moved) but let go of the transfer
+    if ((this.state.goals || []).some(g => (g.fromAccountId && !known.has(g.fromAccountId)) || (g.intoAccountId && !known.has(g.intoAccountId)))) {
+      const ym = this._todayYMD().slice(0, 7);
+      this.state.goals = this.state.goals.map(g => {
+        const gone = (g.fromAccountId && !known.has(g.fromAccountId)) || (g.intoAccountId && !known.has(g.intoAccountId));
+        if (!gone) return g;
+        const next = Object.assign({}, g, {
+          fromAccountId: known.has(g.fromAccountId) ? g.fromAccountId : null,
+          intoAccountId: known.has(g.intoAccountId) ? g.intoAccountId : null,
+          plan: g.plan.map(l => { const c = Object.assign({}, l); delete c.txRef; return c; })
+        });
+        if (next.status === 'active') Object.assign(next, this._goalPauseFields(next, ym), { pausedReason: 'account' });
+        return next;
+      });
+      window.StackdDB.save('goals', this.state.goals);
+    }
     const dead = (m) => m && m.stackdAccountId && !known.has(m.stackdAccountId);
     const hasDead = (c) => c && Array.isArray(c.accounts) && c.accounts.some(dead);
     const cs = this.state.bankConnections;
@@ -1157,6 +1185,227 @@ window.Store = {
         ? { ...c, accounts: c.accounts.map(m => dead(m) ? { ...m, stackdAccountId: null } : m) } : c);
       window.StackdDB.save('bankConnections', this.state.bankConnections);
     }
+  },
+
+  // ── 1.5.0 (GL-2, docs/goals-plan.md Phase 2): savings goals ─────────────
+  // A goal keeps its own plan: [{id, ym, amount, paid, txRef?, kind, note?, paidAt?}].
+  // kind 'month' = a planned monthly line, 'oneOff' = an extra (budget
+  // leftover, irregular income; always paid), 'start' = money already in the
+  // account set aside when the goal was made. A paid line saving into another
+  // account carries txRef, the transferRef of the one ordinary transfer
+  // MARK_GOAL_PAID made; saving into the "From" account itself (Q3, Q14) only
+  // records the set-aside. Progress is never stored: it is read from the lines
+  // (and from the linked transfer's amount, so an edit in History shows).
+  GOAL_STATUS: ['active', 'paused', 'done', 'cancelled'],
+  GOAL_KINDS: ['date', 'emergency'],
+  GOAL_LINE_KINDS: ['month', 'oneOff', 'start'],
+  GOAL_LEVELS: ['ok', 'tight', 'risk'],
+  // actions after which a paid line may have lost its transfer
+  GOAL_TX_ACTIONS: { DELETE_TRANSACTION: 1, DELETE_BULK_TRANSACTIONS: 1, UPDATE_TRANSACTION: 1, UPDATE_TRANSFER: 1, DELETE_ACCOUNT: 1, BATCH_IMPORT_TRANSACTIONS: 1, SETTLE_RESTORE: 1 },
+
+  _goalMoney(v) {
+    const n = Math.round(Number(v) * 100) / 100;
+    return isFinite(n) && n > 0 ? n : 0;
+  },
+  _goalYm(v) {
+    const s = String(v == null ? '' : v);
+    return /^\d{4}-(0[1-9]|1[0-2])$/.test(s) ? s : null;
+  },
+  _goalYmAdd(ym, n) {
+    const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)) - 1 + n;
+    const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12 + 1;
+    return `${yy}-${String(mm).padStart(2, '0')}`;
+  },
+  // a name is plain text (escaped where shown); an emoji is a short mark with no markup characters
+  _goalName(v) {
+    const t = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    return t.slice(0, 40);
+  },
+  _goalEmoji(v) {
+    const t = String(v == null ? '' : v).trim();
+    return t && t.length <= 16 && !/[<>&"'`\\\u0000-\u001f]/.test(t) && !/[A-Za-z]/.test(t) ? t : '🎯';
+  },
+  _goalLine(l) {
+    if (!l || typeof l !== 'object') return null;
+    const ym = this._goalYm(l.ym), amount = this._goalMoney(l.amount);
+    const kind = this.GOAL_LINE_KINDS.includes(l.kind) ? l.kind : 'month';
+    if (!ym || !amount) return null;
+    const out = { id: this.safeId(l.id) || window.StackdDB.generateId(), ym, amount, paid: kind === 'month' ? l.paid === true : true, kind };
+    const ref = l.txRef ? this.safeId(l.txRef) : null;
+    if (ref && out.paid) out.txRef = ref;
+    if (l.note) out.note = this._goalName(l.note);
+    if (l.paidAt && typeof l.paidAt === 'string') out.paidAt = l.paidAt.slice(0, 40);
+    return out;
+  },
+  _goalClean(g) {
+    if (!g || typeof g !== 'object') return null;
+    const id = this.safeId(g.id);
+    if (!id) return null;
+    const lines = (Array.isArray(g.plan) ? g.plan : []).map(l => this._goalLine(l)).filter(Boolean)
+      .sort((a, b) => (a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0));
+    const out = {
+      id,
+      kind: this.GOAL_KINDS.includes(g.kind) ? g.kind : 'date',
+      name: this._goalName(g.name) || 'Goal',
+      emoji: this._goalEmoji(g.emoji),
+      target: this._goalMoney(g.target),
+      fromAccountId: g.fromAccountId ? this.safeId(g.fromAccountId) : null,
+      intoAccountId: g.intoAccountId ? this.safeId(g.intoAccountId) : null,
+      level: this.GOAL_LEVELS.includes(g.level) ? g.level : null,
+      status: this.GOAL_STATUS.includes(g.status) ? g.status : 'active',
+      createdAt: typeof g.createdAt === 'string' ? g.createdAt.slice(0, 40) : new Date().toISOString(),
+      plan: lines
+    };
+    if (out.kind === 'emergency' && Number(g.months) > 0) out.months = Math.min(24, Math.round(Number(g.months)));
+    if (out.status === 'paused') {
+      out.pausedFrom = this._goalYm(g.pausedFrom) || this._todayYMD().slice(0, 7);
+      out.pausedLines = (Array.isArray(g.pausedLines) ? g.pausedLines : []).map(a => this._goalMoney(a)).filter(Boolean);
+      if (g.pausedReason === 'account') out.pausedReason = 'account';
+    }
+    if (out.status === 'done') {
+      if (typeof g.doneAt === 'string') out.doneAt = g.doneAt.slice(0, 40);
+      out.trimmed = (Array.isArray(g.trimmed) ? g.trimmed : []).map(l => this._goalLine(l)).filter(Boolean);
+    }
+    if (out.status === 'cancelled' && typeof g.cancelledAt === 'string') out.cancelledAt = g.cancelledAt.slice(0, 40);
+    return out.target ? out : null;
+  },
+  _loadGoals() {
+    const raw = window.StackdDB.load('goals', []);
+    return (Array.isArray(raw) ? raw : []).map(g => this._goalClean(g)).filter(Boolean);
+  },
+  normalizeGoalPrefs(p) {
+    const o = p && typeof p === 'object' ? p : {};
+    const income = this._goalMoney(o.income);
+    const dismissed = {};
+    if (o.dismissed && typeof o.dismissed === 'object') {
+      Object.keys(o.dismissed).filter(k => this._goalYm(k)).sort().slice(-3).forEach(k => {
+        const v = o.dismissed[k];
+        if (Array.isArray(v)) dismissed[k] = v.filter(x => x === 'leftover' || x === 'irregular');
+      });
+    }
+    return {
+      income: income || null,
+      incomeAt: typeof o.incomeAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.incomeAt) ? o.incomeAt : null,
+      monthSheetYm: this._goalYm(o.monthSheetYm),
+      dismissed
+    };
+  },
+  getGoalPrefs() { return this.state.goalPrefs || this.normalizeGoalPrefs(null); },
+  getGoals() { return this.state.goals || []; },
+  getGoal(id) { return (this.state.goals || []).find(g => g.id === id) || null; },
+  // transferRef → the expense ("From") leg's amount, one pass per change
+  _goalLegs() {
+    if (this._goalLegIdx) return this._goalLegIdx;
+    const idx = new Map();
+    (this.state.transactions || []).forEach(t => {
+      if (t.transferRef && t.type === 'expense') idx.set(t.transferRef, Number(t.amount) || 0);
+    });
+    this._goalLegIdx = idx;
+    return idx;
+  },
+  goalLineAmount(line) {
+    if (line && line.txRef) {
+      const a = this._goalLegs().get(line.txRef);
+      if (a !== undefined) return a;
+    }
+    return line ? line.amount : 0;
+  },
+  // what the goal shows: saved, expected by now, ahead (+) / behind (−), streak, next unpaid month
+  goalProgress(goal, todayYm) {
+    const ym = todayYm || this._todayYMD().slice(0, 7);
+    const plan = (goal && goal.plan) || [];
+    const saved = Math.round(plan.filter(l => l.paid).reduce((s, l) => s + this.goalLineAmount(l), 0) * 100) / 100;
+    const expected = Math.round(plan.filter(l => l.kind === 'start' || (l.kind === 'month' && l.ym <= ym))
+      .reduce((s, l) => s + (l.paid ? this.goalLineAmount(l) : l.amount), 0) * 100) / 100;
+    const due = plan.filter(l => l.kind === 'month' && l.ym <= ym).sort((a, b) => (a.ym < b.ym ? 1 : -1));
+    let streak = 0;
+    for (const l of due) { if (!l.paid) break; streak++; }
+    const months = plan.filter(l => l.kind === 'month');
+    return {
+      saved, expected, diff: Math.round((saved - expected) * 100) / 100, streak,
+      target: goal ? goal.target : 0,
+      pct: goal && goal.target ? Math.min(1, saved / goal.target) : 0,
+      next: months.find(l => !l.paid) || null,
+      last: months.length ? months[months.length - 1] : null
+    };
+  },
+  // a paid line whose transfer is gone (History delete, an edit that unpaired it)
+  // is unpaid again; a one-off whose transfer is gone leaves the plan. Returns true if anything changed.
+  _syncGoalLinks() {
+    const goals = this.state.goals || [];
+    if (!goals.some(g => g.plan.some(l => l.txRef))) return false;
+    this._goalLegIdx = null;
+    const legs = this._goalLegs();
+    let changed = false;
+    this.state.goals = goals.map(g => {
+      if (!g.plan.some(l => l.txRef && !legs.has(l.txRef))) return g;
+      changed = true;
+      const plan = [];
+      g.plan.forEach(l => {
+        if (!l.txRef || legs.has(l.txRef)) { plan.push(l); return; }
+        if (l.kind !== 'month') return;
+        const c = Object.assign({}, l, { paid: false });
+        delete c.txRef; delete c.paidAt;
+        plan.push(c);
+      });
+      const next = Object.assign({}, g, { plan });
+      return this._goalReopen(next);
+    });
+    return changed;
+  },
+  // fields that pause a goal: the unpaid months from this one on leave the plan
+  // and are remembered, so Resume can put them back at the same amounts (Q2)
+  _goalPauseFields(g, ym) {
+    const ahead = g.plan.filter(l => l.kind === 'month' && !l.paid && l.ym >= ym);
+    return {
+      status: 'paused',
+      pausedFrom: ym,
+      pausedLines: ahead.map(l => l.amount),
+      plan: g.plan.filter(l => !(l.kind === 'month' && !l.paid && l.ym >= ym))
+    };
+  },
+  // a done goal below its target again is active again, with its trimmed months back
+  _goalReopen(g) {
+    if (g.status !== 'done') return g;
+    const saved = g.plan.filter(l => l.paid).reduce((s, l) => s + this.goalLineAmount(l), 0);
+    if (saved + 0.005 >= g.target) return g;
+    const next = Object.assign({}, g, { status: 'active', plan: g.plan.concat(g.trimmed || []).sort((a, b) => (a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0)) });
+    delete next.doneAt; delete next.trimmed;
+    return next;
+  },
+  // a goal that reached its target is done; its unpaid months are kept aside
+  _goalMaybeDone(g) {
+    if (g.status !== 'active') return g;
+    const saved = g.plan.filter(l => l.paid).reduce((s, l) => s + this.goalLineAmount(l), 0);
+    if (saved + 0.005 < g.target) return g;
+    return Object.assign({}, g, {
+      status: 'done', doneAt: new Date().toISOString(),
+      trimmed: g.plan.filter(l => l.kind === 'month' && !l.paid),
+      plan: g.plan.filter(l => !(l.kind === 'month' && !l.paid))
+    });
+  },
+  // the date a paid line's transfer carries: the 1st of its month, or today when that is later
+  _goalLineDate(ym) {
+    const today = this._todayYMD(), first = `${ym}-01`;
+    return first <= today ? first : today;
+  },
+  // one ordinary transfer for a paid line (never recurring); null when the
+  // goal saves into its own "From" account or the accounts can't take one
+  _goalTransfer(g, amount, ym, note, date) {
+    if (!g.fromAccountId || !g.intoAccountId || g.fromAccountId === g.intoAccountId) return null;
+    const accs = this.state.accounts || [];
+    if (!accs.some(a => a.id === g.fromAccountId) || !accs.some(a => a.id === g.intoAccountId)) return null;
+    if (!this._sameCurrency(g.fromAccountId, g.intoAccountId)) return null;
+    this._lastTransferRef = null;
+    this._reduce('ADD_TRANSFER', {
+      amount, expenseAccountId: g.fromAccountId, incomeAccountId: g.intoAccountId,
+      date: date || this._goalLineDate(ym), note: note || g.name, goalId: g.id, tags: []
+    });
+    return this._lastTransferRef;
+  },
+  _goalSave(goals) {
+    this.state.goals = goals;
+    window.StackdDB.save('goals', goals);
   },
 
   // v0.98: enforce the one-armed-tail invariant on stored data. Exactly one
@@ -2255,6 +2504,8 @@ window.Store = {
       case 'tagLinks': s.tagLinks = this._loadTagLinks(); return true; // 1.2.0 (UX-9)
       case 'backupPrefs': s.backupPrefs = L('backupPrefs', null); return true; // 1.2.0 (UX-11)
       case 'backupLog': s.backupLog = this._loadBackupLog(); return true; // 1.2.0 (UX-11)
+      case 'goals': s.goals = this._loadGoals(); return true; // 1.5.0 (GL-2)
+      case 'goalPrefs': s.goalPrefs = this.normalizeGoalPrefs(L('goalPrefs', null)); return true; // 1.5.0 (GL-2)
       case 'catDebtSeeded': case 'setup_done': return true; // flags with no state
       default: return false;
     }
@@ -2309,6 +2560,7 @@ window.Store = {
     this._importKeyIdx = null; // v0.99
     this._primaryIdx = null; // v1.02
     this._tagCatIdx = null; // 1.2.0 (UX-9)
+    this._goalLegIdx = null; // 1.5.0 (GL-2)
     let changed = false;
 
     switch (action) {
@@ -2881,6 +3133,8 @@ window.Store = {
 
       case 'ADD_TRANSFER': {
         const transferRef = window.StackdDB.generateId();
+        this._lastTransferRef = transferRef; // 1.5.0 (GL-2): MARK_GOAL_PAID links its line to this pair
+        const goalIdT = payload.goalId ? this.safeId(payload.goalId) : null; // 1.5.0 (GL-2): shown on the row in History
         const tagsArray = Array.isArray(payload.tags) ? payload.tags.map(t => t.toLowerCase()) : [];
 
         // Handle recurrence initialization
@@ -2925,6 +3179,7 @@ window.Store = {
           tags: tagsArray,
           recurrence: expenseRecurrence,
           createdAt: createdAtIso,
+          ...(goalIdT ? { goalId: goalIdT } : {}),
           // v0.82: the form's Paid toggle. Lean storage — the key exists only
           // when unpaid; both legs always share one paid state (the
           // TOGGLE_TRANSACTION_PAID mirror invariant).
@@ -2954,6 +3209,7 @@ window.Store = {
           tags: tagsArray,
           recurrence: incomeRecurrence,
           createdAt: createdAtIso,
+          ...(goalIdT ? { goalId: goalIdT } : {}),
           ...(payload.isPaid === false ? { isPaid: false } : {})
         });
 
@@ -4031,6 +4287,287 @@ window.Store = {
       // Categories stay (the file's merge onto them by name, so their ids —
       // and the widgets and filters that hold them — survive); settings,
       // App lock, Pro, widgets and the backup log are not user ledger data.
+      // ── 1.5.0 (GL-2, docs/goals-plan.md Phase 2): savings goals ──────────
+      // ADD_GOAL {id?, kind, name, emoji, target, months?, fromAccountId,
+      //   intoAccountId, level?, startWith?, plan: [{ym, amount}]}
+      // Writes the goal and its unpaid months; nothing goes into History.
+      case 'ADD_GOAL': {
+        const p = payload || {};
+        const accs = this.state.accounts || [];
+        if (!accs.some(a => a.id === p.fromAccountId) || !accs.some(a => a.id === p.intoAccountId)) break;
+        const ym = this._todayYMD().slice(0, 7);
+        const months = (Array.isArray(p.plan) ? p.plan : []).map(l => this._goalLine({ ym: l.ym, amount: l.amount, kind: 'month', paid: false })).filter(Boolean);
+        const seen = new Set();
+        const plan = months.filter(l => !seen.has(l.ym) && seen.add(l.ym));
+        const start = this._goalMoney(p.startWith);
+        if (start) plan.unshift({ id: window.StackdDB.generateId(), ym, amount: start, paid: true, kind: 'start', paidAt: new Date().toISOString() });
+        const goal = this._goalClean({
+          id: this.safeId(p.id) || window.StackdDB.generateId(), kind: p.kind, name: p.name, emoji: p.emoji,
+          target: p.target, months: p.months, fromAccountId: p.fromAccountId, intoAccountId: p.intoAccountId,
+          level: p.level, status: 'active', createdAt: new Date().toISOString(), plan
+        });
+        if (!goal || this.getGoal(goal.id)) break;
+        this._goalSave(this.getGoals().concat(this._goalMaybeDone(goal)));
+        this.lastGoalId = goal.id;
+        changed = true;
+        break;
+      }
+
+      // MARK_GOAL_PAID {goalId, lineId}: one ordinary transfer into the goal's
+      // account (none when it saves into its own "From" account), linked to the line
+      case 'MARK_GOAL_PAID': {
+        const g = this.getGoal(payload && payload.goalId);
+        if (!g || g.status === 'cancelled') break;
+        const line = g.plan.find(l => l.id === payload.lineId);
+        if (!line || line.paid) break;
+        const ref = this._goalTransfer(g, line.amount, line.ym);
+        const plan = g.plan.map(l => {
+          if (l !== line) return l;
+          const c = Object.assign({}, l, { paid: true, paidAt: new Date().toISOString() });
+          if (ref) c.txRef = ref;
+          return c;
+        });
+        this._goalLegIdx = null;
+        const next = this._goalMaybeDone(Object.assign({}, g, { plan }));
+        this._goalSave(this.getGoals().map(x => (x.id === g.id ? next : x)));
+        changed = true;
+        break;
+      }
+
+      // UNMARK_GOAL_PAID {goalId, lineId}: the line's transfer leaves History
+      // and the month is unpaid again; a one-off or the start line leaves the plan
+      case 'UNMARK_GOAL_PAID': {
+        const g = this.getGoal(payload && payload.goalId);
+        if (!g) break;
+        const line = g.plan.find(l => l.id === payload.lineId);
+        if (!line || !line.paid) break;
+        if (line.txRef) {
+          const leg = (this.state.transactions || []).find(t => t.transferRef === line.txRef);
+          if (leg) this._reduce('DELETE_TRANSACTION', { id: leg.id });
+        }
+        const cur = this.getGoal(g.id) || g; // the delete may already have unpaid it
+        const plan = [];
+        cur.plan.forEach(l => {
+          if (l.id !== line.id) { plan.push(l); return; }
+          if (l.kind !== 'month') return;
+          const c = Object.assign({}, l, { paid: false });
+          delete c.txRef; delete c.paidAt;
+          plan.push(c);
+        });
+        this._goalLegIdx = null;
+        const next = this._goalReopen(Object.assign({}, cur, { plan }));
+        this._goalSave(this.getGoals().map(x => (x.id === g.id ? next : x)));
+        changed = true;
+        break;
+      }
+
+      // UPDATE_GOAL {goalId, name?, emoji?, target?, months?, fromAccountId?,
+      //   intoAccountId?, level?, plan?: [{ym, amount}]}: Edit, catch-up and the
+      //   re-check fixes. A new plan replaces the unpaid months only.
+      case 'UPDATE_GOAL': {
+        const p = payload || {};
+        const g = this.getGoal(p.goalId);
+        if (!g) break;
+        const accs = this.state.accounts || [];
+        const draft = Object.assign({}, g);
+        ['name', 'emoji', 'target', 'months', 'level'].forEach(k => { if (p[k] !== undefined) draft[k] = p[k]; });
+        ['fromAccountId', 'intoAccountId'].forEach(k => { if (p[k] !== undefined && accs.some(a => a.id === p[k])) draft[k] = p[k]; });
+        if (Array.isArray(p.plan)) {
+          const keep = g.plan.filter(l => l.paid || l.kind !== 'month');
+          const taken = new Set(keep.filter(l => l.kind === 'month').map(l => l.ym));
+          const fresh = p.plan.map(l => this._goalLine({ ym: l.ym, amount: l.amount, kind: 'month', paid: false }))
+            .filter(l => l && !taken.has(l.ym) && taken.add(l.ym));
+          draft.plan = keep.concat(fresh);
+        }
+        let next = this._goalClean(draft);
+        if (!next) break;
+        next = this._goalMaybeDone(this._goalReopen(next));
+        this._goalSave(this.getGoals().map(x => (x.id === g.id ? next : x)));
+        changed = true;
+        break;
+      }
+
+      // PAUSE_GOAL {goalId}: the unpaid months from this one on leave the plan (Q2)
+      case 'PAUSE_GOAL': {
+        const g = this.getGoal(payload && payload.goalId);
+        if (!g || g.status !== 'active') break;
+        const next = Object.assign({}, g, this._goalPauseFields(g, this._todayYMD().slice(0, 7)));
+        this._goalSave(this.getGoals().map(x => (x.id === g.id ? next : x)));
+        changed = true;
+        break;
+      }
+
+      // RESUME_GOAL {goalId}: the paused months come back from next month at
+      // the same amounts; the end moves later by the months that were paused (Q2)
+      case 'RESUME_GOAL': {
+        const g = this.getGoal(payload && payload.goalId);
+        if (!g || g.status !== 'paused' || !g.fromAccountId || !g.intoAccountId) break;
+        const startYm = this._goalYmAdd(this._todayYMD().slice(0, 7), 1);
+        const taken = new Set(g.plan.filter(l => l.kind === 'month').map(l => l.ym));
+        const back = [];
+        let ym = startYm;
+        (g.pausedLines || []).forEach(amount => {
+          while (taken.has(ym)) ym = this._goalYmAdd(ym, 1);
+          back.push({ id: window.StackdDB.generateId(), ym, amount, paid: false, kind: 'month' });
+          ym = this._goalYmAdd(ym, 1);
+        });
+        const next = Object.assign({}, g, { status: 'active', plan: g.plan.concat(back).sort((a, b) => (a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0)) });
+        delete next.pausedFrom; delete next.pausedLines; delete next.pausedReason;
+        this._goalSave(this.getGoals().map(x => (x.id === g.id ? this._goalMaybeDone(next) : x)));
+        changed = true;
+        break;
+      }
+
+      // CANCEL_GOAL {goalId}: the unpaid months go; what was saved stays recorded
+      case 'CANCEL_GOAL': {
+        const g = this.getGoal(payload && payload.goalId);
+        if (!g || g.status === 'cancelled') break;
+        const next = Object.assign({}, g, { status: 'cancelled', cancelledAt: new Date().toISOString(), plan: g.plan.filter(l => l.paid).concat() });
+        delete next.pausedFrom; delete next.pausedLines; delete next.pausedReason; delete next.trimmed; delete next.doneAt;
+        this._goalSave(this.getGoals().map(x => (x.id === g.id ? next : x)));
+        changed = true;
+        break;
+      }
+
+      // DELETE_GOAL {goalId}: the goal leaves; its transfers stay in History (the money moved)
+      case 'DELETE_GOAL': {
+        const list = this.getGoals();
+        if (!list.some(g => g.id === (payload && payload.goalId))) break;
+        this._goalSave(list.filter(g => g.id !== payload.goalId));
+        changed = true;
+        break;
+      }
+
+      // ADD_GOAL_ONE_OFF {goalId, amount, note?}: last month's budget leftover or
+      // irregular income — a paid line with its own transfer, dated today
+      case 'ADD_GOAL_ONE_OFF': {
+        const g = this.getGoal(payload && payload.goalId);
+        const amount = this._goalMoney(payload && payload.amount);
+        if (!g || g.status !== 'active' || !amount) break;
+        const ym = this._todayYMD().slice(0, 7);
+        const note = payload.note ? this._goalName(payload.note) : '';
+        const ref = this._goalTransfer(g, amount, ym, note || g.name, this._todayYMD());
+        const line = { id: window.StackdDB.generateId(), ym, amount, paid: true, kind: 'oneOff', paidAt: new Date().toISOString() };
+        if (ref) line.txRef = ref;
+        if (note) line.note = note;
+        this._goalLegIdx = null;
+        const next = this._goalMaybeDone(Object.assign({}, g, { plan: g.plan.concat(line) }));
+        this._goalSave(this.getGoals().map(x => (x.id === g.id ? next : x)));
+        changed = true;
+        break;
+      }
+
+      // RESTORE_GOAL {goal}: the screens' Undo for a change that touched only the
+      // goal (pause, resume, cancel, edit, delete): the record as it was, cleaned
+      // again. Transactions are never part of it.
+      case 'RESTORE_GOAL': {
+        const g = this._goalClean(payload && payload.goal);
+        if (!g) break;
+        const list = this.getGoals();
+        this._goalSave(list.some(x => x.id === g.id) ? list.map(x => (x.id === g.id ? g : x)) : list.concat(g));
+        if (this._syncGoalLinks()) window.StackdDB.save('goals', this.state.goals);
+        changed = true;
+        break;
+      }
+
+      // 1.5.0 (GL-7, Q5) RESTORE_GOALS {goals, refMap?, keep}: a backup's goals.
+      // Ids are kept (Store.fileId); a goal already here is kept as it is (Merge,
+      // counted in `differ` when the file's copy is not the same) — Replace
+      // emptied them first (CLEAR_LEDGER). A paid line's transfer ref follows
+      // the restore's re-keying (refMap); failing that, it is matched to a leg of
+      // this goal (GoalId) in the same month and amount. A line still without a
+      // transfer is unpaid again (_syncGoalLinks), as after a delete in History.
+      // A goal whose accounts are missing is paused like after DELETE_ACCOUNT.
+      case 'RESTORE_GOALS': {
+        const p = payload || {};
+        const map = p.refMap || {};
+        const res = { added: 0, kept: 0, differ: 0 };
+        this.lastGoalRestore = res;
+        const list = this.getGoals().slice();
+        const accs = this.state.accounts || [];
+        this._goalLegIdx = null;
+        const legs = this._goalLegs();
+        const byGoal = new Map();
+        (this.state.transactions || []).forEach(t => {
+          if (t.type !== 'expense' || !t.transferRef || !t.goalId) return;
+          if (!byGoal.has(t.goalId)) byGoal.set(t.goalId, []);
+          byGoal.get(t.goalId).push(t);
+        });
+        (Array.isArray(p.goals) ? p.goals : []).forEach(raw => {
+          const id = this.fileId(raw && raw.id);
+          const g = this._goalClean(Object.assign({}, raw, { id }));
+          if (!g) return;
+          const here = list.find(x => x.id === g.id);
+          if (here) {
+            res.kept += 1;
+            if (JSON.stringify(here) !== JSON.stringify(g)) res.differ += 1;
+            return;
+          }
+          const taken = new Set(g.plan.map(l => l.txRef).filter(r => r && legs.has(r)));
+          const pool = (byGoal.get(g.id) || []).filter(t => !taken.has(t.transferRef));
+          g.plan = g.plan.map(l => {
+            if (!l.txRef) return l;
+            const mapped = map[l.txRef];
+            if (mapped && legs.has(mapped)) return Object.assign({}, l, { txRef: mapped });
+            if (legs.has(l.txRef)) return l;
+            // same month and amount; then the same amount paid later (a month
+            // paid late is dated the day it was paid); then the same month
+            const ym = t => String(t.date).slice(0, 7);
+            const same = t => Math.round(Number(t.amount) * 100) === Math.round(l.amount * 100);
+            let j = pool.findIndex(t => ym(t) === l.ym && same(t));
+            if (j < 0) j = pool.findIndex(t => ym(t) > l.ym && same(t));
+            if (j < 0) j = pool.findIndex(t => ym(t) === l.ym);
+            if (j < 0) return l;
+            const leg = pool.splice(j, 1)[0];
+            return Object.assign({}, l, { txRef: leg.transferRef });
+          });
+          let next = g;
+          const missing = [g.fromAccountId, g.intoAccountId].some(a => !a || !accs.some(x => x.id === a));
+          if (missing && g.status === 'active') next = Object.assign({}, g, this._goalPauseFields(g, this._todayYMD().slice(0, 7)), { pausedReason: 'account' });
+          list.push(next);
+          res.added += 1;
+        });
+        if (res.added) {
+          this.state.goals = list;
+          this._syncGoalLinks();
+          window.StackdDB.save('goals', this.state.goals);
+          changed = true;
+        }
+        break;
+      }
+
+      // SET_GOAL_LEVEL {goalId, level}: the comfort level the re-check measures against
+      case 'SET_GOAL_LEVEL': {
+        const g = this.getGoal(payload && payload.goalId);
+        if (!g || !this.GOAL_LEVELS.includes(payload.level) || g.level === payload.level) break;
+        this._goalSave(this.getGoals().map(x => (x.id === g.id ? Object.assign({}, x, { level: payload.level }) : x)));
+        changed = true;
+        break;
+      }
+
+      // SET_GOAL_PREFS {income?, incomeAt?, monthSheetYm?, dismiss?: {ym, what}}
+      case 'SET_GOAL_PREFS': {
+        const cur = this.getGoalPrefs();
+        const p = payload || {};
+        const next = Object.assign({}, cur, { dismissed: Object.assign({}, cur.dismissed) });
+        if (p.income !== undefined) next.income = p.income;
+        if (p.incomeAt !== undefined) next.incomeAt = p.incomeAt;
+        if (p.monthSheetYm !== undefined) next.monthSheetYm = p.monthSheetYm;
+        // 1.5.0 (GL-5c): the Undo of an accepted suggestion offers it again
+        if (p.undismiss && Array.isArray(next.dismissed[p.undismiss.ym])) {
+          next.dismissed[p.undismiss.ym] = next.dismissed[p.undismiss.ym].filter(w => w !== p.undismiss.what);
+        }
+        if (p.dismiss && this._goalYm(p.dismiss.ym)) {
+          const list = (next.dismissed[p.dismiss.ym] || []).slice();
+          if (!list.includes(p.dismiss.what)) list.push(p.dismiss.what);
+          next.dismissed[p.dismiss.ym] = list;
+        }
+        this.state.goalPrefs = this.normalizeGoalPrefs(next);
+        window.StackdDB.save('goalPrefs', this.state.goalPrefs);
+        changed = true;
+        break;
+      }
+
       case 'CLEAR_LEDGER': {
         this.state.transactions = [];
         window.StackdDB.save('transactions', this.state.transactions);
@@ -4044,6 +4581,8 @@ window.Store = {
         window.StackdDB.save('importRules', this.state.importRules);
         this.state.tagLinks = {};
         window.StackdDB.save('tagLinks', this.state.tagLinks);
+        this.state.goals = []; // 1.5.0 (GL-2): a ledger slice (a Replace restore brings its own)
+        window.StackdDB.save('goals', this.state.goals);
         this.state.selectedTransactionIds = [];
         this.state.isSelectionMode = false;
         this.state.pendingLoanLink = null;
@@ -4111,6 +4650,10 @@ window.Store = {
         window.StackdDB.remove('backupPrefs');
         this.state.backupLog = [];
         window.StackdDB.save('backupLog', []);
+        this.state.goals = []; // 1.5.0 (GL-2): user data, wiped with the rest
+        window.StackdDB.save('goals', []);
+        this.state.goalPrefs = this.normalizeGoalPrefs(null); // per-device settings of the wiped install
+        window.StackdDB.remove('goalPrefs');
         // Clear the first-launch flag so the region setup modal shows again
         // (v0.97: through StackdDB so the native file mirror deletes it too —
         // a raw removeItem would let the mirror resurrect it at next boot).
@@ -4665,6 +5208,12 @@ window.Store = {
     // them (their keepPage semantics hold).
     const livePage = this._livePageOf(this.state.activeView);
     if (livePage && this._rollLivePeriods().includes(livePage)) changed = true;
+
+    // 1.5.0 (GL-2, Q4): History is followed — a goal transfer deleted (or
+    // turned into something else) by any path puts its month back to unpaid
+    if (changed && this.GOAL_TX_ACTIONS[action] && this._syncGoalLinks()) {
+      window.StackdDB.save('goals', this.state.goals);
+    }
 
     if (changed) this.emit();
   },
@@ -5466,14 +6015,23 @@ window.Store = {
   // first tab and the start screen. A stored order keeps the known ids in
   // its order (once each); a tab it lacks (a newer build's) is appended in
   // the default order, so no page can ever drop off the bar.
-  NAV_TABS: ['transactions', 'budget', 'analytics', 'insights'],
+  // 1.5.0 (GL-1): Goals sits right after Budget; a saved order gets it there too (not at the end)
+  NAV_TABS: ['transactions', 'budget', 'goals', 'analytics', 'insights'],
+  NAV_TAB_AFTER: { goals: 'budget' },
   normalizeNavOrder(order) {
     const src = Array.isArray(order) ? order : [];
     const out = [];
     src.forEach(id => {
       if (typeof id === 'string' && this.NAV_TABS.indexOf(id) !== -1 && out.indexOf(id) === -1) out.push(id);
     });
-    this.NAV_TABS.forEach(id => { if (out.indexOf(id) === -1) out.push(id); });
+    this.NAV_TABS.forEach(id => {
+      if (out.indexOf(id) !== -1) return;
+      // 1.5.0 (GL-1): a tab added in a later release goes where it was designed
+      // to sit (Goals right after Budget); any other missing tab is appended
+      const after = this.NAV_TAB_AFTER[id];
+      const at = after ? out.indexOf(after) : -1;
+      if (at !== -1) out.splice(at + 1, 0, id); else out.push(id);
+    });
     return out;
   },
 

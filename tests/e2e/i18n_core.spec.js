@@ -91,7 +91,7 @@ test.describe('i18n core chrome (Italian)', () => {
 
     // Goals / Budget
     await page.click('a[href="#budget"]');
-    await expect(page.locator('.page-header-title')).toHaveText('Obiettivi'); // 1.2.2 (UJ): the page is named like its tab
+    await expect(page.locator('.page-header-title')).toHaveText('Budget'); // 1.5.0 (GL-1): Budget again; Obiettivi is the new Goals tab
     await expect(page.locator('text=Totale speso')).toBeVisible();
 
     // Debt hub + simulator

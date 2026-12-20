@@ -337,7 +337,7 @@ const warnings = [];
       await page.click('#period-now-history').catch(() => {});
       await settle(500);
     });
-    await tryStep('M12', async () => { await go('#budget'); await shot('m16-goals', 'M12'); });
+    await tryStep('M12', async () => { await go('#budget'); await shot('m16-budget', 'M12'); });
     await tryStep('M13', async () => {
       await go('#analytics', 1200);
       await shot('m17-analytics', 'M13');
@@ -362,6 +362,43 @@ const warnings = [];
       await settle(400);
       await shot('m21-widget-edit-mode', 'M16');
       await go('#dashboard');
+    });
+    // 1.5.0 (GL-5): M17–M20, a savings goal from one typed line
+    await tryStep('M17', async () => {
+      await go('#goals');
+      await page.click('#btn-goal-new');
+      await settle(800);
+      await page.click('[data-gf-ex="0"]');
+      await settle(700);
+      await shot('m22-goal-new', 'M17');
+      await page.click('#gf-q button:has-text("August")').catch(() => {});
+      await settle(500);
+      await page.locator('[data-gf-into]').first().click().catch(() => {});
+      await settle(500);
+      await page.click('[data-gf-income]').catch(() => {});
+      await settle(800);
+    });
+    await tryStep('M18', async () => {
+      await S(() => { const e = document.getElementById('gf-suggested'); if (e) e.scrollIntoView({ block: 'center' }); });
+      await settle(500);
+      await shot('m23-goal-plan', 'M18');
+      await page.click('#gf-setup');
+      await settle(700);
+      await S(() => { const e = document.getElementById('gf-review'); if (e) e.scrollIntoView({ block: 'start' }); });
+      await settle(500);
+      await shot('m24-goal-review', 'M18');
+      await page.click('#gf-approve');
+      await settle(1000);
+    });
+    await tryStep('M19', async () => {
+      await page.locator('[data-pay]').first().click();
+      await settle(900);
+      await S(() => { document.getElementById('router-view').scrollTop = 0; });
+      await shot('m25-goal-page', 'M19');
+    });
+    await tryStep('M20', async () => {
+      await go('#goals', 1000);
+      await shot('m26-goals-list', 'M20');
     });
   }
 

@@ -367,6 +367,20 @@ window.StackdExport = {
     this._download('stackd_budgets.csv', [headers, ...rows].join('\n'));
   },
 
+  // 1.5.0 (GL-7, docs/goals-plan.md Phase 7, Q5): goals in the backup. One row
+  // per goal: three readable columns and the whole record (plan lines
+  // included) as JSON in GoalData. A paid line names its transfer by
+  // transferRef; a restore re-keys transfers, so import.js maps the refs and
+  // falls back to the legs' GoalId + month (Store RESTORE_GOALS).
+  GOAL_HEADERS: ['Name', 'Status', 'Target', 'GoalData'],
+
+  exportGoals(state, options = {}) {
+    const delimiter = options.delimiter || ',';
+    const headers = this._toRow(this.GOAL_HEADERS, delimiter);
+    const rows = (state.goals || []).map(g => this._toRow([g.name, g.status, g.target, JSON.stringify(g)], delimiter));
+    this._download('stackd_goals.csv', [headers, ...rows].join('\n'));
+  },
+
   // v0.68: the CSV is a backup/restore format, so it now carries every field the
   // importer needs to rebuild a transaction faithfully — time, tags, isPaid, the
   // transfer pairing ref and the full recurrence descriptor. Dates default to ISO
@@ -389,7 +403,10 @@ window.StackdExport = {
     // 1.2.0 (UX-10): the row's attachment metas as a JSON array (never the
     // bytes). A same-device restore keeps the ids and re-links the files; on
     // another phone the viewer says the file is missing.
-    'Attachments'],
+    'Attachments',
+    // 1.5.0 (GL-7, Q5): the goal a transfer leg pays into; trusted only in a
+    // Stack'd export, read through Store.fileId
+    'GoalId'],
 
   exportTransactions(state, options = {}) {
     const delimiter = options.delimiter || ',';
@@ -444,7 +461,8 @@ window.StackdExport = {
         acc ? (acc.currency || '') : '', // v1.19 (A-17)
         acc ? acc.id : '', // 1.0.2 (BUG-30)
         t.id || '', // 1.0.2 (BUG-78)
-        Array.isArray(t.attachments) && t.attachments.length ? JSON.stringify(t.attachments) : '' // 1.2.0 (UX-10)
+        Array.isArray(t.attachments) && t.attachments.length ? JSON.stringify(t.attachments) : '', // 1.2.0 (UX-10)
+        t.goalId || '' // 1.5.0 (GL-7)
       ], delimiter);
     });
 

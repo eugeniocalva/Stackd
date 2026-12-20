@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-08T13:07:16.257Z",
+  "generated": "2026-12-20T21:40:16.780Z",
   "shots": {
     "n01-welcome": {
       "step": "N1",
@@ -363,6 +363,36 @@
     },
     "l19-sync-payments": {
       "step": "L13",
+      "w": 390,
+      "h": 844
+    },
+    "m16-budget": {
+      "step": "M12",
+      "w": 390,
+      "h": 844
+    },
+    "m22-goal-new": {
+      "step": "M17",
+      "w": 390,
+      "h": 844
+    },
+    "m23-goal-plan": {
+      "step": "M18",
+      "w": 390,
+      "h": 844
+    },
+    "m24-goal-review": {
+      "step": "M18",
+      "w": 390,
+      "h": 844
+    },
+    "m25-goal-page": {
+      "step": "M19",
+      "w": 390,
+      "h": 844
+    },
+    "m26-goals-list": {
+      "step": "M20",
       "w": 390,
       "h": 844
     }

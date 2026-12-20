@@ -79,7 +79,7 @@ test.describe('Backup page E2E (1.2.0, UX-11)', () => {
     const bundle = JSON.parse(text);
     expect(bundle.format).toBe('stackd-backup');
     expect(bundle.version).toBe(1);
-    expect(Object.keys(bundle.files)).toEqual(['accounts', 'categories', 'transactions', 'loans', 'budgets', 'importRules']);
+    expect(Object.keys(bundle.files)).toEqual(['accounts', 'categories', 'transactions', 'loans', 'budgets', 'importRules', 'goals']); // 1.5.0 (GL-7)
     expect(bundle.files.transactions).toContain('Main Bank');
 
     const done = page.locator('#backup-result-modal');

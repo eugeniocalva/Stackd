@@ -12,6 +12,7 @@ const PAGES = [
   ['#budget', '.history-header-sticky .page-header-title'],
   ['#analytics', '.history-header-sticky .page-header-title'],
   ['#insights', '#insights-page h1'], // 1.2.2 (HG-7)
+  ['#goals', '#goals-page h1'], // 1.5.0 (GL-1)
   ['#settings', '#router-view h1.header-title'],
   ['#debt', '#debt-hub h1'],
   ['#add', '#router-view h1.header-title']

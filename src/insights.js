@@ -37,7 +37,7 @@ window.Insights = {
 
   // Page sections, in render order. 'attention' sits right under the
   // highlight card so it is always on the first screen.
-  SECTIONS: ['attention', 'month', 'trends', 'accounts', 'tidy'],
+  SECTIONS: ['attention', 'goals', 'month', 'trends', 'accounts', 'tidy'], // 1.5.0 (GL-6): goals
 
   // Data tiers (plan §5.1): tier 0 below STARTER_ROWS counted rows; then by
   // complete calendar months (before this one) with at least
@@ -981,6 +981,143 @@ window.Insights = {
           href: '#analytics',
           filters: { page: 'analytics', filters: {}, replace: true },
           params: { delta }
+        };
+      }
+    },
+    // ── 1.5.0 (GL-6, docs/goals-plan.md Phase 6): the goals family ──────────
+    // Each item only points: it opens the goal or the Goals page, where the
+    // change is previewed and confirmed. Nothing here dispatches a change.
+    // window.Goals (goals.js) may be absent in a trimmed test boot.
+    {
+      id: 'goalBehind',
+      family: 'goals',
+      group: 'goals',
+      minTier: 0,
+      nameKey: 'insight.name.goals',
+      compute(facts, state) {
+        const S = window.Store;
+        if (!S.getGoals) return null;
+        const I = window.Insights;
+        const list = S.getGoals().filter(g => g.status === 'active')
+          .map(g => ({ g, p: S.goalProgress(g) })).filter(x => x.p.diff < -0.004)
+          .sort((a, b) => a.p.diff - b.p.diff);
+        if (!list.length) return null;
+        const { g, p } = list[0];
+        return {
+          score: 80, tone: 'bad', figure: I._money(-p.diff),
+          head: I._t('insight.goalBehind.head', { name: g.name, amount: I._money(-p.diff) }),
+          body: window.I18n.t('insight.goalBehind.body'),
+          href: '#goal?id=' + encodeURIComponent(g.id),
+          params: { id: g.id, behind: -p.diff }
+        };
+      }
+    },
+    {
+      id: 'goalRecheck',
+      family: 'goals',
+      group: 'goals',
+      minTier: 0,
+      nameKey: 'insight.name.goals',
+      compute(facts, state) {
+        const S = window.Store;
+        const W = window.Goals;
+        if (!S.getGoals || !W) return null;
+        const I = window.Insights;
+        const active = S.getGoals().filter(g => g.status === 'active');
+        if (!active.length) return null;
+        const typ = W.typical(state);
+        const worse = active.map(g => ({ g, r: W.recheck(g, state, { typical: typ }) })).filter(x => x.r && x.r.worse)
+          .sort((a, b) => W.RANK[b.r.now] - W.RANK[a.r.now]);
+        if (!worse.length) return null;
+        const { g, r } = worse[0];
+        const level = window.I18n.t('goals.level.' + r.now);
+        return {
+          score: 75, tone: 'bad', figure: level,
+          head: I._t('insight.goalRecheck.head', { name: g.name, level }),
+          body: window.I18n.t('insight.goalRecheck.body'),
+          href: '#goal?id=' + encodeURIComponent(g.id),
+          params: { id: g.id, level: r.now, was: r.was }
+        };
+      }
+    },
+    {
+      // the good news: the goal furthest ahead, or every goal on track
+      id: 'goalOnTrack',
+      family: 'goals',
+      group: 'goals',
+      minTier: 0,
+      nameKey: 'insight.name.goals',
+      compute(facts, state) {
+        const S = window.Store;
+        if (!S.getGoals) return null;
+        const I = window.Insights;
+        const cur = facts.today.slice(0, 7);
+        const list = S.getGoals().filter(g => g.status === 'active' && g.plan.some(l => l.kind === 'month' && l.ym <= cur))
+          .map(g => ({ g, p: S.goalProgress(g) }));
+        if (!list.length || list.some(x => x.p.diff < -0.004)) return null;
+        const ahead = list.filter(x => x.p.diff > 0.004).sort((a, b) => b.p.diff - a.p.diff)[0];
+        if (ahead) {
+          return {
+            score: 35, tone: 'good', figure: I._money(ahead.p.diff),
+            head: I._t('insight.goalAhead.head', { name: ahead.g.name, amount: I._money(ahead.p.diff) }),
+            body: window.I18n.t('insight.goalAhead.body'),
+            href: '#goal?id=' + encodeURIComponent(ahead.g.id),
+            params: { id: ahead.g.id, ahead: ahead.p.diff }
+          };
+        }
+        const n = list.length;
+        return {
+          score: 25, tone: 'good', figure: String(n),
+          head: window.I18n.t(n === 1 ? 'insight.goalOnTrack.head.one' : 'insight.goalOnTrack.head.other', { count: n }),
+          body: window.I18n.t('insight.goalOnTrack.body'),
+          href: n === 1 ? '#goal?id=' + encodeURIComponent(list[0].g.id) : '#goals',
+          params: { count: n }
+        };
+      }
+    },
+    {
+      // last month's budget leftover, still waiting on the Goals page (F17)
+      id: 'goalLeftover',
+      family: 'goals',
+      group: 'goals',
+      minTier: 0,
+      nameKey: 'insight.name.goals',
+      compute(facts, state) {
+        const S = window.Store;
+        const W = window.Goals;
+        if (!S.getGoals || !W || !S.getGoals().some(g => g.status === 'active')) return null;
+        const lo = W.leftover(state);
+        if (!(lo.total > 0) || ((S.getGoalPrefs().dismissed || {})[lo.ym] || []).includes('leftover')) return null;
+        const I = window.Insights;
+        return {
+          score: 60, tone: 'good', figure: I._money(lo.total),
+          head: I._t('insight.goalLeftover.head', { amount: I._money(lo.total), month: I._monthName(lo.ym) }),
+          body: window.I18n.t('insight.goalAdd.body'),
+          href: '#goals',
+          params: { ym: lo.ym, total: lo.total }
+        };
+      }
+    },
+    {
+      // last month's irregular income, never part of a monthly plan
+      id: 'goalIrregular',
+      family: 'goals',
+      group: 'goals',
+      minTier: 0,
+      nameKey: 'insight.name.goals',
+      compute(facts, state) {
+        const S = window.Store;
+        const W = window.Goals;
+        if (!S.getGoals || !W || !S.getGoals().some(g => g.status === 'active')) return null;
+        const ir = W.irregular(state);
+        if (!(ir.total > 0) || ((S.getGoalPrefs().dismissed || {})[ir.ym] || []).includes('irregular')) return null;
+        const I = window.Insights;
+        return {
+          score: 55, tone: '', figure: I._money(ir.total),
+          head: I._t('insight.goalIrregular.head', { amount: I._money(ir.total), month: I._monthName(ir.ym) }),
+          body: window.I18n.t('insight.goalAdd.body'),
+          href: '#goals',
+          params: { ym: ir.ym, total: ir.total }
         };
       }
     }

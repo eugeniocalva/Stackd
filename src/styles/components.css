@@ -6087,3 +6087,175 @@ button.page-close { border: 0; padding: 0; cursor: pointer; }
 @keyframes bdgLabelIn {
   from { opacity: 0; }
 }
+
+
+/* 1.5.0 (GL-1, docs/goals-plan.md): six tabs. The tabs sit in a track; when a
+   tab would get under the 48 px target size the pill gets .nav-pill--scroll and
+   the track scrolls sideways, N and a half tabs wide, with a fade on each edge
+   that hides tabs (data-fade-l / data-fade-r, set by BottomNav._fades). */
+.bottom-nav .nav-pill { min-width: 0; } /* never grow to fit a scrolling track (it pushed the + button off screen) */
+.nav-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.nav-pill--scroll .nav-track {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.nav-pill--scroll .nav-track::-webkit-scrollbar { display: none; }
+.nav-pill--scroll .nav-item {
+  flex: 0 0 var(--nav-tab-w, 52px);
+  scroll-snap-align: start;
+}
+/* .nav-item has `transition: all`: never animate a tab's size or position,
+   or a width change is caught half-way (and every layout pass replays it) */
+.nav-track .nav-item {
+  transition-property: color, background-color, opacity, transform;
+}
+.nav-track[data-fade-r]:not([data-fade-l]) {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.nav-track[data-fade-l]:not([data-fade-r]) {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.nav-track[data-fade-l][data-fade-r] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+
+
+/* ── 1.5.0 (GL-5, docs/goals-plan.md Phase 5): the Goals screens ─────────
+   Cards, bars and rows in the app's own look: surface cards, the primary
+   fill for progress, income / expense / warning text for ahead, behind and
+   paused (always in words, never colour alone). */
+.goals-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); flex-wrap: wrap; }
+.goals-sub { color: var(--text-secondary); font-size: var(--text-sm); min-width: 0; }
+.goals-new-btn { width: auto; border-radius: var(--radius-full); min-height: 44px; padding: 0 var(--space-4); gap: var(--space-2); text-decoration: none; font-size: var(--text-sm); }
+.goals-new-btn svg, .goals-new-btn [data-lucide] { width: 18px; height: 18px; }
+.goals-tabs { display: flex; background: var(--bg-surface); border-radius: var(--radius-sm); padding: 4px; margin-bottom: var(--space-4); gap: 4px; }
+.goals-tabs button { flex: 1; border: 0; background: transparent; color: var(--text-secondary); border-radius: var(--radius-sm); min-height: 40px; font: 600 13px var(--font-family-body); cursor: pointer; }
+.goals-tabs button.is-on { background: var(--color-primary); color: var(--text-on-primary); }
+.goals-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.goal-card { position: relative; display: flex; flex-direction: column; gap: var(--space-2); text-decoration: none; color: var(--text-primary); }
+.goal-card.is-cancelled { opacity: 0.7; }
+.goal-card-top, .goals-account-top { display: flex; align-items: center; gap: var(--space-3); }
+.goal-emoji { width: 44px; height: 44px; border-radius: 50%; background: var(--bg-surface-sunken); display: grid; place-items: center; font-size: 22px; flex-shrink: 0; color: var(--text-primary); }
+.goal-emoji svg, .goal-emoji [data-lucide] { width: 20px; height: 20px; }
+.goal-emoji--lg { width: 56px; height: 56px; font-size: 28px; }
+.goal-card-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.goal-card-name b { font-weight: 700; overflow-wrap: anywhere; }
+.goal-card-name small { color: var(--text-secondary); font-size: var(--text-sm); }
+.goal-card-pct { font-family: var(--font-family-display); font-weight: 800; flex-shrink: 0; }
+.goal-hero-saved { font-family: var(--font-family-display); font-size: var(--text-3xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.goal-bar { position: relative; height: 12px; border-radius: 6px; background: var(--bg-surface-dim); overflow: hidden; }
+.goal-bar-fill { display: block; height: 100%; background: var(--color-primary); border-radius: 6px; }
+.goal-bar i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--bg-surface); }
+.goal-ms { position: relative; height: 18px; font-size: var(--text-xs); color: var(--text-tertiary); font-weight: 600; }
+.goal-ms span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.goal-ms span.is-hit { color: var(--text-primary); }
+.goal-card-status { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.goal-card-next { color: var(--text-tertiary); font-weight: 500; }
+.is-ahead { color: var(--color-income-text); }
+.is-behind { color: var(--color-expense-text); }
+.is-paused { color: var(--color-warning-text); }
+.goal-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-full); border: 1px solid var(--color-border); background: var(--bg-surface); color: var(--text-primary); font: 600 var(--text-sm) var(--font-family-body); cursor: pointer; }
+.goal-chip svg, .goal-chip [data-lucide] { width: 16px; height: 16px; }
+.goal-chip.is-danger { color: var(--color-expense-text); }
+.goal-chip--streak { align-self: flex-start; min-height: 28px; padding: 0 var(--space-3); border: 0; background: var(--color-warning-bg); color: var(--color-warning-text); font-size: var(--text-xs); cursor: default; }
+.goal-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.goal-stamp { position: absolute; top: var(--space-4); right: var(--space-4); transform: rotate(-12deg); border: 2px solid var(--color-income-text); color: var(--color-income-text); border-radius: 10px; padding: 2px 10px; font: 800 var(--text-sm) var(--font-family-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.goal-stamp.is-new { animation: goal-stamp-in 0.6s var(--ease-spring); }
+@keyframes goal-stamp-in { from { transform: rotate(-30deg) scale(2); opacity: 0; } to { transform: rotate(-12deg) scale(1); opacity: 1; } }
+.goal-hero { position: relative; display: flex; flex-direction: column; gap: var(--space-2); }
+.goal-banner { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-income-bg); color: var(--color-income-text); font-size: var(--text-sm); margin-bottom: var(--space-3); }
+.goal-banner b { display: block; color: var(--text-primary); }
+.goals-section { margin-top: var(--space-6); }
+.goal-lines { padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.goal-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 56px; padding: var(--space-2) 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
+.goal-line + .goal-line { border-top: 1px solid var(--color-border); }
+button.goal-line { cursor: pointer; }
+.goal-line-main { display: flex; flex-direction: column; min-width: 0; }
+.goal-line-main b { font-weight: 600; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.goal-line-main small, .goal-line-planned { color: var(--text-tertiary); font-size: var(--text-xs); }
+.goal-line-end { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+.goal-line-amt { font-weight: 700; font-size: var(--text-sm); }
+.goal-pay { min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-full); border: 1px solid var(--color-border); background: var(--bg-surface-sunken); color: var(--text-primary); font: 700 var(--text-xs) var(--font-family-body); cursor: pointer; }
+.goals-note { color: var(--text-secondary); font-size: var(--text-sm); margin: var(--space-2) var(--space-1) 0; }
+.goals-quiet { color: var(--text-secondary); font-size: var(--text-sm); }
+.goals-account { display: flex; flex-direction: column; gap: var(--space-2); }
+.goals-kv { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); padding-left: 56px; color: var(--text-secondary); }
+.goals-kv b { color: var(--text-primary); }
+.goals-sheet-p { margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.55; }
+.goals-sheet-p b { color: var(--text-primary); }
+@media (prefers-reduced-motion: reduce) { .goal-stamp.is-new { animation: none; } }
+.goals-list > .card { margin-bottom: 0; }
+
+
+/* ── 1.5.0 (GL-5b): the new-goal flow ─────────────────────────────────────
+   A conversation without a message box: the typed line as a bubble, what was
+   read as pills, one question card at a time. A suggestion sits in a recessed
+   card with a sparkle and "Suggested"; the action is the main black button. */
+#goal-flow > .card, #goal-flow > section, #goal-flow > .gf-said { margin-bottom: var(--space-3); }
+.gf-ask { font: 700 var(--text-lg) var(--font-family-display); margin: 0 0 var(--space-2); color: var(--text-primary); }
+.gf-label { font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-2); }
+.gf-label--sp { margin-top: var(--space-5); }
+.gf-start .btn { width: 100%; }
+.gf-choice { display: flex; align-items: center; gap: var(--space-3); width: 100%; text-align: left; border: 0; color: var(--text-primary); font: inherit; cursor: pointer; }
+.gf-choice svg, .gf-choice [data-lucide] { width: 20px; height: 20px; color: var(--text-tertiary); flex-shrink: 0; }
+.gf-said { display: flex; justify-content: flex-end; }
+.gf-bubble { max-width: 85%; background: var(--color-primary); color: var(--text-on-primary); padding: var(--space-3) var(--space-4); border-radius: 18px 18px 4px 18px; font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.gf-known { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.gf-pill { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-full); background: var(--bg-surface-sunken); font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.gf-link { border: 0; background: none; padding: var(--space-2) 0; min-height: 44px; color: var(--text-secondary); font: 600 var(--text-sm) var(--font-family-body); text-decoration: underline; cursor: pointer; }
+.gf-money-row { display: flex; gap: var(--space-2); align-items: stretch; }
+.gf-money-row .form-control { flex: 1; min-width: 0; }
+.gf-ok { width: auto; padding: 0 var(--space-5); }
+.gf-month-pick { margin-top: var(--space-3); margin-bottom: 0; }
+.gf-kv { padding-left: 0; align-items: baseline; padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.gf-kv small { display: block; color: var(--text-tertiary); font-size: var(--text-xs); }
+.gf-kv .gf-link { min-height: 0; padding: 0; margin-left: var(--space-2); font-size: var(--text-xs); }
+.gf-room { border-top: 1px solid var(--color-border); margin-top: var(--space-1); padding-top: var(--space-2); color: var(--text-primary); font-weight: 700; }
+.gf-span { margin: 0 0 var(--space-2); }
+.gf-suggested { background: var(--bg-surface-sunken); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.gf-sugg-head { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.gf-sugg-head svg, .gf-sugg-head [data-lucide] { width: 16px; height: 16px; }
+.gf-sugg-main { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.gf-sugg-main b { font: 800 var(--text-lg) var(--font-family-display); }
+.gf-suggested .btn { width: 100%; margin-top: var(--space-2); }
+.goal-level { display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--space-3); border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
+.goal-level--ok { background: var(--color-income-bg); color: var(--color-income-text); }
+.goal-level--tight { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.goal-level--risk { background: var(--color-expense-bg); color: var(--color-expense-text); }
+.gf-why summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: var(--text-sm); color: var(--text-primary); }
+.gf-list { margin: 0 0 var(--space-3); padding-left: var(--space-5); color: var(--text-secondary); font-size: var(--text-sm); }
+.gf-name-row { display: grid; grid-template-columns: 88px 1fr; gap: var(--space-3); }
+.gf-emoji-input { text-align: center; font-size: 20px; }
+.gf-review .btn { width: 100%; margin-top: var(--space-3); }
+.gf-each { border-top: 1px solid var(--color-border); padding-top: var(--space-3); margin-top: var(--space-2); color: var(--text-primary); font-weight: 600; }
+
+
+/* ── 1.5.0 (GL-5c): suggestions, catch-up and re-check ─────────────────── */
+.goal-sugg-text { color: var(--text-primary); margin-bottom: 0; }
+.goal-chip[aria-pressed="true"] { background: var(--color-primary); color: var(--text-on-primary); border-color: var(--color-primary); }
+.goal-change { list-style: none; margin: 0; padding: var(--space-3); background: var(--bg-surface); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); font-weight: 600; }
+.goal-sugg-actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-1); }
+.goal-sugg-actions .btn { width: 100%; }
+.goal-sugg-actions .gf-link { align-self: center; }
+#goal-page > .goal-sugg { margin-top: var(--space-3); }
+.goal-sheet-btn { width: 100%; }
+
+
+/* ── 1.5.0 (GL-6): the new-month sheet ────────────────────────────────── */
+.gm-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-direction: column; }
+.gm-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
+.gm-row + .gm-row { border-top: 1px solid var(--color-border); }
+.gm-row .goal-card-name small { overflow-wrap: anywhere; }
+.gm-need { color: var(--text-primary); }

@@ -518,6 +518,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       case 'insights': // 1.2.2 (HG-7)
         viewModule = window.Views.InsightsView;
         break;
+      case 'goals': // 1.5.0 (GL-1)
+        viewModule = window.Views.GoalsView;
+        break;
+      case 'goal': // 1.5.0 (GL-5)
+        viewModule = window.Views.GoalView;
+        break;
+      case 'goal-new': // 1.5.0 (GL-5b)
+        viewModule = window.Views.GoalFlowView;
+        break;
       case 'edit-account':
         viewModule = window.Views.EditAccountView;
         break;

@@ -29,17 +29,17 @@ test.describe('Tab bar order', () => {
     await up.focus();
     await page.keyboard.press('Enter');
     await expect(up).toBeFocused();
-    await expect(page.locator('#sr-announcer')).toHaveText('Smart Insights is now in position 4 of 5.');
+    await expect(page.locator('#sr-announcer')).toHaveText('Smart Insights is now in position 5 of 6.');
     await page.keyboard.press('Enter');
     await expect(up).toBeFocused();
-    await expect(page.locator('#sr-announcer')).toHaveText('Smart Insights is now in position 3 of 5.');
-    expect(await tabs(page)).toEqual(['dashboard', 'transactions', 'insights', 'budget', 'analytics']);
+    await expect(page.locator('#sr-announcer')).toHaveText('Smart Insights is now in position 4 of 6.');
+    expect(await tabs(page)).toEqual(['dashboard', 'transactions', 'budget', 'insights', 'goals', 'analytics']);
     await expect(page.locator('#sr-announcer')).toHaveAttribute('aria-live', 'polite');
 
     await page.reload();
     await page.waitForSelector('#bottom-nav .nav-item');
     await page.waitForSelector('#splash-screen', { state: 'detached' });
-    expect(await tabs(page)).toEqual(['dashboard', 'transactions', 'insights', 'budget', 'analytics']);
+    expect(await tabs(page)).toEqual(['dashboard', 'transactions', 'budget', 'insights', 'goals', 'analytics']);
     // Home is still the start screen
     await page.goto('/');
     await page.waitForSelector('#splash-screen', { state: 'detached' });
@@ -54,16 +54,16 @@ test.describe('Tab bar order', () => {
       const r = e.getBoundingClientRect();
       return [Math.round(r.width), Math.round(r.height)];
     }));
-    expect(sizes).toHaveLength(8);
+    expect(sizes).toHaveLength(10); // 1.5.0 (GL-1): five movable tabs × up/down
     sizes.forEach(([w, h]) => { expect(w).toBeGreaterThanOrEqual(44); expect(h).toBeGreaterThanOrEqual(44); });
     await expect(page.locator('button[data-nav-move="up"][data-nav-view="transactions"]')).toBeDisabled();
     await expect(page.locator('button[data-nav-move="down"][data-nav-view="insights"]')).toBeDisabled();
 
     await page.locator('button[data-nav-move="down"][data-nav-view="transactions"]').click();
-    expect(await tabs(page)).toEqual(['dashboard', 'budget', 'transactions', 'analytics', 'insights']);
+    expect(await tabs(page)).toEqual(['dashboard', 'budget', 'transactions', 'goals', 'analytics', 'insights']);
     await page.locator('#btn-nav-order-reset').click();
     await expect(page.locator('#btn-nav-order-reset')).toHaveCount(0);
-    expect(await tabs(page)).toEqual(['dashboard', 'transactions', 'budget', 'analytics', 'insights']);
+    expect(await tabs(page)).toEqual(['dashboard', 'transactions', 'budget', 'goals', 'analytics', 'insights']);
     await expect(page.locator('#sr-announcer')).toHaveText('Default order restored.');
   });
 
@@ -79,6 +79,6 @@ test.describe('Tab bar order', () => {
     await page.mouse.down();
     await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 8 });
     await page.mouse.up();
-    await expect.poll(() => tabs(page)).toEqual(['dashboard', 'insights', 'transactions', 'budget', 'analytics']);
+    await expect.poll(() => tabs(page)).toEqual(['dashboard', 'insights', 'transactions', 'budget', 'goals', 'analytics']);
   });
 });

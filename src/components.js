@@ -48,13 +48,14 @@ window.Components = {
     TABS: {
       dashboard: { icon: 'home', labelKey: 'nav.dashboard' },
       transactions: { icon: 'list', labelKey: 'nav.history' },
-      budget: { icon: 'target', labelKey: 'nav.goals' },
+      budget: { icon: 'target', labelKey: 'nav.budget' }, // 1.5.0 (GL-1): the page once called Goals
+      goals: { icon: 'piggy-bank', labelKey: 'nav.goals' }, // 1.5.0 (GL-1): the savings Goals area
       analytics: { icon: 'pie-chart', labelKey: 'nav.analytics' },
       insights: { icon: 'lightbulb', labelKey: 'nav.insights' }
     },
     tabs() {
       const S = window.Store;
-      const order = S && S.getNavOrder ? S.getNavOrder() : ['transactions', 'budget', 'analytics', 'insights'];
+      const order = S && S.getNavOrder ? S.getNavOrder() : ['transactions', 'budget', 'goals', 'analytics', 'insights'];
       return ['dashboard'].concat(order).filter(v => this.TABS[v]).map(v => Object.assign({ view: v }, this.TABS[v]));
     },
     // What the mounted nav was built from: main.js rebuilds it when this changes.
@@ -93,21 +94,26 @@ window.Components = {
         </div>
 
         <div class="nav-pill">
+          <div class="nav-track" id="nav-track">
           ${this.tabs().map(tab => `
           <a href="#${tab.view}" class="nav-item touch-target" data-view="${tab.view}" aria-label="${window.I18n.t(tab.labelKey)}">
             <div class="nav-icon"><i data-lucide="${tab.icon}"></i></div>
             <div class="nav-item-indicator"></div>
           </a>`).join('')}
+          </div>
         </div>
         <button id="nav-fab-toggle" class="nav-fab touch-target" aria-label="${window.I18n.t('nav.toggleActions')}" aria-expanded="false" style="border: none; cursor: pointer;">
           <i data-lucide="plus" style="width: 28px; height: 28px;"></i>
         </button>
       `;
     },
+    // 1.5.0 (GL-5): a goal's own pages light the Goals tab
+    TAB_OF: { goal: 'goals', 'goal-new': 'goals' },
     updateActiveState(container, activeView) {
       const items = container.querySelectorAll('.nav-item');
+      const tabView = this.TAB_OF[activeView] || activeView;
       items.forEach(item => {
-        const isActive = item.dataset.view === activeView;
+        const isActive = item.dataset.view === tabView;
         item.classList.toggle('active', isActive);
         if (isActive) {
           item.setAttribute('aria-current', 'page');
@@ -117,6 +123,82 @@ window.Components = {
       });
       // v0.51: Close menu on view change
       this.closeMenu(container);
+      this._reveal(container); // 1.5.0 (GL-1)
+    },
+
+    // 1.5.0 (GL-1, docs/goals-plan.md): six tabs. When the pill would give a
+    // tab less than the 48 px target size (most phones), the track scrolls
+    // sideways: tabs are sized so the bar shows N and a half of them, a fade
+    // sits on each edge that hides tabs, and the current tab is kept in view.
+    MIN_TAB: 48,
+    _layout(container) {
+      const pill = container.querySelector('.nav-pill');
+      const track = container.querySelector('#nav-track');
+      if (!pill || !track) return;
+      const n = track.querySelectorAll('.nav-item').length;
+      // the track's width never depends on its tabs (flex: 1, min-width: 0),
+      // so it is measured as is and the class changes only when it must
+      const w = track.clientWidth;
+      const scroll = !!(w && n && w / n < this.MIN_TAB);
+      if (scroll) {
+        const visible = Math.floor(w / (this.MIN_TAB + 4) - 0.5) + 0.5;
+        const tw = (w / visible).toFixed(2) + 'px';
+        if (track.style.getPropertyValue('--nav-tab-w') !== tw) track.style.setProperty('--nav-tab-w', tw);
+      } else if (track.style.getPropertyValue('--nav-tab-w')) {
+        track.style.removeProperty('--nav-tab-w');
+      }
+      if (pill.classList.contains('nav-pill--scroll') !== scroll) pill.classList.toggle('nav-pill--scroll', scroll);
+      this._reveal(container);
+    },
+    _reveal(container, el) {
+      const track = container.querySelector('#nav-track');
+      if (!track) return;
+      const item = el || track.querySelector('.nav-item.active');
+      if (item && track.closest('.nav-pill--scroll')) {
+        const l = item.offsetLeft, r = l + item.offsetWidth;
+        if (l < track.scrollLeft) track.scrollLeft = l;
+        else if (r > track.scrollLeft + track.clientWidth) track.scrollLeft = r - track.clientWidth;
+      }
+      this._fades(track);
+    },
+    _fades(track) {
+      const on = !!track.closest('.nav-pill--scroll');
+      const max = track.scrollWidth - track.clientWidth;
+      track.toggleAttribute('data-fade-l', on && track.scrollLeft > 2);
+      track.toggleAttribute('data-fade-r', on && track.scrollLeft < max - 2);
+    },
+    _wireTrack(container) {
+      const track = container.querySelector('#nav-track');
+      const pill = container.querySelector('.nav-pill');
+      if (!track || !pill) return;
+      track.addEventListener('scroll', () => this._fades(track), { passive: true });
+      // arrow keys / Home / End move between tabs (the bar may hide some)
+      track.addEventListener('keydown', (e) => {
+        const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+        if (keys.indexOf(e.key) === -1) return;
+        const items = [...track.querySelectorAll('.nav-item')];
+        const i = items.indexOf(document.activeElement);
+        if (i === -1) return;
+        const j = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
+          : Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)));
+        e.preventDefault();
+        items[j].focus();
+        this._reveal(container, items[j]);
+      });
+      if (container._navRO) container._navRO.disconnect();
+      if (typeof ResizeObserver !== 'undefined') {
+        // the track's own width is what the tabs are sized from (it settles after the pill)
+        let lastW = -1;
+        container._navRO = new ResizeObserver(() => {
+          const w = track.clientWidth;
+          if (w === lastW) return;
+          lastW = w;
+          this._layout(container);
+        });
+        container._navRO.observe(pill);
+        container._navRO.observe(track);
+      }
+      this._layout(container);
     },
     toggleMenu(container) {
       const menu = container.querySelector('#nav-action-menu');
@@ -173,6 +255,7 @@ window.Components = {
         overlay.addEventListener('click', () => this.closeMenu(container));
       }
       if (window.Components.QuickAddCard) window.Components.QuickAddCard.attach(container); // 1.4.0 (QA-3)
+      this._wireTrack(container); // 1.5.0 (GL-1)
 
       const handleTabAction = (e, navItem) => {
         const targetView = navItem.dataset.view;
@@ -835,6 +918,7 @@ window.Components = {
       { id: 'editTx',     items: ['edit', 'scope', 'delete'] },
       { id: 'history',    items: ['swipe', 'bulk', 'periods', 'customRange', 'filterSort', 'summary'] },
       { id: 'goals',      items: ['limits', 'setLimit', 'rollover', 'progress'] },
+      { id: 'savings',    items: ['new', 'plan', 'paid', 'suggestions', 'manage'] }, // 1.5.0 (GL-7): the Goals tab
       { id: 'analytics',  items: ['filters', 'netBalance', 'netFlow', 'distribution'] },
       { id: 'loans',      items: ['open', 'simulate', 'advanced', 'results', 'saveTrack', 'trackPayment', 'manage'] },
       { id: 'categories', items: ['manage', 'fields', 'detailEdit', 'deleting'] },
@@ -1318,7 +1402,9 @@ window.Components = {
         ? `<div class="list-item-subtitle tx-before-opening" style="margin-top: 2px; font-size: 0.72rem; ${ELLIPSIS}">${window.I18n.t('history.beforeOpening')}</div>`
         : '';
 
-      const iconName = category ? category.icon : 'receipt';
+      // 1.5.0 (GL-5d): a goal's transfer names its goal (emoji + name) and wears the piggy bank
+      const goal = transaction.goalId && window.Store.getGoal ? window.Store.getGoal(transaction.goalId) : null;
+      const iconName = goal ? 'piggy-bank' : (category ? category.icon : 'receipt');
       const iconHtml = allowSwipe
         ? `<div class="list-item-icon tx-icon-flip${isSelected ? ' is-selected' : ''}${flip ? ` tx-flip-${flip}` : ''}" aria-hidden="true">
           <span class="tx-face tx-face-front${beforeOpening ? ' is-dim' : ''}"><i data-lucide="${iconName}"></i></span>
@@ -1334,7 +1420,7 @@ window.Components = {
         <div class="list-item-content" style="min-width: 0;${dimStyle}">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
             <div class="list-item-title" style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
-              <span class="tx-item-title-text" style="${ELLIPSIS}">${isOpeningBalance ? window.I18n.t('export.txType.opening_balance') : category ? esc(window.Store.categoryLabel(category)) : (transaction.transferRef ? window.I18n.t('common.transfer') : window.I18n.t('common.uncategorized'))}</span>
+              <span class="tx-item-title-text" style="${ELLIPSIS}">${isOpeningBalance ? window.I18n.t('export.txType.opening_balance') : goal ? esc(goal.emoji + ' ' + goal.name) : category ? esc(window.Store.categoryLabel(category)) : (transaction.transferRef ? window.I18n.t('common.transfer') : window.I18n.t('common.uncategorized'))}</span>
             </div>
             <div class="list-item-value ${amountClass}" style="flex-shrink: 0; white-space: nowrap;">${formattedAmount}</div>
           </div>

@@ -319,7 +319,7 @@ describe('widget percentages follow the UI language (1.0.1 BUG-09)', () => {
     W()._passMemo = {};
     const html = W().registry.budgets.render(instanceFor('budgets', 'large', {}), Store().getState());
     expect(html).toContain('di budget');
-    expect(html).toContain('+2 altri in Obiettivi');
+    expect(html).toContain('+2 altri in Budget');
     expect(html).not.toContain('budgeted');
   });
 });

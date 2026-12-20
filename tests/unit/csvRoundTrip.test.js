@@ -173,7 +173,7 @@ describe('CSV export/import round-trip (v0.68)', () => {
     });
 
     const csv = exportCsv();
-    expect(csv.split(/\r?\n/)[0].split(',').pop()).toBe('Attachments');
+    expect(csv.split(/\r?\n/)[0].split(',').slice(-2)).toEqual(['Attachments', 'GoalId']); // 1.5.0 (GL-7): GoalId appended
     window.Store.state.transactions = window.Store.state.transactions.filter(t => t.type === 'opening_balance');
     const { transactions } = window.StackdImport.buildTransactions(window.StackdImport.parseCSV(csv));
     const back = transactions.find(t => t.comment === 'with receipts');

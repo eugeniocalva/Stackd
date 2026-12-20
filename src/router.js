@@ -9,6 +9,9 @@ window.Router = {
     '#categories': 'categories',
     '#settings': 'settings',
     '#budget': 'budget',
+    '#goals': 'goals', // 1.5.0 (GL-1)
+    '#goal': 'goal', // 1.5.0 (GL-5): one goal (?id=)
+    '#goal-new': 'goal-new', // 1.5.0 (GL-5b): the new-goal flow (?edit=id)
     '#analytics': 'analytics',
     '#insights': 'insights', // 1.2.2 (HG-7): Smart Insights page (5th tab)
     '#edit-account': 'edit-account',
@@ -79,7 +82,7 @@ window.Router = {
   // Forms whose input would be lost by Back. debt-sim and the import views
   // are excluded: their drafts already survive Back (only their own close
   // button clears them).
-  FORM_VIEWS: ['add', 'edit', 'edit-account', 'edit-category'],
+  FORM_VIEWS: ['add', 'edit', 'edit-account', 'edit-category', 'goal-new'], // 1.5.0 (GL-5b)
   // Snapshot of the current form view taken on its first touch; reset ONLY on
   // a route change (not on same-view re-renders), so the draft restored after
   // the in-place add-category re-render still counts as unsaved.
