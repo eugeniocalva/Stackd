@@ -16,9 +16,11 @@ test.describe('Goals list and goal page', () => {
     await page.reload();
     await page.waitForSelector('#splash-screen', { state: 'detached' });
     // Two accounts and two goals: Car fund (6 months paid of 12, on track) and
-    // New laptop (Sep, Nov, Dec paid, Oct missed: 200 behind).
+    // New laptop (Sep, Nov, Dec paid, Oct missed: 200 behind). Two active goals
+    // need Pro (Q15); the free-plan gates have their own spec.
     await page.evaluate(() => {
       const S = window.Store;
+      S.dispatch('SET_PRO', { active: true });
       S.dispatch('ADD_ACCOUNT', { name: 'Main Bank', openingBalance: 4000, openingDate: '2026-01-01' });
       S.dispatch('ADD_ACCOUNT', { name: 'Savings', openingBalance: 6000, openingDate: '2026-01-01', type: 'Savings' });
       const id = n => S.getState().accounts.find(a => a.name === n).id;

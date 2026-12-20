@@ -356,6 +356,35 @@ word lists (Q8). Needed for 100 %:
 - 82 more strings in all five languages; e2e `goals_create.spec.js` (7 tests,
   clock pinned to 18 December 2026).
 
+**As built, slice 5c (2026-12-20, branch `goals`): suggestions, catch-up,
+re-check, the free plan.** Every one is a recessed Suggested card
+(`Views._Goals.sugg`); nothing changes before **See the change → Confirm**, and
+the result keeps Undo.
+- **Last month (Goals list, F17 / Q16):** "You stayed {amount} under your
+  budgets in {month}" (`Goals.leftover`) and "In {month}, {amount} of irregular
+  income came in" (`Goals.irregular`), each with its breakdown ("Why
+  {amount}?" holds "Only a month that has ended counts…"; "What counts as
+  irregular?"), a goal choice when there are several, All / Half for irregular
+  income, and **Not now** (`SET_GOAL_PREFS {dismiss}`, per month). Confirm =
+  `ADD_GOAL_ONE_OFF` with a dated note; Undo removes the one-off and offers the
+  card again (new `SET_GOAL_PREFS {undismiss}`).
+- **Catch up (goal page):** when the goal is behind and has months ahead, the
+  missed months' money is spread over them (cents on the last), previewed as
+  "1 Jan 2027: $200.00 → $300.00" with the room it costs; Confirm =
+  `UPDATE_GOAL` with the new unpaid months.
+- **Monthly re-check (goal page):** only when `Goals.recheck` says the level got
+  worse than at setup. Move the end / Lower the target / Keep as is, each
+  previewed with its new comfort badge; Keep = `SET_GOAL_LEVEL` (flagged again
+  only if it gets worse). When the monthly amount is more than the whole room
+  the sentence says so instead of "leaves $0.00".
+- **Free plan (Q10 / Q15):** `Pro.FREE_GOAL_LIMIT = 1` active goal,
+  `Pro.canAddGoal` (UI-only, like accounts). A new goal past it shows
+  `Views._proLockedPage('goals')`; Resume while another goal is active opens a
+  sheet: See Stack'd Pro, "Pause {other} and resume this one" (Undo swaps
+  back), or Keep it paused.
+- 46 more strings in all five languages; e2e `goals_suggestions.spec.js` (5);
+  `goals_manage.spec.js` now unlocks Pro for its two active goals.
+
 ### Phase 6 — Smart Insights and the new-month sheet (A7, A8)
 
 - **Insights family `goals`.** Its rules are: behind, now Tight / At risk, on track

@@ -4487,6 +4487,10 @@ window.Store = {
         if (p.income !== undefined) next.income = p.income;
         if (p.incomeAt !== undefined) next.incomeAt = p.incomeAt;
         if (p.monthSheetYm !== undefined) next.monthSheetYm = p.monthSheetYm;
+        // 1.5.0 (GL-5c): the Undo of an accepted suggestion offers it again
+        if (p.undismiss && Array.isArray(next.dismissed[p.undismiss.ym])) {
+          next.dismissed[p.undismiss.ym] = next.dismissed[p.undismiss.ym].filter(w => w !== p.undismiss.what);
+        }
         if (p.dismiss && this._goalYm(p.dismiss.ym)) {
           const list = (next.dismissed[p.dismiss.ym] || []).slice();
           if (!list.includes(p.dismiss.what)) list.push(p.dismiss.what);

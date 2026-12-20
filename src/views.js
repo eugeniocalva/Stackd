@@ -4261,6 +4261,26 @@ Object.assign(window.Views, {
       if (!C || !C.Toast) return;
       C.Toast.show(Object.assign({ text, sub }, undo ? { actionLabel: this.t('goals.undo'), onAction: undo } : {}));
     },
+    dayLabel(ymd) {
+      const [y, m, d] = String(ymd).split('-').map(Number);
+      try { return new Intl.DateTimeFormat(window.Store.getLocale(), { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d)); } catch (e) { return ymd; }
+    },
+    // 1.5.0 (GL-5c): a suggestion already answered this month
+    dismissed(ym, what) {
+      const d = window.Store.getGoalPrefs().dismissed || {};
+      return (d[ym] || []).includes(what);
+    },
+    // what a change does, before Confirm: [[label, from, to]…]
+    changes(rows) {
+      return `<ul class="goal-change">${rows.map(r => `<li>${esc(this.t('goals.change.row', { label: r[0], from: r[1], to: r[2] }))}</li>`).join('')}</ul>`;
+    },
+    // the recessed Suggested card (a suggestion, never an action by itself)
+    sugg(id, label, body) {
+      return `<section class="gf-suggested goal-sugg" id="${id}" aria-labelledby="${id}-h"><div class="gf-sugg-head" id="${id}-h"><i data-lucide="sparkles" aria-hidden="true"></i>${esc(label)}</div>${body}</section>`;
+    },
+    actions(confirmAttr, closeAttr) {
+      return `<div class="goal-sugg-actions"><button type="button" class="btn btn-primary" ${confirmAttr}>${this.t('goals.confirm')}</button><button type="button" class="btn btn-secondary" ${closeAttr}>${this.t('common.cancel')}</button></div>`;
+    },
     snapshot(id) {
       const g = window.Store.getGoal(id);
       return g ? JSON.parse(JSON.stringify(g)) : null;
@@ -4308,7 +4328,7 @@ Object.assign(window.Views, {
         </div>`;
       let body;
       if (tab === 'active') {
-        body = act.map(g => this._card(g)).join('') + this._accounts(act);
+        body = this._suggestions(act) + act.map(g => this._card(g)).join('') + this._accounts(act);
       } else {
         body = fin.length
           ? fin.map(g => this._card(g)).join('') + `<p class="goals-note">${t('goals.completed.note')}</p>`
@@ -4344,6 +4364,85 @@ Object.assign(window.Views, {
           ${streak}
         </a>`;
     },
+    // 1.5.0 (GL-5c, F17): last month's budget leftover and irregular income,
+    // offered to a goal. Only a month that has ended counts; the change is shown
+    // before Confirm and the result keeps Undo. Smart Insights only points here.
+    _sugg: null, // {what, goalId, amount, open} (session only)
+    _suggestions(act) {
+      const W = window.Goals;
+      const G = window.Views._Goals;
+      const active = act.filter(g => g.status === 'active');
+      if (!active.length || !W) return '';
+      const state = window.Store.getState();
+      const out = [];
+      const lo = W.leftover(state);
+      if (lo.total > 0 && !G.dismissed(lo.ym, 'leftover')) out.push(this._suggCard('leftover', lo, active));
+      const ir = W.irregular(state);
+      if (ir.total > 0 && !G.dismissed(ir.ym, 'irregular')) out.push(this._suggCard('irregular', ir, active));
+      return out.join('');
+    },
+    _suggCard(what, data, active) {
+      const G = window.Views._Goals;
+      const t = G.t.bind(G);
+      const S = window.Store;
+      const s = this._sugg && this._sugg.what === what ? this._sugg : { what };
+      const goal = active.find(g => g.id === s.goalId) || active[0];
+      const half = Math.round(data.total * 50) / 100;
+      const amount = s.amount > 0 ? s.amount : data.total;
+      const month = G.ymLabel(data.ym);
+      const cat = id => { const k = (S.getState().categories || []).find(x => x.id === id); return k ? S.categoryLabel(k) : ''; };
+      let body = `<p class="goals-sheet-p goal-sugg-text">${esc(t(what === 'leftover' ? 'goals.left.body' : 'goals.irr.body', { amount: G.money(data.total), month }))}</p>`;
+      if (what === 'leftover') {
+        body += `<details class="gf-why" id="goal-sugg-${what}-why"><summary>${esc(t('goals.left.why', { amount: G.money(data.total) }))}</summary>
+          <ul class="gf-list">${data.rows.map(r => `<li>${esc(t('goals.left.row', { name: cat(r.categoryId), limit: G.money(r.limit), spent: G.money(r.spent), diff: G.money(r.diff) }))}</li>`).join('')}</ul>
+          <p class="goals-sheet-p">${t('goals.left.only')}</p></details>`;
+      } else {
+        body += `<details class="gf-why" id="goal-sugg-${what}-why"><summary>${t('goals.irr.why')}</summary><p class="goals-sheet-p">${t('goals.irr.rule')}</p>
+          <ul class="gf-list">${data.rows.map(r => `<li>${esc(t('goals.irr.row', { date: G.dayLabel(r.date), name: r.note || cat(r.categoryId), amount: G.money(r.amount) }))}</li>`).join('')}</ul></details>`;
+      }
+      if (active.length > 1) {
+        body += `<div class="gf-label">${t('goals.pick.goal')}</div><div class="goal-chips">${active.map(g => `<button type="button" class="goal-chip" data-sg-what="${what}" data-sg-goal="${esc(g.id)}" aria-pressed="${g.id === goal.id}">${esc(g.emoji + ' ' + g.name)}</button>`).join('')}</div>`;
+      }
+      if (what === 'irregular' && half > 0 && half < data.total) {
+        body += `<div class="gf-label">${t('goals.pick.amount')}</div><div class="goal-chips">${[[data.total, 'goals.amt.all'], [half, 'goals.amt.half']].map(([v, k]) => `<button type="button" class="goal-chip" data-sg-what="${what}" data-sg-amount="${v}" aria-pressed="${v === amount}">${esc(t(k, { amount: G.money(v) }))}</button>`).join('')}</div>`;
+      }
+      if (s.open) {
+        const p = S.goalProgress(goal);
+        const same = goal.fromAccountId === goal.intoAccountId;
+        body += G.changes([[goal.emoji + ' ' + goal.name, G.money(p.saved), G.money(p.saved + amount)]]) +
+          `<p class="goals-note">${esc(same
+            ? t('goals.oneOff.setAside', { amount: G.money(amount), account: G.accountName(goal.intoAccountId) })
+            : t('goals.oneOff.transfer', { amount: G.money(amount), from: G.accountName(goal.fromAccountId), into: G.accountName(goal.intoAccountId) }))}</p>` +
+          G.actions(`data-sg-confirm="${what}"`, `data-sg-close="${what}"`);
+      } else {
+        body += `<div class="goal-sugg-actions"><button type="button" class="btn btn-primary" data-sg-see="${what}">${t('goals.see')}</button><button type="button" class="gf-link" data-sg-dismiss="${what}" data-sg-ym="${esc(data.ym)}">${t('goals.notNow')}</button></div>`;
+      }
+      return G.sugg('goal-sugg-' + what, t('goals.sugg.lastMonth'), body);
+    },
+    _confirmSugg(what) {
+      const G = window.Views._Goals;
+      const t = G.t.bind(G);
+      const S = window.Store;
+      const W = window.Goals;
+      const state = S.getState();
+      const data = what === 'leftover' ? W.leftover(state) : W.irregular(state);
+      const active = S.getGoals().filter(g => g.status === 'active');
+      const s = this._sugg || {};
+      const goal = active.find(g => g.id === s.goalId) || active[0];
+      if (!goal || !(data.total > 0)) return;
+      const amount = s.amount > 0 ? s.amount : data.total;
+      const note = t(what === 'leftover' ? 'goals.note.leftover' : 'goals.note.irregular', { month: G.ymLabel(data.ym) });
+      const before = new Set(goal.plan.map(l => l.id));
+      if (S.dispatch('ADD_GOAL_ONE_OFF', { goalId: goal.id, amount, note }) === false) return;
+      const after = S.getGoal(goal.id);
+      const line = after && after.plan.find(l => !before.has(l.id));
+      S.dispatch('SET_GOAL_PREFS', { dismiss: { ym: data.ym, what } });
+      this._sugg = null;
+      G.toast(t('goals.toast.added', { amount: G.money(amount), name: goal.name }), '', () => {
+        if (line) S.dispatch('UNMARK_GOAL_PAID', { goalId: goal.id, lineId: line.id });
+        S.dispatch('SET_GOAL_PREFS', { undismiss: { ym: data.ym, what } });
+      });
+    },
     // each account an active goal saves into: its balance, what goals hold, what's left
     _accounts(act) {
       const G = window.Views._Goals;
@@ -4366,6 +4465,15 @@ Object.assign(window.Views, {
         this.tab = b.dataset.goalsTab;
         window.Store.emit();
       }));
+      // 1.5.0 (GL-5c): the last-month suggestions
+      const sg = (what) => { if (!this._sugg || this._sugg.what !== what) this._sugg = { what }; return this._sugg; };
+      const each = (sel, fn) => root.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+      each('[data-sg-goal]', b => { sg(b.dataset.sgWhat).goalId = b.dataset.sgGoal; window.Store.emit(); });
+      each('[data-sg-amount]', b => { sg(b.dataset.sgWhat).amount = Number(b.dataset.sgAmount); window.Store.emit(); });
+      each('[data-sg-see]', b => { sg(b.dataset.sgSee).open = true; window.Store.emit(); });
+      each('[data-sg-close]', b => { sg(b.dataset.sgClose).open = false; window.Store.emit(); });
+      each('[data-sg-dismiss]', b => { this._sugg = null; window.Store.dispatch('SET_GOAL_PREFS', { dismiss: { ym: b.dataset.sgYm, what: b.dataset.sgDismiss } }); });
+      each('[data-sg-confirm]', b => this._confirmSugg(b.dataset.sgConfirm));
       if (window.StackdHydrateIcons) window.StackdHydrateIcons(root);
     }
   },
@@ -4415,9 +4523,115 @@ Object.assign(window.Views, {
           ${banner}
           ${hero}
           ${pausedNote}
+          ${this._recheckHtml(g)}
+          ${this._catchHtml(g, p)}
           ${lines}
           ${manage}
         </div>`;
+    },
+    // 1.5.0 (GL-5c): which suggestion on this page is open (session only)
+    _open: null, // {id, what: 'catch'|'move'|'lower'|'keep'}
+    // Catch up: the missed months' money spread over the months still ahead
+    _catchPlan(g) {
+      const cur = window.Views._Goals.curYm();
+      const months = g.plan.filter(l => l.kind === 'month' && !l.paid);
+      const missed = months.filter(l => l.ym < cur);
+      const fut = months.filter(l => l.ym >= cur);
+      if (g.status !== 'active' || !missed.length || !fut.length) return null;
+      const total = Math.round(missed.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+      const n = fut.length;
+      const add = Math.floor(total / n * 100) / 100;
+      const lines = fut.map((l, i) => ({ ym: l.ym, from: l.amount, amount: Math.round((l.amount + (i === n - 1 ? total - add * (n - 1) : add)) * 100) / 100 }));
+      return { total, n, add, lines };
+    },
+    _catchHtml(g, p) {
+      const G = window.Views._Goals;
+      const t = G.t.bind(G);
+      const c = p.diff < -0.004 ? this._catchPlan(g) : null;
+      if (!c) return '';
+      const open = this._open && this._open.id === g.id && this._open.what === 'catch';
+      let body = `<p class="goals-sheet-p goal-sugg-text">${esc(t(c.n === 1 ? 'goals.catch.body.one' : 'goals.catch.body.other', { amount: G.money(c.total), count: c.n }))}</p>`;
+      body += open
+        ? G.changes(c.lines.map(l => [G.firstLabel(l.ym), G.money(l.from), G.money(l.amount)])) +
+          `<p class="goals-note">${esc(t('goals.catch.room', { amount: G.money(c.add) }))}</p>` + G.actions('data-gv-confirm="catch"', 'data-gv-close')
+        : `<div class="goal-sugg-actions"><button type="button" class="btn btn-primary" data-gv-see="catch">${t('goals.see')}</button></div>`;
+      return G.sugg('goal-catch', t('goals.sugg.catch'), body);
+    },
+    // the monthly re-check: only when the goal's level got worse than at setup
+    _recheckHtml(g) {
+      const G = window.Views._Goals;
+      const t = G.t.bind(G);
+      const W = window.Goals;
+      if (g.status !== 'active' || !W) return '';
+      const r = W.recheck(g, window.Store.getState());
+      if (!r || !r.worse) return '';
+      const lvl = k => t('goals.level.' + k);
+      const sel = this._open && this._open.id === g.id && ['move', 'lower', 'keep'].includes(this._open.what) ? this._open.what : null;
+      let body = `<p class="goals-sheet-p goal-sugg-text">${esc(t(r.left < 0 ? 'goals.recheck.bodyOver' : 'goals.recheck.body', { name: g.name, level: lvl(r.now), monthly: G.money(r.monthly), left: G.money(Math.max(0, r.left)), room: G.money(r.room), was: lvl(r.was) }))}</p>`;
+      const opts = [];
+      if (r.move) opts.push(['move', t('goals.recheck.move', { month: G.ymLabel(r.move.lastYm) })]);
+      if (r.lower) opts.push(['lower', t('goals.recheck.lower', { amount: G.money(r.lower.target) })]);
+      opts.push(['keep', t('goals.recheck.keep')]);
+      body += `<div class="goal-chips">${opts.map(([k, l]) => `<button type="button" class="goal-chip" data-gv-pick="${k}" aria-pressed="${sel === k}">${esc(l)}</button>`).join('')}</div>`;
+      if (sel) {
+        let rows = [];
+        let level = r.now;
+        if (sel === 'move') { level = W.level(r.move.monthly, r.room); rows = [[t('goals.recheck.end'), G.ymLabel(r.lastYm), G.ymLabel(r.move.lastYm)], [t('goals.recheck.each'), G.money(r.monthly), G.money(r.move.monthly)]]; }
+        if (sel === 'lower') { level = W.level(r.lower.monthly, r.room); rows = [[t('goals.recheck.target'), G.money(g.target), G.money(r.lower.target)], [t('goals.recheck.each'), G.money(r.monthly), G.money(r.lower.monthly)]]; }
+        body += (rows.length
+          ? G.changes(rows) + `<div class="gf-sugg-main">${window.Views.GoalFlowView._levelBadge(level)}</div>`
+          : `<p class="goals-note">${t('goals.recheck.keepNote')}</p>`) + G.actions(`data-gv-confirm="${sel}"`, 'data-gv-close');
+      }
+      return G.sugg('goal-recheck', t('goals.sugg.recheck'), body);
+    },
+    _confirm(id, what) {
+      const G = window.Views._Goals;
+      const t = G.t.bind(G);
+      const S = window.Store;
+      const W = window.Goals;
+      const g = S.getGoal(id);
+      if (!g) return;
+      const snap = G.snapshot(id);
+      const undo = () => G.restore(snap);
+      this._open = null;
+      if (what === 'catch') {
+        const c = this._catchPlan(g);
+        if (!c || S.dispatch('UPDATE_GOAL', { goalId: id, plan: c.lines.map(l => ({ ym: l.ym, amount: l.amount })) }) === false) return;
+        G.toast(t('goals.toast.caughtUp'), '', undo);
+        return;
+      }
+      const r = W.recheck(g, S.getState());
+      if (!r) return;
+      let ok = false;
+      if (what === 'keep') ok = S.dispatch('SET_GOAL_LEVEL', { goalId: id, level: r.now }) !== false;
+      if (what === 'move' && r.move) ok = S.dispatch('UPDATE_GOAL', { goalId: id, plan: r.move.lines, level: W.level(r.move.monthly, r.room) }) !== false;
+      if (what === 'lower' && r.lower) ok = S.dispatch('UPDATE_GOAL', { goalId: id, target: r.lower.target, plan: r.lower.lines, level: W.level(r.lower.monthly, r.room) }) !== false;
+      if (ok) G.toast(t(what === 'keep' ? 'goals.toast.kept' : 'goals.toast.planChanged'), '', undo);
+      else S.emit();
+    },
+    // Q15: resuming while another goal is active asks for Pro, or to pause that one
+    _resumeGate(g, other) {
+      const G = window.Views._Goals;
+      const t = G.t.bind(G);
+      const S = window.Store;
+      window.Components.Modal.show({
+        title: esc(t('goals.resume.title', { name: g.name })),
+        content: `<div id="goal-resume-sheet"><p class="goals-sheet-p">${esc(t('goals.resume.body', { active: other.name }))}</p><button type="button" class="btn btn-secondary goal-sheet-btn" id="goal-swap">${esc(t('goals.resume.swap', { active: other.name }))}</button></div>`,
+        saveText: esc(t('pro.seePro')),
+        saveClass: 'btn-primary',
+        showCancel: true,
+        cancelText: esc(t('goals.resume.keep')),
+        onSave: (close) => { close(); window.Router.navigate('#purchases'); }
+      });
+      const swap = document.getElementById('goal-swap');
+      if (swap) swap.addEventListener('click', () => {
+        const a = G.snapshot(other.id);
+        const b = G.snapshot(g.id);
+        window.Components.Modal.hide();
+        S.dispatch('PAUSE_GOAL', { goalId: other.id });
+        S.dispatch('RESUME_GOAL', { goalId: g.id });
+        G.toast(t('goals.toast.swapped', { name: g.name, active: other.name }), '', () => { G.restore(a); G.restore(b); });
+      });
     },
     _lines(g, p) {
       const G = window.Views._Goals;
@@ -4493,6 +4707,12 @@ Object.assign(window.Views, {
       }));
       root.querySelectorAll('[data-unpay]').forEach(btn => btn.addEventListener('click', () => this._unpaySheet(id, btn.dataset.unpay)));
       root.querySelectorAll('[data-goal-act]').forEach(btn => btn.addEventListener('click', () => this._act(id, btn.dataset.goalAct)));
+      // 1.5.0 (GL-5c): catch-up and re-check — see the change, then Confirm
+      const open = (what) => { this._open = what ? { id, what } : null; S.emit(); };
+      root.querySelectorAll('[data-gv-see]').forEach(b => b.addEventListener('click', () => open(b.dataset.gvSee)));
+      root.querySelectorAll('[data-gv-pick]').forEach(b => b.addEventListener('click', () => open(b.dataset.gvPick)));
+      root.querySelectorAll('[data-gv-close]').forEach(b => b.addEventListener('click', () => open(null)));
+      root.querySelectorAll('[data-gv-confirm]').forEach(b => b.addEventListener('click', () => this._confirm(id, b.dataset.gvConfirm)));
     },
     _unpaySheet(id, lineId) {
       const G = window.Views._Goals;
@@ -4541,6 +4761,9 @@ Object.assign(window.Views, {
         return;
       }
       if (act === 'resume') {
+        const Pro = window.Pro;
+        const others = S.getGoals().filter(x => x.status === 'active' && x.id !== id);
+        if (Pro && Pro.FREE_GOAL_LIMIT && !Pro.isActive(S.getState()) && others.length >= Pro.FREE_GOAL_LIMIT) { this._resumeGate(g, others[0]); return; }
         if (S.dispatch('RESUME_GOAL', { goalId: id }) !== false) G.toast(t('goals.toast.resumed'), '', undo);
         return;
       }
@@ -4561,7 +4784,7 @@ Object.assign(window.Views, {
       if (act === 'cancel') confirm('goals.cancel.title', 'goals.cancel.body', 'goals.cancel.cta', 'CANCEL_GOAL', 'goals.toast.cancelled');
       if (act === 'delete') confirm('goals.delete.title', 'goals.delete.body', 'goals.manage.delete', 'DELETE_GOAL', 'goals.toast.deleted', () => leaveTo('#goals'));
     },
-    destroy() { this._celebrate = null; }
+    destroy() { this._celebrate = null; this._open = null; }
   },
 
   // 1.5.0 (GL-5b, docs/goals-plan.md Phase 5): the new-goal flow (#goal-new) and
@@ -4683,6 +4906,8 @@ Object.assign(window.Views, {
         return `<div class="container" id="goal-flow" style="padding-bottom: 100px;">${head}
           <div class="card goals-quiet" id="gf-no-accounts"><p class="goals-sheet-p">${t('goals.review.noAccounts')}</p><a href="#edit-account" class="btn btn-primary">${t('goals.review.addAccount')}</a></div></div>`;
       }
+      // 1.5.0 (GL-5c, Q15): one active goal on the free plan
+      if (!d.editId && window.Pro && window.Pro.canAddGoal && !window.Pro.canAddGoal(S.getState())) return window.Views._proLockedPage('goals', '#goals');
       if (d.editId && !S.getGoal(d.editId)) {
         return `<div class="container" id="goal-flow">${head}<div class="card goals-quiet" id="goal-missing">${t('goals.page.notFound')}</div></div>`;
       }
@@ -4890,6 +5115,7 @@ Object.assign(window.Views, {
       const t = G.t.bind(G);
       const S = window.Store;
       const d = this.d;
+      if (window.Views._attachProLocked(root, '#goals')) return;
       if (!d) return;
       if (window.StackdHydrateIcons) window.StackdHydrateIcons(root);
       const $ = sel => root.querySelector(sel);
@@ -11502,17 +11728,22 @@ Object.assign(window.Views, {
   _proLockedPage(feature, backHref) {
     const t = (k, p) => window.I18n.t(k, p);
     const Pro = window.Pro;
-    const isAcc = feature === 'accounts';
+    // 1.5.0 (GL-5c): goals join accounts and categories
+    const K = {
+      accounts: ['account.newTitle', 'pro.lockedAccountsTitle', 'pro.lockedAccountsBody'],
+      categories: ['form.newCategory', 'pro.lockedCategoriesTitle', 'pro.lockedCategoriesBody'],
+      goals: ['goals.new', 'pro.lockedGoalsTitle', 'pro.lockedGoalsBody']
+    }[feature] || ['form.newCategory', 'pro.lockedCategoriesTitle', 'pro.lockedCategoriesBody'];
     return `
       <div class="container" style="padding-bottom: 100px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4); margin-bottom: var(--space-6);">
-          <h1 class="header-title" style="margin: 0;">${isAcc ? t('account.newTitle') : t('form.newCategory')}</h1>
+          <h1 class="header-title" style="margin: 0;">${t(K[0])}</h1>
           <a href="${backHref}" data-router-leave aria-label="${t('common.close')}" class="page-close"><i data-lucide="x" aria-hidden="true"></i></a>
         </div>
         <div class="card card-elevated" id="pro-locked" data-feature="${feature}" style="padding: var(--space-6) var(--space-5); text-align: center;">
           <div class="list-item-icon" style="margin: 0 auto var(--space-4); width: 56px; height: 56px;" aria-hidden="true"><i data-lucide="lock" style="width: 26px; height: 26px;"></i></div>
-          <h2 class="header-title" style="margin: 0 0 var(--space-2); font-size: var(--text-xl);">${isAcc ? t('pro.lockedAccountsTitle') : t('pro.lockedCategoriesTitle')}</h2>
-          <p style="color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.6; margin: 0 0 var(--space-5);">${isAcc ? t('pro.lockedAccountsBody', { count: Pro.FREE_ACCOUNT_LIMIT }) : t('pro.lockedCategoriesBody')}</p>
+          <h2 class="header-title" style="margin: 0 0 var(--space-2); font-size: var(--text-xl);">${t(K[1])}</h2>
+          <p style="color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.6; margin: 0 0 var(--space-5);">${t(K[2], { count: Pro.FREE_ACCOUNT_LIMIT })}</p>
           <div style="display: flex; flex-direction: column; gap: var(--space-3);">
             <button type="button" class="btn btn-primary" id="pro-locked-cta">${t('pro.seePro')}</button>
             <button type="button" class="btn btn-secondary" id="pro-locked-back">${t('common.goBack')}</button>
