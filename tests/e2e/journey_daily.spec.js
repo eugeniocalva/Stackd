@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
 
 // User journey B2 — Marco, the daily logger (docs/user-journey/inventory.md,
-// steps M1…M16). The automated baseline of that journey: every step drives
+// steps M1…M20). The automated baseline of that journey: every step drives
 // the real UI (taps, forms, sheets, swipes and long presses through CDP
 // touch) in the inventory's order and asserts what its "Test checks" column
 // says. Each test() re-boots and re-seeds tools/seed.cjs (Main Bank, Revolut,
@@ -470,7 +470,7 @@ test.describe('Journey B2 — Marco, the daily logger', () => {
     expect(errors).toEqual([]);
   });
 
-  test('M12: Goals — the ring with Allocated, the rows, a slice tap shows its badge', async ({ page }) => {
+  test('M12: Budget — the ring with Allocated, the rows, a slice tap shows its badge', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e));
     await boot(page);
@@ -655,6 +655,72 @@ test.describe('Journey B2 — Marco, the daily logger', () => {
     await expect(page.locator('#widgets-grid')).not.toHaveClass(/is-editing/);
     expect(await page.evaluate(() => window.Store.getState().widgetEditMode)).toBe(false);
     await expect(page.locator('#widgets-grid [data-widget-action="remove"]')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  // 1.5.0 (GL-5): M17–M20 — Marco sets up a savings goal from one typed
+  // line. His salary is logged by hand (the seed has no recurring income), so
+  // the flow asks for the monthly income once and offers the salary it saw.
+  test('M17–M20: a goal from one line, the plan, Approve; Mark paid → a transfer in History; the Goals card', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e));
+    await boot(page);
+
+    // M17 — the Goals tab, empty; New goal; the example line
+    await goTab(page, '#goals', 'goals');
+    await expect(page.locator('#router-view')).toContainText('No goals yet');
+    await page.click('#btn-goal-new');
+    await expect(page.locator('#goal-flow')).toBeVisible();
+    await page.click('[data-gf-ex="0"]'); // €3,000 for a holiday next summer
+    await expect(page.locator('#gf-read')).toContainText('€3,000.00');
+    await expect(page.locator('#gf-read')).toContainText('Summer holiday');
+    // a season leaves the month to pick (next summer = June–August 2027)
+    await expect(page.locator('#gf-q')).toContainText('Which one?');
+    await page.getByRole('button', { name: 'August 2027' }).click();
+    // Savings-type accounts first
+    await expect(page.locator('[data-gf-into]').first()).toHaveText('Savings');
+    await page.locator('[data-gf-into]').first().click();
+    // no recurring income: it asks once and offers the salary logged by hand
+    await expect(page.locator('#gf-q')).toContainText('didn’t find a recurring income');
+    await expect(page.locator('[data-gf-income]')).toContainText('€3,250.00');
+    await page.click('[data-gf-income]');
+    expect(await page.evaluate(() => window.Store.getGoalPrefs().income)).toBe(3250);
+
+    // M18 — the typical month, the Suggested plan, Review, Approve
+    await expect(page.locator('#gf-typical')).toContainText('the income you gave');
+    await expect(page.locator('#gf-suggested .goal-level')).toBeVisible();
+    await expect(page.locator('#gf-monthly')).toHaveText('€334.00 a month for 9 months');
+    await page.click('#gf-setup');
+    await expect(page.locator('#gf-review')).toBeVisible();
+    await expect(page.locator('#gf-r-from')).toHaveValue(await accountId(page, 'Main Bank'));
+    await page.click('#gf-approve');
+    await expect(page.locator('#goal-page')).toBeVisible();
+    await expect(page.locator('#app-toast')).toContainText('Summer holiday is set up');
+    const g = await page.evaluate(() => { const x = window.Store.getGoals()[0]; return [x.target, x.plan.length, x.plan[0].ym, x.plan[x.plan.length - 1].ym]; });
+    expect(g).toEqual([3000, 9, '2026-12', '2027-08']);
+    expect(await page.evaluate(() => window.Store.getState().transactions.filter(t => t.goalId).length)).toBe(0);
+
+    // M19 — Mark paid on the first month: one transfer Main Bank → Savings
+    const bank0 = await balanceOf(page, 'Main Bank');
+    const sav0 = await balanceOf(page, 'Savings');
+    await page.locator('[data-pay]').first().click();
+    await expect(page.locator('#goal-saved')).toHaveText('€334.00');
+    await expect(page.locator('#app-toast')).toContainText('€334.00 marked paid');
+    const legs = await page.evaluate(() => window.Store.getState().transactions.filter(t => t.goalId).map(t => t.type).sort());
+    expect(legs).toEqual(['expense', 'income']);
+    // paid ahead of its month, the transfer is dated today
+    expect(await page.evaluate(() => [...new Set(window.Store.getState().transactions.filter(t => t.goalId).map(t => t.date))])).toEqual([TODAY_YMD]);
+    expect(await balanceOf(page, 'Main Bank')).toBeCloseTo(bank0 - 334, 2);
+    expect(await balanceOf(page, 'Savings')).toBeCloseTo(sav0 + 334, 2);
+
+    // M20 — the transfer reads as the goal in History; the Goals card
+    await goTab(page, '#transactions', 'transactions');
+    await expect(page.locator('#history-list')).toContainText('Summer holiday');
+    await goTab(page, '#goals', 'goals');
+    const card = page.locator('.goal-card', { hasText: 'Summer holiday' });
+    await expect(card).toBeVisible();
+    await expect(card).toContainText('€334.00');
+    await expect(page.locator('#goals-tab-active')).toHaveText('Active · 1');
     expect(errors).toEqual([]);
   });
 });
