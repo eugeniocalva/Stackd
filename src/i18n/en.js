@@ -155,7 +155,7 @@ window.I18n.dicts.en = {
   'goals.level.ok': "Comfortable",
   'goals.level.tight': "Tight",
   'goals.level.risk': "At risk",
-  'goals.flow.noRoom': "No room to save right now: fixed and flexible costs take all the money in.",
+  'goals.flow.noRoom': "No room to save right now: what goes out each month, other goals included, takes all the money in.",
   'goals.flow.move': "Move to {month}",
   'goals.flow.lower': "Lower to {amount}",
   'goals.flow.why': "Why this number?",
@@ -234,6 +234,8 @@ window.I18n.dicts.en = {
   'goals.toast.added': "{amount} added to {name}",
   'goals.note.leftover': "Budget leftover, {month}",
   'goals.note.irregular': "Irregular income, {month}",
+  'goals.tx.partOf': "Part of {name}",
+  'goals.tx.open': "Open goal",
   'nav.analytics': 'Analytics',
   'nav.insights': 'Smart Insights', // 1.2.2 (HG-7)
   'nav.toggleActions': 'Toggle Actions',

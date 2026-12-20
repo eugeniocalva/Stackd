@@ -152,7 +152,7 @@ window.I18n.dicts.es = {
   'goals.level.ok': "Cómodo",
   'goals.level.tight': "Justo",
   'goals.level.risk': "En riesgo",
-  'goals.flow.noRoom': "Ahora no hay margen de ahorro: los gastos fijos y variables se llevan todos los ingresos.",
+  'goals.flow.noRoom': "Ahora no hay margen de ahorro: lo que sale cada mes, otros objetivos incluidos, se lleva todos los ingresos.",
   'goals.flow.move': "Pasar a {month}",
   'goals.flow.lower': "Bajar a {amount}",
   'goals.flow.why': "¿Por qué esta cifra?",
@@ -231,6 +231,8 @@ window.I18n.dicts.es = {
   'goals.toast.added': "{amount} añadidos a {name}",
   'goals.note.leftover': "Sobrante de presupuestos, {month}",
   'goals.note.irregular': "Ingresos irregulares, {month}",
+  'goals.tx.partOf': "Forma parte de {name}",
+  'goals.tx.open': "Abrir objetivo",
   'nav.analytics': 'Estadísticas',
   'nav.insights': 'Consejos inteligentes', // 1.2.2 (HG-7)
   'nav.toggleActions': 'Menú de acciones',

@@ -152,7 +152,7 @@ window.I18n.dicts.fr = {
   'goals.level.ok': "Confortable",
   'goals.level.tight': "Serré",
   'goals.level.risk': "À risque",
-  'goals.flow.noRoom': "Aucune marge d’épargne pour l’instant : dépenses fixes et variables prennent toutes les entrées.",
+  'goals.flow.noRoom': "Aucune marge d’épargne pour l’instant : ce qui sort chaque mois, autres objectifs compris, prend toutes les entrées.",
   'goals.flow.move': "Repousser à {month}",
   'goals.flow.lower': "Réduire à {amount}",
   'goals.flow.why': "Pourquoi ce chiffre ?",
@@ -231,6 +231,8 @@ window.I18n.dicts.fr = {
   'goals.toast.added': "{amount} ajouté à {name}",
   'goals.note.leftover': "Reste des budgets, {month}",
   'goals.note.irregular': "Revenus irréguliers, {month}",
+  'goals.tx.partOf': "Fait partie de {name}",
+  'goals.tx.open': "Ouvrir l’objectif",
   'nav.analytics': 'Statistiques',
   'nav.insights': 'Astuces intelligentes', // 1.2.2 (HG-7)
   'nav.toggleActions': "Menu des actions",

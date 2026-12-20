@@ -385,6 +385,21 @@ the result keeps Undo.
 - 46 more strings in all five languages; e2e `goals_suggestions.spec.js` (5);
   `goals_manage.spec.js` now unlocks Pro for its two active goals.
 
+**As built, slice 5d (2026-12-20, branch `goals`): History and polish.**
+- A goal's transfer reads as its goal in every transaction list
+  (`Components.TransactionItem`: the goal's emoji + name as the title, the
+  piggy-bank icon); the edit form shows "Part of {goal} · Open goal"
+  (`#tx-goal-link`, a `data-router-leave` link, so a changed form still asks
+  first). Edits there are followed by the goal (Q4, Phase 2).
+- Reflow at 200 % text at 360 px: the list, the goal page, the plan and the
+  review never scroll sideways (e2e). Dark theme checked on the list, the goal
+  page and the flow.
+- The no-room sentence now covers other goals taking the room.
+
+**Phase 5 status:** built and tested (24 Goals e2e tests in three specs).
+Still open for 100 %: the UX designer's feedback, and the device checks (money
+pad and keyboard on iOS, Back on Android, the tab bar by touch).
+
 ### Phase 6 — Smart Insights and the new-month sheet (A7, A8)
 
 - **Insights family `goals`.** Its rules are: behind, now Tight / At risk, on track

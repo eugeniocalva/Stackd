@@ -2743,6 +2743,16 @@ window.Views = {
             <span>${window.I18n.t('debt.track.banner', { name: esc(loanTrack.name), amount: window.Store.formatCurrency(loanTrack.amountC / 100) })}</span>
           </p>` : '';
 
+      // 1.5.0 (GL-5d, Q4): a goal's transfer says which goal it pays into; an
+      // edit here is followed by the goal (Store._syncGoalLinks)
+      const txGoal = txToEdit && txToEdit.goalId ? window.Store.getGoal(txToEdit.goalId) : null;
+      const goalBanner = txGoal ? `
+          <p id="tx-goal-link" style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); text-align: center; overflow-wrap: anywhere;">
+            <i data-lucide="piggy-bank" aria-hidden="true" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+            <span>${esc(window.I18n.t('goals.tx.partOf', { name: txGoal.emoji + ' ' + txGoal.name }))}</span>
+            <a href="#goal?id=${encodeURIComponent(txGoal.id)}" data-router-leave style="color: var(--text-primary); font-weight: 600;">${window.I18n.t('goals.tx.open')}</a>
+          </p>` : '';
+
       if (window._pendingCategorySelection) {
         initialCategory = window._pendingCategorySelection;
         delete window._pendingCategorySelection;
@@ -2781,6 +2791,7 @@ window.Views = {
           ${isEdit && initialType==='transfer' ? `<input type="hidden" id="tx-transfer-ref" value="${txToEdit.transferRef}">` : ''}
           
           ${loanTrackBanner}
+          ${goalBanner}
           <!-- Large Amount Input -->
           <div class="amount-input-group">
             <span id="currency-symbol" style="color: var(--text-tertiary); font-size: var(--text-2xl); font-family: var(--font-family-display);" aria-hidden="true">${window.Store.getCurrencySymbol(window.Store.getAccountCurrency(initialAccount))}</span>

@@ -137,4 +137,34 @@ test.describe('Goals list and goal page', () => {
     await page.locator('#goal-page a.page-close').click();
     await expect(page.locator('#goals-tab-done')).toHaveText('Completed · 1');
   });
+
+  test('History names the goal on its transfer; the edit form links back to the goal', async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => { window.location.hash = '#transactions'; });
+    const row = page.locator('.tx-item-title-text', { hasText: '💻 New laptop' }).first();
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(page.locator('#tx-goal-link')).toContainText('Part of 💻 New laptop');
+    await page.locator('#tx-goal-link a').click();
+    await expect(page.locator('#goal-page')).toContainText('New laptop');
+  });
+
+  test('reflows at 200 % text at 360 px: no sideways scroll on the list or the goal page', async ({ page }) => {
+    await boot(page);
+    await page.setViewportSize({ width: 360, height: 780 });
+    const overflow = (sel) => page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      return { el: el.scrollWidth - el.clientWidth, doc: document.documentElement.scrollWidth - window.innerWidth };
+    }, sel);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.waitForTimeout(200);
+    let o = await overflow('#goals-page');
+    expect(o.el).toBeLessThanOrEqual(1);
+    expect(o.doc).toBeLessThanOrEqual(1);
+    await page.locator('.goal-card', { hasText: 'New laptop' }).click();
+    await page.waitForSelector('#goal-page');
+    o = await overflow('#goal-page');
+    expect(o.el).toBeLessThanOrEqual(1);
+    expect(o.doc).toBeLessThanOrEqual(1);
+  });
 });

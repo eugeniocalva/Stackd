@@ -162,4 +162,22 @@ test.describe('New goal flow', () => {
     expect(g.paid).toEqual([['2027-01', 375]]);
     expect(g.unpaid).toBe(7);
   });
+
+  test('reflows at 200 % text at 360 px: the plan and the review never scroll sideways', async ({ page }) => {
+    await boot(page);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.locator('#gf-text').fill('5000 for a new car by March 2027');
+    await page.locator('#gf-continue').click();
+    await page.locator('[data-gf-into]').first().click();
+    const overflow = () => page.evaluate(() => {
+      const el = document.getElementById('goal-flow');
+      return Math.max(el.scrollWidth - el.clientWidth, document.documentElement.scrollWidth - window.innerWidth);
+    });
+    await expect(page.locator('#gf-suggested')).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    await page.locator('#gf-setup').click();
+    await expect(page.locator('#gf-review')).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+  });
 });

@@ -1401,7 +1401,9 @@ window.Components = {
         ? `<div class="list-item-subtitle tx-before-opening" style="margin-top: 2px; font-size: 0.72rem; ${ELLIPSIS}">${window.I18n.t('history.beforeOpening')}</div>`
         : '';
 
-      const iconName = category ? category.icon : 'receipt';
+      // 1.5.0 (GL-5d): a goal's transfer names its goal (emoji + name) and wears the piggy bank
+      const goal = transaction.goalId && window.Store.getGoal ? window.Store.getGoal(transaction.goalId) : null;
+      const iconName = goal ? 'piggy-bank' : (category ? category.icon : 'receipt');
       const iconHtml = allowSwipe
         ? `<div class="list-item-icon tx-icon-flip${isSelected ? ' is-selected' : ''}${flip ? ` tx-flip-${flip}` : ''}" aria-hidden="true">
           <span class="tx-face tx-face-front${beforeOpening ? ' is-dim' : ''}"><i data-lucide="${iconName}"></i></span>
@@ -1417,7 +1419,7 @@ window.Components = {
         <div class="list-item-content" style="min-width: 0;${dimStyle}">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
             <div class="list-item-title" style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
-              <span class="tx-item-title-text" style="${ELLIPSIS}">${isOpeningBalance ? window.I18n.t('export.txType.opening_balance') : category ? esc(window.Store.categoryLabel(category)) : (transaction.transferRef ? window.I18n.t('common.transfer') : window.I18n.t('common.uncategorized'))}</span>
+              <span class="tx-item-title-text" style="${ELLIPSIS}">${isOpeningBalance ? window.I18n.t('export.txType.opening_balance') : goal ? esc(goal.emoji + ' ' + goal.name) : category ? esc(window.Store.categoryLabel(category)) : (transaction.transferRef ? window.I18n.t('common.transfer') : window.I18n.t('common.uncategorized'))}</span>
             </div>
             <div class="list-item-value ${amountClass}" style="flex-shrink: 0; white-space: nowrap;">${formattedAmount}</div>
           </div>
