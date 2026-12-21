@@ -31,7 +31,9 @@ test.describe('New goal flow', () => {
       const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
       const series = (type, amount, cat, day) => {
         const seriesId = window.StackdDB.generateId();
-        months.forEach(m => row(type, amount, cat, `${m}-${day}`, '', { seriesId, frequency: 'monthly', interval: 1, startDate: `2026-07-${day}`, endDate: `2026-12-${day}`, anchorDay: Number(day) }));
+        // 1.5.0 (GL-9): the series run on into next year, as the app materializes them
+        months.concat(['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06'])
+          .forEach(m => row(type, amount, cat, `${m}-${day}`, '', { seriesId, frequency: 'months', interval: 1, startDate: `2026-07-${day}`, endDate: `2027-06-${day}`, anchorDay: Number(day) }));
       };
       if (!o.noSalary) series('income', 3850, 'cat_salary', '01');
       else months.forEach(m => row('income', 3850, 'cat_salary', `${m}-01`));
@@ -71,7 +73,8 @@ test.describe('New goal flow', () => {
     await expect(page.locator('#gf-why')).toContainText('Car repair');
     await expect(page.locator('#gf-why')).toContainText('irregular income, about $200.00 a month');
     await page.locator('#gf-setup').click();
-    await expect(page.locator('#gf-note')).toHaveText('Stack’d plans 8 monthly transfers. Each one is added to History when you mark it paid.');
+    await expect(page.locator('#gf-note')).toHaveText('Stack’d plans 8 monthly payments. Each time you mark one paid, you say which account the money came from.');
+    await expect(page.locator('#gf-r-from')).toHaveCount(0); // GL-9: one account, Saved in
     await page.locator('#gf-approve').click();
     await expect(page.locator('#goal-page')).toBeVisible();
     await expect(page.locator('#goal-page')).toContainText('Summer holiday');
@@ -202,15 +205,42 @@ test.describe('New goal flow', () => {
     await expect(page.locator('#gf-q')).toContainText('By when?');
   });
 
-  test('saving into the From account says nothing moves between accounts', async ({ page }) => {
+  // 1.5.0 (GL-9, owner 2026-12-21): a goal has one account, "Saved in"; a
+  // bank's savings pot inside Main Bank is paid as "Already in Main Bank"
+  test('a goal saved in Main Bank (a savings pot): Mark paid records money already there, nothing moves', async ({ page }) => {
     await boot(page);
     await page.locator('[data-gf-ex="1"]').click();
     await page.getByRole('button', { name: 'Main Bank' }).click();
     await page.locator('#gf-setup').click();
-    await expect(page.locator('#gf-r-from')).toHaveValue(await page.evaluate(() => window.Store.getState().accounts.find(a => a.name === 'Savings').id));
-    await page.locator('#gf-r-from').selectOption({ label: 'Main Bank' });
-    await expect(page.locator('#gf-same')).toContainText('Saving inside Main Bank');
-    await expect(page.locator('#gf-note')).toContainText('monthly set-asides in Main Bank');
+    await expect(page.locator('#gf-r-from')).toHaveCount(0);
+    await expect(page.locator('label[for="gf-r-into"]')).toHaveText('Saved in');
+    await page.locator('#gf-approve').click();
+    const n0 = await page.evaluate(() => window.Store.getState().transactions.length);
+    await page.locator('[data-pay]').first().click();
+    await page.locator('#gp-from-0').selectOption({ label: 'Already in Main Bank' });
+    await page.locator('#modal-save-btn').click();
+    await expect(page.locator('.goal-line--paid').first()).toContainText('Set aside');
+    expect(await page.evaluate(() => window.Store.getState().transactions.length)).toBe(n0);
+  });
+
+  test('leaving the flow drops the draft; New goal starts clean', async ({ page }) => {
+    await boot(page);
+    await page.locator('#gf-emergency').click();
+    await expect(page.locator('#gf-q')).toBeVisible();
+    await page.locator('#bottom-nav .nav-item[data-view="dashboard"]').click();
+    await expect(page.locator('#goal-flow')).toHaveCount(0);
+    await page.evaluate(() => { window.location.hash = '#goals'; });
+    await page.locator('#btn-goal-new').click();
+    await expect(page.locator('#gf-text')).toBeVisible();
+    await expect(page.locator('#gf-emergency')).toBeVisible();
+    await expect(page.locator('#gf-q')).toHaveCount(0);
+  });
+
+  test('a step shows the page first: focus goes to its question, never into a field', async ({ page }) => {
+    await boot(page);
+    await page.locator('#gf-emergency').click();
+    await expect(page.locator('#gf-q-title')).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement && document.activeElement.matches('input, textarea, select'))).toBe(false);
   });
 
   test('Review checks the name; ✕ after an answer asks before discarding', async ({ page }) => {
@@ -234,6 +264,7 @@ test.describe('New goal flow', () => {
     await page.locator('#gf-setup').click();
     await page.locator('#gf-approve').click();
     await page.locator('[data-pay]').first().click(); // January, paid early
+    await page.locator('#modal-save-btn').click(); // GL-9: from the account last used
     await page.locator('[data-goal-act="edit"]').click();
     await expect(page.locator('#gf-review')).toBeVisible();
     await page.locator('#gf-r-target').fill('3750');

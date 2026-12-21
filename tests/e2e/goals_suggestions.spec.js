@@ -32,7 +32,9 @@ test.describe('Goals suggestions and the free plan', () => {
       const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
       const series = (type, amount, cat, day) => {
         const seriesId = window.StackdDB.generateId();
-        months.forEach(m => row(type, amount, cat, `${m}-${day}`, '', { seriesId, frequency: 'monthly', interval: 1, startDate: `2026-07-${day}`, endDate: `2026-12-${day}`, anchorDay: Number(day) }));
+        // 1.5.0 (GL-9): the series run on into next year, as the app materializes them
+        months.concat(['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06'])
+          .forEach(m => row(type, amount, cat, `${m}-${day}`, '', { seriesId, frequency: 'months', interval: 1, startDate: `2026-07-${day}`, endDate: `2027-06-${day}`, anchorDay: Number(day) }));
       };
       series('income', 3850, 'cat_salary', '01');
       series('expense', 1100, 'cat_rent', '02');

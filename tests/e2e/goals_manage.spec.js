@@ -23,6 +23,7 @@ test.describe('Goals list and goal page', () => {
       S.dispatch('SET_PRO', { active: true });
       S.dispatch('ADD_ACCOUNT', { name: 'Main Bank', openingBalance: 4000, openingDate: '2026-01-01' });
       S.dispatch('ADD_ACCOUNT', { name: 'Savings', openingBalance: 6000, openingDate: '2026-01-01', type: 'Savings' });
+      S.dispatch('ADD_ACCOUNT', { name: 'Revolut', openingBalance: 800, openingDate: '2026-01-01' });
       const id = n => S.getState().accounts.find(a => a.name === n).id;
       const cur = S._todayYMD().slice(0, 7);
       const months = (from, n, amount) => Array.from({ length: n }, (_, i) => ({ ym: S._goalYmAdd(from, i), amount }));
@@ -59,12 +60,18 @@ test.describe('Goals list and goal page', () => {
     await expect(page.locator('#bottom-nav .nav-item[data-view="goals"]')).toHaveClass(/active/);
   });
 
-  test('Mark paid adds one transfer and catches up; Undo takes it back', async ({ page }) => {
+  test('Mark paid asks where it came from, adds one transfer and catches up; Undo takes it back', async ({ page }) => {
     await boot(page);
     await page.locator('.goal-card', { hasText: 'New laptop' }).click();
     await expect(page.locator('#goal-status')).toHaveText('$200.00 behind');
     const before = await goalTx(page);
     await page.locator('[data-pay]').first().click(); // the missed month (3 months ago + 1)
+    // 1.5.0 (GL-9): the sheet — the account last used first, the month's amount filled in
+    await expect(page.locator('#goal-pay-sheet')).toBeVisible();
+    await expect(page.locator('#gp-from-0 option:checked')).toHaveText('Main Bank');
+    await expect(page.locator('#gp-amt-0')).toHaveValue('200');
+    await expect(page.locator('#gp-from-0 option').last()).toHaveText('Already in Savings');
+    await page.locator('#modal-save-btn').click();
     await expect(page.locator('#goal-status')).toHaveText('On track');
     await expect(page.locator('#goal-saved')).toHaveText('$800.00');
     expect(await goalTx(page)).toBe(before + 2); // the two legs of one transfer
@@ -90,6 +97,63 @@ test.describe('Goals list and goal page', () => {
     await expect(page.locator('#app-toast')).toContainText('marked as not paid');
   });
 
+  // 1.5.0 (GL-9, owner 2026-12-21): one month from several accounts; less
+  // than the month leaves it part-paid, the rest added later
+  test('a month paid from two accounts, part-paid first, then the rest', async ({ page }) => {
+    await boot(page);
+    await page.locator('.goal-card', { hasText: 'New laptop' }).click();
+    const before = await goalTx(page);
+    await page.locator('[data-pay]').first().click();
+    await page.locator('#gp-amt-0').fill('120');
+    await page.locator('#gp-add').click();
+    await expect(page.locator('#gp-from-1 option:checked')).toHaveText('Revolut');
+    await page.locator('#gp-amt-1').fill('50');
+    await page.locator('#modal-save-btn').click();
+    await expect(page.locator('.goal-line--part')).toContainText('$170.00 of $200.00');
+    await expect(page.locator('.goal-line--part')).toContainText('Main Bank, Revolut');
+    await expect(page.locator('#goal-status')).toHaveText('$30.00 behind');
+    expect(await goalTx(page)).toBe(before + 4);
+    await page.locator('.goal-line--part [data-pay]').click();
+    await expect(page.locator('#goal-pay-sheet')).toContainText('$170.00 is in already. $30.00 is still to pay this month.');
+    await expect(page.locator('#gp-from-0 option:checked')).toHaveText('Revolut'); // the account used last
+    await expect(page.locator('#gp-amt-0')).toHaveValue('30');
+    await page.locator('#modal-save-btn').click();
+    await expect(page.locator('#goal-status')).toHaveText('On track');
+    await expect(page.locator('.goal-line--part')).toHaveCount(0);
+    expect(await goalTx(page)).toBe(before + 6);
+    // Mark as not paid takes every payment of the month out
+    await page.locator('[data-unpay]').nth(1).click();
+    await expect(page.locator('#goal-unpay-sheet li')).toHaveCount(3);
+    await page.locator('#modal-delete-btn').click();
+    await expect(page.locator('#goal-status')).toHaveText('$200.00 behind');
+    expect(await goalTx(page)).toBe(before);
+  });
+
+  test('a transfer already in History can count for a month, and only loses the goal when unpaid', async ({ page }) => {
+    await boot(page);
+    const ref = await page.evaluate(() => {
+      const S = window.Store;
+      const id = n => S.getState().accounts.find(a => a.name === n).id;
+      S.dispatch('ADD_TRANSFER', { amount: 200, expenseAccountId: id('Revolut'), incomeAccountId: id('Savings'), date: S._todayYMD(), note: 'Moved by hand', tags: [] });
+      return S._lastTransferRef;
+    });
+    await page.locator('.goal-card', { hasText: 'New laptop' }).click();
+    const all = () => page.evaluate(() => window.Store.getState().transactions.length);
+    const n0 = await all();
+    await page.locator('[data-pay]').first().click();
+    await page.locator('#gp-amt-0').fill('');
+    await page.locator(`[data-gp-link="${ref}"]`).check();
+    await page.locator('#modal-save-btn').click();
+    await expect(page.locator('#goal-status')).toHaveText('On track');
+    expect(await all()).toBe(n0); // nothing new in History
+    expect(await page.evaluate((r) => window.Store.getState().transactions.filter(t => t.transferRef === r).every(t => t.goalId), ref)).toBe(true);
+    await page.locator('[data-unpay]').nth(1).click();
+    await expect(page.locator('#goal-unpay-sheet')).toContainText('A transfer you logged yourself stays there');
+    await page.locator('#modal-delete-btn').click();
+    expect(await all()).toBe(n0);
+    expect(await page.evaluate((r) => window.Store.getState().transactions.filter(t => t.transferRef === r).some(t => t.goalId), ref)).toBe(false);
+  });
+
   test('Pause removes the months ahead, Resume adds them back from next month', async ({ page }) => {
     await boot(page);
     await page.locator('.goal-card', { hasText: 'Car fund' }).click();
@@ -103,24 +167,60 @@ test.describe('Goals list and goal page', () => {
     expect(unpaid).toBe(6);
   });
 
-  test('Cancel asks once and keeps what was saved; a cancelled goal moves to Completed and can be deleted', async ({ page }) => {
+  // 1.5.0 (GL-9): Cancel goes back to the list (Undo there); a cancelled goal
+  // is one short row in Completed, with Restart and Delete
+  test('Cancel asks once and goes back to the list; the cancelled goal is a short row that can be deleted', async ({ page }) => {
     await boot(page);
     await page.locator('.goal-card', { hasText: 'New laptop' }).click();
     const before = await goalTx(page);
     await page.locator('[data-goal-act="cancel"]').click();
     await expect(page.locator('#active-modal')).toContainText('Cancel New laptop?');
     await page.locator('#modal-delete-btn').click();
-    await expect(page.locator('#goal-status')).toHaveText('Cancelled');
+    await expect(page.locator('#goals-page')).toBeVisible();
+    await expect(page.locator('#app-toast')).toContainText('Goal cancelled');
     expect(await goalTx(page)).toBe(before);
-    await page.locator('#goal-page a.page-close').click();
     await expect(page.locator('#goals-tab-done')).toHaveText('Completed · 1');
     await page.locator('#goals-tab-done').click();
-    await page.locator('.goal-card', { hasText: 'New laptop' }).click();
-    await page.locator('[data-goal-act="delete"]').click();
+    const row = page.locator('.goal-row', { hasText: 'New laptop' });
+    await expect(row).toContainText('Cancelled · $600.00 saved');
+    await expect(page.locator('.goal-card', { hasText: 'New laptop' })).toHaveCount(0);
+    await row.click();
+    await expect(page.locator('#goal-cancelled-sheet')).toBeVisible();
     await page.locator('#modal-delete-btn').click();
-    await expect(page.locator('#goals-page')).toBeVisible();
     await expect(page.locator('#goals-tab-done')).toHaveText('Completed · 0');
     expect(await goalTx(page)).toBe(before); // its transfers stay in History
+  });
+
+  test('Restart re-plans a cancelled goal from next month through the review card; the free plan asks first', async ({ page }) => {
+    await boot(page);
+    await page.locator('.goal-card', { hasText: 'New laptop' }).click();
+    await page.locator('[data-goal-act="cancel"]').click();
+    await page.locator('#modal-delete-btn').click();
+    await page.evaluate(() => window.Store.dispatch('SET_PRO', { active: false }));
+    await page.locator('#goals-tab-done').click();
+    await page.locator('.goal-row', { hasText: 'New laptop' }).click();
+    await page.locator('#modal-save-btn').click(); // Restart
+    // Car fund is active and the free plan has one: pause it and restart this one
+    await expect(page.locator('#goal-resume-sheet')).toBeVisible();
+    await expect(page.locator('#goal-swap')).toHaveText('Pause Car fund and restart this one');
+    await page.locator('#goal-swap').click();
+    await expect(page.locator('#goal-flow h1')).toHaveText('Restart goal');
+    await expect(page.locator('#gf-review')).toBeVisible();
+    await page.locator('#gf-approve').click();
+    await expect(page.locator('#goal-page')).toBeVisible();
+    await expect(page.locator('#app-toast')).toContainText('Goal restarted');
+    const r = await page.evaluate(() => {
+      const S = window.Store;
+      const g = S.getGoal(window.__ids.lap);
+      const next = S._goalYmAdd(S._todayYMD().slice(0, 7), 1);
+      const fresh = g.plan.filter(l => !l.paid);
+      return { status: g.status, saved: S.goalProgress(g).saved, rest: fresh.reduce((s, l) => s + l.amount, 0), first: fresh[0].ym, next, car: S.getGoal(window.__ids.car).status };
+    });
+    expect(r.status).toBe('active');
+    expect(r.saved).toBe(600);
+    expect(r.rest).toBe(600);
+    expect(r.first).toBe(r.next);
+    expect(r.car).toBe('paused');
   });
 
   test('paying the last month completes the goal: Done stamp and Completed tab', async ({ page }) => {
@@ -132,6 +232,7 @@ test.describe('Goals list and goal page', () => {
       window.location.hash = '#goal?id=' + encodeURIComponent(g.id);
     });
     await page.locator('[data-pay]').click();
+    await page.locator('#modal-save-btn').click();
     await expect(page.locator('.goal-banner')).toContainText('New laptop is done');
     await expect(page.locator('.goal-hero .goal-stamp')).toHaveText('Done');
     await page.locator('#goal-page a.page-close').click();

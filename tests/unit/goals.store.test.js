@@ -64,6 +64,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
+// 1.5.0 (GL-9): a month's transfer sits on its payment (parts); a one-off keeps its own
+const ref = l => l.txRef || ((l.parts || [])[0] || {}).txRef;
+
 describe('ADD_GOAL', () => {
   it('writes the goal and its unpaid months; nothing goes into History', () => {
     const before = S.getState().transactions.length;
@@ -75,12 +78,14 @@ describe('ADD_GOAL', () => {
     expect(S.goalProgress(g).next.ym).toBe('2027-01');
   });
 
-  it('a start amount is a paid line already; the accounts must exist', () => {
+  it('a start amount is a paid line already; the goal account must exist, From is only the account last used', () => {
     const g = addHoliday({ startWith: 1000 });
     expect(g.plan[0]).toMatchObject({ kind: 'start', amount: 1000, paid: true });
     expect(S.goalProgress(g).saved).toBe(1000);
-    S.dispatch('ADD_GOAL', { kind: 'date', name: 'Ghost', target: 100, fromAccountId: 'nope', intoAccountId: savings, plan: months('2027-01', 1, 100) });
+    S.dispatch('ADD_GOAL', { kind: 'date', name: 'Ghost', target: 100, fromAccountId: bank, intoAccountId: 'nope', plan: months('2027-01', 1, 100) });
     expect(S.getGoals()).toHaveLength(1);
+    S.dispatch('ADD_GOAL', { kind: 'date', name: 'Bike', target: 100, fromAccountId: 'nope', intoAccountId: savings, plan: months('2027-01', 1, 100) });
+    expect(S.getGoal(S.lastGoalId)).toMatchObject({ name: 'Bike', fromAccountId: null, intoAccountId: savings });
   });
 
   it('cleans what it stores: plain-text name, an icon from the goal list, no duplicate months', () => {
@@ -106,7 +111,7 @@ describe('MARK_GOAL_PAID / UNMARK_GOAL_PAID', () => {
     expect(legs.filter(t => t.type === 'expense').map(t => [t.accountId, t.date]).sort())
       .toEqual([[bank, '2026-12-01'], [bank, '2026-12-13']]);
     const after = goal(g.id);
-    expect(after.plan.every(l => l.paid && l.txRef)).toBe(true);
+    expect(after.plan.every(l => l.paid && ref(l))).toBe(true);
     expect(S.goalProgress(after)).toMatchObject({ saved: 750, expected: 375, diff: 375, streak: 1 });
     expect(S.getAccountBalance(savings)).toBe(6750);
   });
@@ -117,7 +122,7 @@ describe('MARK_GOAL_PAID / UNMARK_GOAL_PAID', () => {
     expect(transfers()).toHaveLength(0);
     const line = goal(g.id).plan[0];
     expect(line.paid).toBe(true);
-    expect(line.txRef).toBeUndefined();
+    expect(ref(line)).toBeUndefined();
     expect(S.goalProgress(goal(g.id)).saved).toBe(375);
     S.dispatch('UNMARK_GOAL_PAID', { goalId: g.id, lineId: line.id });
     expect(goal(g.id).plan[0].paid).toBe(false);
@@ -130,7 +135,7 @@ describe('MARK_GOAL_PAID / UNMARK_GOAL_PAID', () => {
     S.dispatch('UNMARK_GOAL_PAID', { goalId: g.id, lineId: g.plan[0].id });
     expect(transfers()).toHaveLength(0);
     expect(goal(g.id).plan[0]).toMatchObject({ paid: false });
-    expect(goal(g.id).plan[0].txRef).toBeUndefined();
+    expect(ref(goal(g.id).plan[0])).toBeUndefined();
     expect(goal(g.id).plan).toHaveLength(8);
   });
 
@@ -160,7 +165,7 @@ describe('History is followed (Q4)', () => {
 
   it('a goal transfer deleted in History puts its month back to unpaid', () => {
     const g = paidHoliday();
-    const leg = transfers().find(t => t.transferRef === g.plan[0].txRef && t.type === 'income');
+    const leg = transfers().find(t => t.transferRef === ref(g.plan[0]) && t.type === 'income');
     S.dispatch('DELETE_TRANSACTION', { id: leg.id });
     const after = goal(g.id);
     expect(after.plan[0].paid).toBe(false);
@@ -176,7 +181,7 @@ describe('History is followed (Q4)', () => {
 
   it('an amount changed in History is what the goal counts', () => {
     const g = paidHoliday();
-    transfers().filter(t => t.transferRef === g.plan[0].txRef).forEach(t => { t.amount = 400; });
+    transfers().filter(t => t.transferRef === ref(g.plan[0])).forEach(t => { t.amount = 400; });
     S._goalLegIdx = null;
     expect(S.goalProgress(goal(g.id)).saved).toBe(775);
   });
@@ -195,7 +200,7 @@ describe('History is followed (Q4)', () => {
   it('at boot, a paid line whose transfer is gone is unpaid again', () => {
     const g = paidHoliday();
     const saved = JSON.parse(JSON.stringify(bag()));
-    const txs = JSON.parse(saved.stackd_v1_transactions).filter(t => t.transferRef !== g.plan[0].txRef);
+    const txs = JSON.parse(saved.stackd_v1_transactions).filter(t => t.transferRef !== ref(g.plan[0]));
     saved.stackd_v1_transactions = JSON.stringify(txs);
     S = boot(saved);
     expect(S.getGoal(g.id).plan.map(l => l.paid).slice(0, 2)).toEqual([false, true]);
@@ -277,7 +282,7 @@ describe('Accounts and the recurring engine', () => {
     const after = goal(g.id);
     expect(after).toMatchObject({ status: 'paused', pausedReason: 'account', intoAccountId: null, fromAccountId: bank });
     expect(after.plan[0]).toMatchObject({ paid: true, amount: 375 });
-    expect(after.plan[0].txRef).toBeUndefined();
+    expect(ref(after.plan[0])).toBeUndefined();
     expect(S.goalProgress(after).saved).toBe(375);
     S.dispatch('RESUME_GOAL', { goalId: g.id }); // no account to save into: stays paused
     expect(goal(g.id).status).toBe('paused');
@@ -322,7 +327,7 @@ describe('Storage, reset and settings', () => {
     const colors = S.getGoals().map(g => g.color);
     expect(colors.every(c => S.GOAL_COLORS.includes(c))).toBe(true);
     expect(new Set(colors).size).toBe(2);
-    expect(S.getGoal('ok-1').plan[0].txRef).toBeUndefined();
+    expect(ref(S.getGoal('ok-1').plan[0])).toBeUndefined();
   });
 
   it('RESET_APP wipes goals and their settings; CLEAR_LEDGER empties goals', () => {

@@ -48,7 +48,7 @@ const marco = ({ salaryRecurring = true, fromG = 0 } = {}) => {
     rows.push({
       id: 't' + (++nextId), type, amount, categoryId, date: `${ym(g)}-${String(d).padStart(2, '0')}`,
       accountId: categoryId === 'cat_groceries' || categoryId === 'cat_dining' ? rev : bank, comment,
-      ...(rec ? { recurrence: { seriesId: 's-' + categoryId, frequency: 'monthly', interval: 1 } } : {})
+      ...(rec ? { recurrence: { seriesId: 's-' + categoryId, frequency: 'months', interval: 1 } } : {})
     });
   };
   const FIX = [['cat_salary', 'income', 3850, 1], ['cat_rent', 'expense', 1150, 3], ['cat_transport', 'expense', 39, 2],
@@ -74,6 +74,10 @@ const marco = ({ salaryRecurring = true, fromG = 0 } = {}) => {
     if (g === 2 || g === 4) add(g, 14, 'cat_car', 'expense', 15, false, 'Car wash');
     if (g === 3) add(g, 16, 'cat_car', 'expense', 480, false, 'Car repair');
   }
+  // GL-9: each series runs on — its latest member is the armed tail, as in the app
+  const tails = {};
+  rows.forEach(t => { if (t.recurrence && (!tails[t.recurrence.seriesId] || t.date >= tails[t.recurrence.seriesId].date)) tails[t.recurrence.seriesId] = t; });
+  Object.values(tails).forEach(t => { t.recurrence.nextDate = S._goalYmAdd(t.date.slice(0, 7), 1) + t.date.slice(7); });
   S.state.transactions = S.state.transactions.concat(rows);
   S._openingIdx = null; S._primaryIdx = null; S._budgetSpendIdx = null; S._goalLegIdx = null;
 };
@@ -157,7 +161,7 @@ describe('typical month', () => {
     const t = G.typical(S.getState(), { today: TODAY });
     expect(t.months).toEqual([]);
     expect(t).toMatchObject({ rough: true, typed: false, income: 3850, suggestion: 3850 }); // GL-8: what it sees counts, rough
-    expect(t.fixed).toBe(1363.99); // insurance (the 20th) not yet in
+    expect(t.fixed).toBe(1363.99); // insurance (the 20th) was never logged
     const flexSoFar = S.getState().transactions.filter(x => x.type === 'expense' && !x.recurrence && x.categoryId !== 'cat_balance').reduce((s, x) => s + x.amount, 0);
     expect(t.flexible).toBeCloseTo(flexSoFar * 31 / 13, 1);
   });
@@ -260,5 +264,55 @@ describe('last month: budget leftover and irregular income', () => {
     marco({ salaryRecurring: false });
     expect(G.irregular(S.getState(), { today: TODAY })).toMatchObject({ ym: '2026-11', total: 750 });
     expect(G.irregular(S.getState(), { today: TODAY }).rows).toHaveLength(1);
+  });
+});
+
+// 1.5.0 (GL-9, owner 2026-12-21): repeating entries set up recently, with the
+// months before logged by hand — the owner's phone test of 10501.
+describe('series set up recently (GL-9)', () => {
+  const series = (id, categoryId, type, amount, day, fromYm, n, accountId) => {
+    for (let i = 0; i < n; i++) {
+      const m = S._goalYmAdd(fromYm, i);
+      S.state.transactions.push({
+        id: `${id}-${i}`, type, amount, categoryId, accountId, date: `${m}-${String(day).padStart(2, '0')}`,
+        recurrence: { seriesId: id, frequency: 'months', interval: 1, startDate: `${fromYm}-${String(day).padStart(2, '0')}`, ...(i === n - 1 ? { nextDate: `${S._goalYmAdd(m, 1)}-${String(day).padStart(2, '0')}` } : {}) }
+      });
+    }
+  };
+  const hand = (categoryId, type, amount, day, yms, accountId) => yms.forEach((m, i) => S.state.transactions.push({
+    id: `h-${categoryId}-${i}`, type, amount, categoryId, accountId, date: `${m}-${String(day).padStart(2, '0')}`
+  }));
+  const WIN = ['2026-09', '2026-10', '2026-11'];
+
+  it('fixed costs are the repeating expenses as set up today; the rows logged by hand before are not counted twice', () => {
+    hand('cat_rent', 'expense', 1150, 3, WIN, bank);
+    hand('cat_utilities', 'expense', 97, 8, WIN, bank); // within ±10 % of the series
+    hand('cat_groceries', 'expense', 400, 10, WIN, rev);
+    series('s-rent', 'cat_rent', 'expense', 1150, 3, '2026-12', 12, bank);
+    series('s-util', 'cat_utilities', 'expense', 95, 8, '2027-01', 12, bank);
+    S._openingIdx = null; S._primaryIdx = null;
+    const t = G.typical(S.getState(), { today: TODAY });
+    expect(t.fixed).toBe(1245);
+    expect(t.flexible).toBe(400);
+  });
+
+  it('a repeating income set up for later counts at its monthly amount, next to a steady income logged by hand', () => {
+    hand('cat_salary', 'income', 2546, 25, WIN, bank);
+    series('s-flex', 'cat_salary', 'income', 1414.56, 25, '2027-01', 60, bank);
+    hand('cat_freelance', 'income', 300, 15, ['2026-10'], bank);
+    S._openingIdx = null; S._primaryIdx = null;
+    const t = G.typical(S.getState(), { today: TODAY });
+    expect(t.income).toBeCloseTo(3960.56, 2);
+    expect(t.sources.find(x => x.categoryId === 'cat_salary')).toMatchObject({ recurring: true, steady: true, counted: true });
+    expect(t.irregular).toBe(100);
+  });
+
+  it('a series that has ended counts for nothing; a weekly one counts 52/12 times a month', () => {
+    series('s-old', 'cat_gym', 'expense', 39, 5, '2026-01', 9, bank); // last one in September, no tail
+    S.state.transactions.forEach(x => { if (x.recurrence && x.recurrence.seriesId === 's-old') delete x.recurrence.nextDate; });
+    S.state.transactions.push({ id: 'w1', type: 'expense', amount: 12, categoryId: 'cat_dining', accountId: bank, date: '2027-01-04',
+      recurrence: { seriesId: 's-week', frequency: 'weeks', interval: 1, nextDate: '2027-01-11' } });
+    S._openingIdx = null; S._primaryIdx = null;
+    expect(G.typical(S.getState(), { today: TODAY }).fixed).toBe(52);
   });
 });

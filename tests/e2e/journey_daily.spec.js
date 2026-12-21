@@ -689,7 +689,7 @@ test.describe('Journey B2 — Marco, the daily logger', () => {
     await expect(page.locator('#gf-monthly')).toHaveText('€334.00 a month for 9 months');
     await page.click('#gf-setup');
     await expect(page.locator('#gf-review')).toBeVisible();
-    await expect(page.locator('#gf-r-from')).toHaveValue(await accountId(page, 'Main Bank'));
+    await expect(page.locator('#gf-r-into')).toHaveValue(await accountId(page, 'Savings')); // GL-9: one account, Saved in
     await page.click('#gf-approve');
     await expect(page.locator('#goal-page')).toBeVisible();
     await expect(page.locator('#app-toast')).toContainText('Summer holiday is set up');
@@ -697,10 +697,12 @@ test.describe('Journey B2 — Marco, the daily logger', () => {
     expect(g).toEqual([3000, 9, '2026-12', '2027-08']);
     expect(await page.evaluate(() => window.Store.getState().transactions.filter(t => t.goalId).length)).toBe(0);
 
-    // M19 — Mark paid on the first month: one transfer Main Bank → Savings
+    // M19 — Mark paid on the first month: "Where did it come from?" — Main Bank → Savings
     const bank0 = await balanceOf(page, 'Main Bank');
     const sav0 = await balanceOf(page, 'Savings');
     await page.locator('[data-pay]').first().click();
+    await expect(page.locator('#gp-from-0 option:checked')).toHaveText('Main Bank');
+    await page.locator('#modal-save-btn').click();
     await expect(page.locator('#goal-saved')).toHaveText('€334.00');
     await expect(page.locator('#app-toast')).toContainText('€334.00 marked paid');
     const legs = await page.evaluate(() => window.Store.getState().transactions.filter(t => t.goalId).map(t => t.type).sort());

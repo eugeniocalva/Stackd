@@ -935,6 +935,18 @@ Comment tag `// 1.5.0 (GL-N)`. Since 1.5.0 the old "Goals" tab (budgets) is
   `Goals.typical().sources`: income categories that repeat or are steady,
   switched on/off in `goalPrefs.incomeCats` (`SET_GOAL_PREFS {incomeCat}`); a
   typed figure (`incomeTyped`) only when nothing counts or the user prefers it.
+- **Phone review round 2 (GL-9, 2026-12-21).** Fixed costs and repeating
+  income are the series **as set up today** (`Goals._series`: still running,
+  next member's amount × occurrences per month); window rows logged by hand
+  that match a running series are not counted twice (`_matched`). A goal has
+  one account, **Saved in**; `fromAccountId` is only the account used last.
+  A month holds `parts` (payments: `{amount, txRef?, fromAccountId?, linked?}`)
+  and is paid when they reach its amount, else part-paid; read money through
+  `Store.goalLinePaid` / `goalLineAmount`, never `line.txRef` on a month.
+  `MARK_GOAL_PAID {parts, link}` (link = `goalLinkable` transfers already in
+  History) and `UNMARK_GOAL_PAID {partIds?}`. Cancel/Delete leave to `#goals`;
+  a cancelled goal is a short row with Restart (`#goal-new?edit=…&restart=1`,
+  `UPDATE_GOAL {restart}`). Leaving the flow drops its draft (`destroy`).
 - Tests: `goals.store`, `goalsEngine`, `goalsRead`, `goalsInsights`,
   `goalsBackup` (unit); `goals_manage`, `goals_create`, `goals_suggestions`,
   `goals_new_month`, `tab_bar_scroll` (e2e).

@@ -543,3 +543,28 @@ Tests: `goalsRead` (Honeymoon, amount only), `goalsEngine` (sources, switches,
 typed figure), `goals.store` (emoji → icon, colours), `goals_create` (Edit
 inside the card, the month picker, income categories, a new install,
 "What is it for?"), `goals_manage` (History row icon and colour).
+
+## 6. Phone review round 2 (GL-9, 2026-12-21, TestFlight 10501)
+
+Comment tag `// 1.5.0 (GL-9)`. Owner answers: repeating entries were set up
+recently (Q1), leaving the flow drops the draft without asking (Q2), a goal has
+one account, "Saved in" (Q3), a month can be paid in parts from several
+accounts in one sheet (Q4), a cancelled goal offers Restart (Q5) through the
+review card, re-planned from next month (follow-up), and the tab stays
+"Completed" (Q6). Less than the month's amount is saved as part-paid.
+
+| # | Point | Decision | As built |
+|---|---|---|---|
+| S1 | "New goal" title cut at the bottom | The edit-page title span keeps its one-line ellipsis but has room for descenders, app-wide. | `.bdg-editor-title > span` `padding-block`/`margin-block` 0.12em. |
+| S2 | Emergency fund raised the keyboard at once | After a step, focus goes to the step's title (`tabindex="-1"`), never into a field; the keyboard opens on a tap. | `GoalFlowView.attachEvents` (`_scrollTo`). |
+| S3/S5 | Fixed costs €0, a repeating income not counted | Fixed costs = the repeating expenses **as set up today** (a series still running: a member from next month on, or an armed tail), at their next member's amount × occurrences per month (weekly 52/12, yearly ÷12). Repeating income the same, per category, next to steady rows. Window rows logged by hand that match a running series (type, category, account, ±10 %, at most its occurrences per month) are left out of flexible and of the category's other rows. A series that has ended counts for nothing. | `Goals._series`, `_perMonth`, `_matched`; `_sources(…, series, matched)` with `extra` (the part of a counted category that varies → irregular); `typical()`, `irregular()`. |
+| S4 | A half-done goal came back | `GoalFlowView.destroy()` drops the draft (called when the view module changes: tab bar, Back). | `destroy()`. |
+| S6 | From → Into too rigid | A goal has one account, **Saved in**; `fromAccountId` is only the account used last (pre-selected). Mark paid opens **"Where did it come from?"**: rows of account + amount (+ Add another account; "Already in {Saved in}" = money already there, no transfer), and "Or count a transfer already in History" (transfers into the goal's account with no goal yet). A month carries `parts: [{id, amount, txRef?, fromAccountId?, linked?}]`; it is paid when they reach its amount, else part-paid ("€170 of €200", Add the rest). Unpay removes every payment (a linked transfer only loses its goal); the toast's Undo removes only the payments it added (`partIds`). A deleted From account no longer pauses a goal; only a deleted Saved-in account does. Old lines (one `txRef` or a set-aside) read as one payment. | `Store._goalPart`, `goalLinePaid`, `goalLinkable`, `_goalTagLegs`, `_goalHasMoney`; `MARK_GOAL_PAID {parts, link}` (`lastGoalPartIds`), `UNMARK_GOAL_PAID {partIds}`; `_syncGoalLinks` per payment (an amount edited in History is the payment's); `RESTORE_GOALS` re-links each payment; `GoalView._paySheet`, `.goal-line--part`. |
+| S7 | A cancelled goal left a dead page | Cancel and Delete go back to the list (toast + Undo there). In Completed a cancelled goal is a short row ("Cancelled · €600 saved") that opens a sheet with **Restart** and Delete. Restart opens the review card: saved money stays counted, the rest is planned from next month to the old end (`plannedEnd`, kept by `CANCEL_GOAL`) or the earliest comfortable month; the free plan asks first (Pro, or pause the active goal). | `GoalsView._cancelledRow/_cancelledSheet`, `Views._Goals.restart`, `#goal-new?edit=…&restart=1`, `UPDATE_GOAL {restart: true}`. |
+
+Tests: `goalsEngine` (series set up recently, a later repeating income next to
+a steady hand-logged one, ended and weekly series), `goals.store`/`goalsBackup`
+(payments); `goals_manage` (the sheet, two accounts + part-paid, a transfer
+already in History, Cancel back to the list, Restart with the free-plan gate),
+`goals_create` (a pot in Main Bank, the draft dropped, focus on the question),
+`journey_daily` M19.

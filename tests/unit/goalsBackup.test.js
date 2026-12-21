@@ -75,11 +75,11 @@ const seed = () => {
 const view = () => S().getGoals().map(g => ({
   id: g.id, name: g.name, status: g.status,
   saved: S().goalProgress(g).saved,
-  paid: g.plan.filter(l => l.paid).map(l => [l.kind, l.ym, l.amount, !!l.txRef]).sort()
+  paid: g.plan.filter(l => l.paid).map(l => [l.kind, l.ym, l.amount, !!(l.txRef || (l.parts || []).some(x => x.txRef))]).sort()
 })).sort((a, b) => (a.name < b.name ? -1 : 1));
 const legsLinked = () => {
   const refs = new Set(S().getState().transactions.filter(t => t.transferRef).map(t => t.transferRef));
-  return S().getGoals().every(g => g.plan.every(l => !l.txRef || refs.has(l.txRef)));
+  return S().getGoals().every(g => g.plan.every(l => (!l.txRef || refs.has(l.txRef)) && (l.parts || []).every(x => !x.txRef || refs.has(x.txRef))));
 };
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });

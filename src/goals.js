@@ -13,9 +13,10 @@
 //
 // The rows that count follow the app-wide aggregate rule: paid rows only, the
 // main currency only, no transfer legs, nothing dated before its account
-// opened, never the opening-balance category. "Fixed" = rows of a recurring
-// series; "flexible" = every other expense. Money in = recurring income only
-// (owner, point 7): irregular income never funds a monthly plan.
+// opened, never the opening-balance category. "Fixed" = the repeating
+// expenses as they are set up today (GL-9); "flexible" = every other expense
+// of the window. Money in = repeating or steady income by category (GL-8):
+// irregular income never funds a monthly plan.
 window.Goals = {
   WINDOW: 3,             // complete months a typical month averages
   REGULAR_TOLERANCE: 0.1, // a non-recurring income within ±10 % every month is "regular" (a salary logged by hand)
@@ -90,6 +91,67 @@ window.Goals = {
     return out.sort((a, b) => b.average - a.average);
   },
 
+  // 1.5.0 (GL-9, owner 2026-12-21): the repeating entries as they are set up
+  // today. A series counts while it still runs (a member dated from next
+  // month on, or an armed tail with no end before then), at the amount of its
+  // next member (else its latest) turned into a monthly figure. Rows dated in
+  // the window that the user logged by hand before setting the series up
+  // match it (same type, category and account, amount within ±10 %, at most
+  // as many per month as the series has), so they are not counted twice.
+  // Transfer series and other currencies never count (the aggregate rule).
+  //   [{id, type, categoryId, accountId, amount, perMonth, monthly}]
+  _perMonth(frequency, interval) {
+    const f = String(frequency || ''), n = Math.max(1, Number(interval) || 1);
+    if (/day/.test(f)) return 30.4375 / n;
+    if (/week/.test(f)) return 52 / 12 / n;
+    if (/year/.test(f)) return 1 / (12 * n);
+    return 1 / n;
+  },
+  _series(state, opts) {
+    const S = this._S();
+    const today = this._today(opts);
+    const next = this._ymAdd(today.slice(0, 7), 1) + '-01';
+    const by = new Map();
+    (state.transactions || []).forEach(t => {
+      const r = t.recurrence;
+      if (!r || !r.seriesId || !t.date || t.transferRef) return;
+      if (t.type !== 'income' && t.type !== 'expense') return;
+      if (t.categoryId === S.SYSTEM_CATEGORY || !S._isPrimaryAccount(t.accountId)) return;
+      if (!by.has(r.seriesId)) by.set(r.seriesId, []);
+      by.get(r.seriesId).push(t);
+    });
+    const out = [];
+    by.forEach((list, id) => {
+      list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      const armed = list.filter(t => t.recurrence.nextDate).pop();
+      const end = armed && armed.recurrence.endDate;
+      const runs = list.some(t => t.date >= next) || (armed && (!end || end >= next));
+      if (!runs) return;
+      const ref = list.find(t => t.date >= today) || list[list.length - 1];
+      const r = (armed || ref).recurrence;
+      const perMonth = this._perMonth(r.frequency, r.interval);
+      const amount = Number(ref.amount) || 0;
+      if (!(amount > 0)) return;
+      out.push({ id, type: ref.type, categoryId: ref.categoryId || '', accountId: ref.accountId, amount, perMonth, monthly: this._round(amount * perMonth) });
+    });
+    return out;
+  },
+  // the window rows a running series stands for (see _series): a Set of rows
+  _matched(series, months, by) {
+    const out = new Set();
+    months.forEach(ym => {
+      const rows = (by[ym] || []).filter(t => !t.recurrence);
+      series.forEach(x => {
+        const tol = x.amount * this.REGULAR_TOLERANCE;
+        const cand = rows.filter(t => !out.has(t) && t.type === x.type && (t.categoryId || '') === x.categoryId &&
+          t.accountId === x.accountId && Math.abs((Number(t.amount) || 0) - x.amount) <= tol + 0.005)
+          .sort((a, b) => Math.abs(a.amount - x.amount) - Math.abs(b.amount - x.amount));
+        cand.slice(0, Math.max(1, Math.ceil(x.perMonth - 0.01))).forEach(t => out.add(t));
+      });
+    });
+    return out;
+  },
+
   // 1.5.0 (GL-8, owner 2026-12-21): money in, one row per income category.
   // A category counts when it repeats (a recurring income) or is steady (came
   // in every month of the window within ±10 %: a salary logged by hand); the
@@ -97,27 +159,36 @@ window.Goals = {
   // "Reimbursement" can stay out and a payslip in. Every main-currency
   // account is read; the goal's own account plays no part.
   //   [{categoryId, average, recurring, steady, counted}] biggest first
-  _sources(months, by, prefs, cur) {
+  //   GL-9: a category's running income series count at their monthly
+  //   amount (`repeat`), whenever they started; its other rows (`rest`, past
+  //   rows matched to a series left out) count when steady. `extra` = the
+  //   part of a counted category that does not (it varies): irregular.
+  _sources(months, by, prefs, cur, series, matched) {
     const over = (prefs && prefs.incomeCats) || {};
     const cats = new Map();
     const list = months.length ? months : [cur];
+    const entry = c => { if (!cats.has(c)) cats.set(c, { per: {}, repeat: 0 }); return cats.get(c); };
+    (series || []).forEach(x => { if (x.type === 'income') entry(x.categoryId).repeat += x.monthly; });
     list.forEach(ym => (by[ym] || []).forEach(t => {
-      if (t.type !== 'income') return;
-      const c = t.categoryId || '';
-      const e = cats.get(c) || { per: {}, recurring: false };
+      if (t.type !== 'income' || (matched && matched.has(t))) return;
+      // a row of a series that no longer runs is an ordinary row
+      if (t.recurrence && (series || []).some(x => x.id === t.recurrence.seriesId)) return;
+      const e = entry(t.categoryId || '');
       e.per[ym] = (e.per[ym] || 0) + (Number(t.amount) || 0);
-      if (t.recurrence) e.recurring = true;
-      cats.set(c, e);
     }));
     const out = [];
     cats.forEach((e, c) => {
       const per = list.map(ym => e.per[ym] || 0);
       const lo = Math.min(...per), hi = Math.max(...per);
-      const steady = months.length >= 2 && lo > 0 && hi / lo <= 1 + this.REGULAR_TOLERANCE;
-      const average = this._round(per.reduce((a, b) => a + b, 0) / list.length);
-      const def = e.recurring || steady;
-      const counted = Object.prototype.hasOwnProperty.call(over, c) ? over[c] === true : def;
-      out.push({ categoryId: c || null, average, recurring: e.recurring, steady, counted });
+      const rest = this._round(per.reduce((a, b) => a + b, 0) / list.length);
+      const steady = rest > 0 && months.length >= 2 && lo > 0 && hi / lo <= 1 + this.REGULAR_TOLERANCE;
+      const recurring = e.repeat > 0;
+      const set = Object.prototype.hasOwnProperty.call(over, c);
+      const counted = set ? over[c] === true : (recurring || steady);
+      const partial = counted && !set && recurring && !steady && rest > 0;
+      const average = this._round(e.repeat + (partial ? 0 : rest));
+      if (!(average > 0) && !(rest > 0)) return;
+      out.push({ categoryId: c || null, average, recurring, steady, counted, extra: partial ? rest : 0 });
     });
     return out.sort((a, b) => b.average - a.average);
   },
@@ -140,9 +211,14 @@ window.Goals = {
     const k = months.length;
     const prefs = (opts && opts.prefs) || (S.getGoalPrefs ? S.getGoalPrefs() : {});
     let fixed = 0, flexible = 0, recIncome = 0, irregular = 0, oneOffs = [], regular = [];
-    const sources = this._sources(months, by, prefs, today.slice(0, 7));
+    // 1.5.0 (GL-9): fixed = the repeating expenses as set up today
+    const series = this._series(state, opts);
+    const matched = this._matched(series, k ? months : [today.slice(0, 7)], by);
+    const sources = this._sources(months, by, prefs, today.slice(0, 7), series, matched);
+    fixed = series.filter(x => x.type === 'expense').reduce((a, x) => a + x.monthly, 0);
+    recIncome = series.filter(x => x.type === 'income').reduce((a, x) => a + x.monthly, 0);
     if (k) {
-      const isFlex = t => t.type === 'expense' && !t.recurrence;
+      const isFlex = t => t.type === 'expense' && !t.recurrence && !matched.has(t);
       const flexAvgAll = months.reduce((s, ym) => s + this._sum(by[ym], isFlex), 0) / k;
       if (k >= 2) {
         const catMonth = Object.create(null);
@@ -162,20 +238,16 @@ window.Goals = {
       }
       const one = new Set(oneOffs);
       const avg = f => months.reduce((s, ym) => s + this._sum(by[ym], f), 0) / k;
-      fixed = avg(t => t.type === 'expense' && !!t.recurrence);
       flexible = avg(t => isFlex(t) && !one.has(t));
-      recIncome = avg(t => t.type === 'income' && !!t.recurrence);
       regular = this._regular(months, by);
-      irregular = this._round(sources.filter(x => !x.counted).reduce((a, x) => a + x.average, 0));
+      irregular = this._round(sources.reduce((a, x) => a + (x.counted ? x.extra : x.average), 0));
     } else {
       // no complete month yet: this month so far, flexible scaled to a whole month
       const cur = today.slice(0, 7);
       const list = by[cur] || [];
       const day = Number(today.slice(8, 10));
       const dim = new Date(Number(cur.slice(0, 4)), Number(cur.slice(5, 7)), 0).getDate();
-      fixed = this._sum(list, t => t.type === 'expense' && !!t.recurrence);
-      flexible = this._sum(list, t => t.type === 'expense' && !t.recurrence) * dim / Math.max(1, day);
-      recIncome = this._sum(list, t => t.type === 'income' && !!t.recurrence);
+      flexible = this._sum(list, t => t.type === 'expense' && !t.recurrence && !matched.has(t)) * dim / Math.max(1, day);
     }
     const rough = k < this.WINDOW;
     // 1.5.0 (GL-8): money in = the counted categories; a short history only
@@ -209,7 +281,7 @@ window.Goals = {
     const ym = this._today(opts).slice(0, 7);
     return this._round((state.goals || []).filter(g => g.status === 'active' && g.id !== exceptId).reduce((s, g) => {
       const next = S.goalProgress(g, ym).next;
-      return s + (next ? next.amount : 0);
+      return s + (next ? Math.max(0, next.amount - S.goalLinePaid(next)) : 0);
     }, 0));
   },
 
@@ -364,8 +436,10 @@ window.Goals = {
     const S = this._S();
     const prefs = (opts && opts.prefs) || (S.getGoalPrefs ? S.getGoalPrefs() : {});
     // 1.5.0 (GL-8): irregular = income in a category that does not count as money in
-    const counted = new Set(this._sources(months, by, prefs, this._today(opts).slice(0, 7)).filter(x => x.counted).map(x => x.categoryId || ''));
-    const list = (by[ym] || []).filter(t => t.type === 'income' && !t.recurrence && !counted.has(t.categoryId || ''));
+    const series = this._series(state, opts);
+    const matched = this._matched(series, months.length ? months : [ym], by);
+    const counted = new Set(this._sources(months, by, prefs, this._today(opts).slice(0, 7), series, matched).filter(x => x.counted && !x.extra).map(x => x.categoryId || ''));
+    const list = (by[ym] || []).filter(t => t.type === 'income' && !t.recurrence && !matched.has(t) && !counted.has(t.categoryId || ''));
     return {
       ym,
       total: this._round(this._sum(list, () => true)),
