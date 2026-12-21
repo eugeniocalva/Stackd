@@ -46,7 +46,7 @@ const acc = (name) => global.window.Store.getState().accounts.find(a => a.name =
 const goal = (o) => {
   const S = global.window.Store;
   const plan = Array.from({ length: o.n }, (_, i) => ({ ym: S._goalYmAdd(o.from, i), amount: o.monthly }));
-  S.dispatch('ADD_GOAL', { kind: 'date', name: o.name, emoji: '🎯', target: o.monthly * o.n, fromAccountId: acc('Main Bank'), intoAccountId: acc('Savings'), level: 'ok', plan });
+  S.dispatch('ADD_GOAL', { kind: 'date', name: o.name, icon: 'goal', target: o.monthly * o.n, fromAccountId: acc('Main Bank'), intoAccountId: acc('Savings'), level: 'ok', plan });
   const g = S.getGoal(S.lastGoalId);
   (o.paid || []).forEach(i => S.dispatch('MARK_GOAL_PAID', { goalId: g.id, lineId: g.plan[i].id }));
   return g.id;

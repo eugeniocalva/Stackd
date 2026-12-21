@@ -41,31 +41,34 @@ afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('English', () => {
   it.each([
-    ['€3,000 for a holiday next summer', { amount: 3000, purpose: 'holiday', name: 'Summer holiday', emoji: '✈️', time: { kind: 'season', season: 'summer', options: summer } }],
+    ['€3,000 for a holiday next summer', { amount: 3000, purpose: 'holiday', name: 'Summer holiday', icon: 'plane', time: { kind: 'season', season: 'summer', options: summer } }],
     ['€1,500 for a new bike by May', { amount: 1500, purpose: 'bike', name: 'New bike', time: { kind: 'month', lastYm: '2027-05' } }],
     ['Save 2k for a laptop in 6 months', { amount: 2000, purpose: 'laptop', name: 'New laptop', time: { kind: 'month', lastYm: '2027-06' } }],
     ['800 euros for a guitar before October 2027', { amount: 800, purpose: null, name: 'Guitar', nameFrom: 'text', time: { kind: 'month', lastYm: '2027-10' } }],
     ['I want 5.000 for a wedding next year', { amount: 5000, purpose: 'wedding', name: 'Wedding', time: { kind: 'month', lastYm: '2027-12' } }],
-    ['Christmas gifts 400', { amount: 400, purpose: 'gifts', name: 'Gifts', emoji: '🎁', time: { kind: 'month', lastYm: '2027-12' } }],
+    ['Christmas gifts 400', { amount: 400, purpose: 'gifts', name: 'Christmas gifts', icon: 'gift', time: { kind: 'month', lastYm: '2027-12' } }],
     ['€3,000 holiday', { amount: 3000, purpose: 'holiday', name: 'Holiday', time: { kind: 'none' } }],
-    ['3000 for a new car by March 2028', { amount: 3000, purpose: 'car', name: 'New car', emoji: '🚗', time: { kind: 'month', lastYm: '2028-03' } }],
+    ['3000 for a new car by March 2028', { amount: 3000, purpose: 'car', name: 'New car', icon: 'car', time: { kind: 'month', lastYm: '2028-03' } }],
     ['3 thousand for a trip in a year', { amount: 3000, purpose: 'holiday', time: { kind: 'month', lastYm: '2027-12' } }],
     ['save for a holiday in august', { amount: null, purpose: 'holiday', time: { kind: 'month', lastYm: '2027-08' } }],
     ['€2.5k for a new phone by june', { amount: 2500, purpose: 'phone', name: 'New phone', time: { kind: 'month', lastYm: '2027-06' } }],
-    ['10000 for a house deposit in 18 months', { amount: 10000, purpose: 'home', name: 'Home deposit', emoji: '🏠', time: { kind: 'month', lastYm: '2028-06' } }],
+    ['10000 for a house deposit in 18 months', { amount: 10000, purpose: 'home', name: 'House deposit', icon: 'home', time: { kind: 'month', lastYm: '2028-06' } }],
     ['in 3 months save 900 for a sofa', { amount: 900, purpose: 'renovation', time: { kind: 'month', lastYm: '2027-03' } }],
     ['1200 for a home renovation by September', { amount: 1200, purpose: 'renovation', name: 'Home renovation', time: { kind: 'month', lastYm: '2027-09' } }],
     ['$600 for my course by Feb', { amount: 600, purpose: 'course', time: { kind: 'month', lastYm: '2027-02' } }],
     ['3 000 for the baby', { amount: 3000, purpose: 'baby', name: 'Baby' }],
     ['400 for the dentist by April', { amount: 400, purpose: null, name: 'Dentist', nameFrom: 'text', time: { kind: 'month', lastYm: '2027-04' } }],
-    ['save 250 a month for a drone', { amount: 250, purpose: null, name: 'Drone' }]
+    ['save 250 a month for a drone', { amount: 250, purpose: null, name: 'Drone' }],
+    // 1.5.0 (GL-8, owner 2026-12-21): the user's own word names the goal
+    ['8000 Honeymoon', { amount: 8000, purpose: 'holiday', name: 'Honeymoon', nameFrom: 'own', icon: 'plane' }],
+    ['8000', { amount: 8000, purpose: null, name: null, icon: 'goal' }]
   ])('%s', (text, want) => {
     expect(read(text)).toMatchObject(want);
   });
 
   it('an emergency fund has no end date: the target is months of fixed costs', () => {
     ['Emergency fund', 'rainy day buffer', 'a safety net of 3 months'].forEach(t => {
-      expect(read(t)).toMatchObject({ kind: 'emergency', purpose: 'emergency', name: 'Emergency fund', emoji: '🛟', time: { kind: 'none' } });
+      expect(read(t)).toMatchObject({ kind: 'emergency', purpose: 'emergency', name: 'Emergency fund', icon: 'umbrella', time: { kind: 'none' } });
     });
   });
 

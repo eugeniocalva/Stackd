@@ -62,7 +62,7 @@ test.describe('New goal flow', () => {
     // Savings-type accounts come first
     await expect(page.locator('[data-gf-into]').first()).toHaveText('Savings');
     await page.locator('[data-gf-into]').first().click();
-    await expect(page.locator('#gf-typical')).toContainText('recurring income only');
+    await expect(page.locator('#gf-typical')).toContainText('income that repeats or arrives every month');
     await expect(page.locator('#gf-room')).toHaveText('$1,238.00');
     await expect(page.locator('#gf-monthly')).toHaveText('$375.00 a month for 8 months');
     await expect(page.locator('#gf-suggested .goal-level')).toHaveText('Comfortable');
@@ -107,16 +107,99 @@ test.describe('New goal flow', () => {
     expect(g).toEqual(['emergency', 3, 4236]);
   });
 
-  test('no recurring income: it asks once, offers the salary it saw, and remembers', async ({ page }) => {
+  // 1.5.0 (GL-8, owner 2026-12-21): a steady income counts without a
+  // question; Change lists the income categories with a switch each
+  test('a salary logged by hand counts without asking; Change lists income categories; switched off, it asks', async ({ page }) => {
     await boot(page, { noSalary: true });
     await page.locator('[data-gf-ex="1"]').click(); // laptop in 6 months
     await page.locator('[data-gf-into]').first().click();
-    await expect(page.locator('#gf-q')).toContainText('didn’t find a recurring income');
-    await page.locator('[data-gf-income]').click();
-    await expect(page.locator('#gf-typical')).toContainText('the income you gave');
+    await expect(page.locator('#gf-q')).toHaveCount(0);
+    await expect(page.locator('#gf-typical')).toContainText('income that repeats or arrives every month');
     await expect(page.locator('#gf-room')).toHaveText('$1,238.00');
-    const income = await page.evaluate(() => window.Store.getGoalPrefs().income);
-    expect(income).toBe(3850);
+    await page.locator('#gf-why summary').click();
+    await expect(page.locator('#gf-why-sources')).toContainText('Salary · $3,850.00');
+    // Change: the categories, Salary on (every month), Other income off (varies)
+    await page.locator('#gf-income-change').click();
+    await expect(page.locator('#gf-q')).toContainText('What counts as money in?');
+    const salary = page.locator('.gf-src', { hasText: 'Salary' });
+    await expect(salary).toContainText('every month');
+    await expect(salary.locator('input')).toBeChecked();
+    await expect(page.locator('.gf-src', { hasText: 'varies' }).locator('input')).not.toBeChecked();
+    // Salary off: nothing counts, so the figure must be typed
+    await salary.locator('input').uncheck();
+    await expect(page.locator('#gf-income-use')).toHaveCount(0);
+    await page.locator('#gf-income').fill('3500');
+    await page.locator('[data-gf-ok="gf-income"]').click();
+    await expect(page.locator('#gf-typical')).toContainText('the income you gave');
+    await expect(page.locator('#gf-room')).toHaveText('$888.00');
+    const prefs = await page.evaluate(() => window.Store.getGoalPrefs());
+    expect([prefs.income, prefs.incomeTyped, prefs.incomeCats.cat_salary]).toEqual([3500, true, false]);
+  });
+
+  test('a new install with no income at all asks for the monthly income', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 18, 12, 0, 0) });
+    await page.setViewportSize({ width: 430, height: 932 });
+    await page.goto('/');
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('stackd_v1_setup_done', '1'); localStorage.setItem('stackd_v1_homeWidgets', '[]'); });
+    await page.reload();
+    await page.waitForSelector('#splash-screen', { state: 'detached' });
+    await page.evaluate(() => {
+      window.Store.dispatch('ADD_ACCOUNT', { name: 'Main Bank', openingBalance: 500, openingDate: '2026-12-10' });
+      window.Store.dispatch('ADD_ACCOUNT', { name: 'Savings', openingBalance: 0, openingDate: '2026-12-10', type: 'Savings' });
+      window.location.hash = '#goal-new';
+    });
+    await page.locator('[data-gf-ex="1"]').click();
+    await page.locator('[data-gf-into]').first().click();
+    await expect(page.locator('#gf-q')).toContainText('What comes in each month, after tax?');
+    await page.locator('#gf-income').fill('2000');
+    await page.locator('[data-gf-ok="gf-income"]').click();
+    await expect(page.locator('#gf-typical')).toContainText('the income you gave');
+  });
+
+  test('"8000 Honeymoon": the own word names it; Edit changes name, icon and colour inside the card', async ({ page }) => {
+    await boot(page);
+    await page.locator('#gf-text').fill('8000 Honeymoon');
+    await page.locator('#gf-continue').click();
+    await expect(page.locator('#gf-read .gf-pill--name')).toHaveText('Honeymoon');
+    await expect(page.locator('#gf-read .gf-pill--name [data-lucide="plane"], #gf-read .gf-pill--name svg')).toHaveCount(1);
+    await page.locator('#gf-edit').click();
+    await expect(page.locator('#gf-e-name')).toHaveValue('Honeymoon');
+    await page.locator('#gf-e-name').fill('Honeymoon in Bali');
+    await page.locator('#gf-e-icon').click();
+    await page.locator('#active-icon-picker [data-icon="palmtree"]').click();
+    await page.locator('#ip-confirm').click();
+    await page.locator('[data-gf-e-color]').nth(4).click();
+    const color = await page.locator('[data-gf-e-color]').nth(4).getAttribute('data-gf-e-color');
+    await page.locator('#gf-e-amount').fill('9000');
+    await page.locator('#gf-edit-done').click();
+    await expect(page.locator('#gf-read .gf-pill--name')).toHaveText('Honeymoon in Bali');
+    await expect(page.locator('#gf-read')).toContainText('$9,000.00');
+    // the month through the app's own picker (never the system wheel)
+    await page.locator('#gf-month').click();
+    await expect(page.locator('#active-month-picker')).toBeVisible();
+    // it opens on January 2027, the first month a new goal can end; this year is out of reach
+    await expect(page.locator('#mp-year-label')).toHaveText('2027');
+    await expect(page.locator('#mp-prev-year')).toBeDisabled();
+    await page.locator('#active-month-picker .mp-month-btn[data-month="8"]').click(); // September 2027
+    await page.locator('#mp-done').click();
+    await expect(page.locator('#gf-read')).toContainText('By September 2027');
+    await page.locator('[data-gf-into]').first().click();
+    await page.locator('#gf-setup').click();
+    await page.locator('#gf-approve').click();
+    await expect(page.locator('#goal-page')).toContainText('Honeymoon in Bali');
+    const g = await page.evaluate(() => { const x = window.Store.getGoals()[0]; return [x.name, x.icon, x.color, x.target, x.plan[x.plan.length - 1].ym]; });
+    expect(g).toEqual(['Honeymoon in Bali', 'palmtree', color, 9000, '2027-09']);
+  });
+
+  test('a line with only an amount asks what it is for, never names the goal "8000"', async ({ page }) => {
+    await boot(page);
+    await page.locator('#gf-text').fill('8000');
+    await page.locator('#gf-continue').click();
+    await expect(page.locator('#gf-q')).toContainText('What is it for?');
+    await page.locator('#gf-name').fill('Wedding');
+    await page.locator('#gf-name-ok').click();
+    await expect(page.locator('#gf-read .gf-pill--name')).toHaveText('Wedding');
+    await expect(page.locator('#gf-q')).toContainText('By when?');
   });
 
   test('saving into the From account says nothing moves between accounts', async ({ page }) => {

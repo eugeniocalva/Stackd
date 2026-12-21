@@ -22,14 +22,14 @@ test.describe('New month on Home and goals in Smart Insights', () => {
       S.dispatch('ADD_ACCOUNT', { name: 'Savings', openingBalance: 6000, openingDate: '2026-06-01', type: 'Savings' });
       const acc = Object.fromEntries(S.getState().accounts.map(a => [a.name, a.id]));
       if (o.noGoals) return;
-      const mk = (name, emoji, from, n, monthly, paid) => {
+      const mk = (name, icon, from, n, monthly, paid) => {
         const plan = Array.from({ length: n }, (_, i) => ({ ym: S._goalYmAdd(from, i), amount: monthly }));
-        S.dispatch('ADD_GOAL', { kind: 'date', name, emoji, target: n * monthly, fromAccountId: acc['Main Bank'], intoAccountId: acc.Savings, level: 'ok', plan });
+        S.dispatch('ADD_GOAL', { kind: 'date', name, icon, target: n * monthly, fromAccountId: acc['Main Bank'], intoAccountId: acc.Savings, level: 'ok', plan });
         const g = S.getGoal(S.lastGoalId);
         paid.forEach(i => S.dispatch('MARK_GOAL_PAID', { goalId: g.id, lineId: g.plan[i].id }));
       };
-      mk('Car fund', '🚗', '2026-11', 10, 300, [0, 1, 2]);   // Nov, Dec, Jan paid: on track
-      mk('New laptop', '💻', '2026-10', 6, 200, [0, 2]);       // Oct + Dec paid, Nov + Jan due: 400 behind
+      mk('Car fund', 'car', '2026-11', 10, 300, [0, 1, 2]);   // Nov, Dec, Jan paid: on track
+      mk('New laptop', 'laptop', '2026-10', 6, 200, [0, 2]);       // Oct + Dec paid, Nov + Jan due: 400 behind
       if (o.hide) S.dispatch('SET_PRIVACY', { hide: true });
       const created = o.thisMonth ? '2027-01-02T10:00:00.000Z' : '2026-12-05T10:00:00.000Z';
       window.StackdDB.save('goals', S.getGoals().map(g => Object.assign({}, g, { createdAt: created })));

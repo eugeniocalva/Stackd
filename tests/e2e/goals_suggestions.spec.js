@@ -54,7 +54,7 @@ test.describe('Goals suggestions and the free plan', () => {
     const S = window.Store;
     const acc = Object.fromEntries(S.getState().accounts.map(a => [a.name, a.id]));
     const plan = Array.from({ length: o.n }, (_, i) => ({ ym: S._goalYmAdd(o.from || '2027-01', i), amount: o.monthly }));
-    S.dispatch('ADD_GOAL', { kind: 'date', name: o.name, emoji: o.emoji || '🎯', target: o.monthly * o.n, fromAccountId: acc['Main Bank'], intoAccountId: acc.Savings, level: o.level || 'ok', plan });
+    S.dispatch('ADD_GOAL', { kind: 'date', name: o.name, icon: o.icon || 'goal', target: o.monthly * o.n, fromAccountId: acc['Main Bank'], intoAccountId: acc.Savings, level: o.level || 'ok', plan });
     if (o.paid) { const g = S.getGoal(S.lastGoalId); o.paid.forEach(i => S.dispatch('MARK_GOAL_PAID', { goalId: g.id, lineId: g.plan[i].id })); }
     if (o.pause) S.dispatch('PAUSE_GOAL', { goalId: S.lastGoalId });
     return S.lastGoalId;
@@ -135,7 +135,7 @@ test.describe('Goals suggestions and the free plan', () => {
       window.Store.dispatch('SAVE_BUDGET', { categoryId: 'cat_groceries', amount: 500 });
       window.Store.dispatch('SAVE_BUDGET', { categoryId: 'cat_dining', amount: 264 });
     });
-    const id = await addGoal(page, { name: 'Summer holiday', emoji: '✈️', n: 8, monthly: 375 });
+    const id = await addGoal(page, { name: 'Summer holiday', icon: 'plane', n: 8, monthly: 375 });
     await page.evaluate(() => { window.location.hash = '#goals'; });
     const lo = page.locator('#goal-sugg-leftover');
     await expect(lo).toContainText('You stayed $84.00 under your budgets in November 2026.');

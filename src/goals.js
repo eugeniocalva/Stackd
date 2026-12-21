@@ -90,6 +90,38 @@ window.Goals = {
     return out.sort((a, b) => b.average - a.average);
   },
 
+  // 1.5.0 (GL-8, owner 2026-12-21): money in, one row per income category.
+  // A category counts when it repeats (a recurring income) or is steady (came
+  // in every month of the window within ±10 %: a salary logged by hand); the
+  // user can switch any category on or off (prefs.incomeCats), so a steady
+  // "Reimbursement" can stay out and a payslip in. Every main-currency
+  // account is read; the goal's own account plays no part.
+  //   [{categoryId, average, recurring, steady, counted}] biggest first
+  _sources(months, by, prefs, cur) {
+    const over = (prefs && prefs.incomeCats) || {};
+    const cats = new Map();
+    const list = months.length ? months : [cur];
+    list.forEach(ym => (by[ym] || []).forEach(t => {
+      if (t.type !== 'income') return;
+      const c = t.categoryId || '';
+      const e = cats.get(c) || { per: {}, recurring: false };
+      e.per[ym] = (e.per[ym] || 0) + (Number(t.amount) || 0);
+      if (t.recurrence) e.recurring = true;
+      cats.set(c, e);
+    }));
+    const out = [];
+    cats.forEach((e, c) => {
+      const per = list.map(ym => e.per[ym] || 0);
+      const lo = Math.min(...per), hi = Math.max(...per);
+      const steady = months.length >= 2 && lo > 0 && hi / lo <= 1 + this.REGULAR_TOLERANCE;
+      const average = this._round(per.reduce((a, b) => a + b, 0) / list.length);
+      const def = e.recurring || steady;
+      const counted = Object.prototype.hasOwnProperty.call(over, c) ? over[c] === true : def;
+      out.push({ categoryId: c || null, average, recurring: e.recurring, steady, counted });
+    });
+    return out.sort((a, b) => b.average - a.average);
+  },
+
   // The typical month (decision E13, owner point 7, E15).
   //   months    the complete months averaged (oldest first)
   //   rough     fewer than WINDOW complete months (the figure is rough, E15)
@@ -108,6 +140,7 @@ window.Goals = {
     const k = months.length;
     const prefs = (opts && opts.prefs) || (S.getGoalPrefs ? S.getGoalPrefs() : {});
     let fixed = 0, flexible = 0, recIncome = 0, irregular = 0, oneOffs = [], regular = [];
+    const sources = this._sources(months, by, prefs, today.slice(0, 7));
     if (k) {
       const isFlex = t => t.type === 'expense' && !t.recurrence;
       const flexAvgAll = months.reduce((s, ym) => s + this._sum(by[ym], isFlex), 0) / k;
@@ -133,8 +166,7 @@ window.Goals = {
       flexible = avg(t => isFlex(t) && !one.has(t));
       recIncome = avg(t => t.type === 'income' && !!t.recurrence);
       regular = this._regular(months, by);
-      const reg = new Set(regular.map(r => r.categoryId || ''));
-      irregular = avg(t => t.type === 'income' && !t.recurrence && !reg.has(t.categoryId || ''));
+      irregular = this._round(sources.filter(x => !x.counted).reduce((a, x) => a + x.average, 0));
     } else {
       // no complete month yet: this month so far, flexible scaled to a whole month
       const cur = today.slice(0, 7);
@@ -146,8 +178,13 @@ window.Goals = {
       recIncome = this._sum(list, t => t.type === 'income' && !!t.recurrence);
     }
     const rough = k < this.WINDOW;
-    const typed = rough || !(recIncome > 0);
-    const income = typed ? (prefs && prefs.income ? prefs.income : null) : recIncome;
+    // 1.5.0 (GL-8): money in = the counted categories; a short history only
+    // makes the figure rough. The typed figure is used when the user chose it
+    // or when nothing counts (a new install, income that varies).
+    const seen = this._round(sources.filter(x => x.counted).reduce((a, x) => a + x.average, 0));
+    const typedPref = prefs && prefs.income ? prefs.income : null;
+    const typed = !!(prefs && prefs.incomeTyped && typedPref) || !(seen > 0);
+    const income = typed ? typedPref : seen;
     let suggestion = null;
     if (regular.length) suggestion = regular[0].average;
     else if (recIncome > 0) suggestion = recIncome;
@@ -158,6 +195,7 @@ window.Goals = {
     return {
       months, rough, typed,
       income: income == null ? null : this._round(income),
+      sources,
       fixed: this._round(fixed), flexible: this._round(flexible), irregular: this._round(irregular),
       oneOffs: oneOffs.map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, categoryId: t.categoryId || null, note: t.comment || '' })),
       regular, suggestion: suggestion == null ? null : this._round(suggestion)
@@ -323,8 +361,11 @@ window.Goals = {
     const ym = this._ymAdd(this._today(opts).slice(0, 7), -1);
     const by = this._byMonth(state);
     const months = this.completeMonths(state, opts);
-    const reg = new Set(this._regular(months, by).map(r => r.categoryId || ''));
-    const list = (by[ym] || []).filter(t => t.type === 'income' && !t.recurrence && !reg.has(t.categoryId || ''));
+    const S = this._S();
+    const prefs = (opts && opts.prefs) || (S.getGoalPrefs ? S.getGoalPrefs() : {});
+    // 1.5.0 (GL-8): irregular = income in a category that does not count as money in
+    const counted = new Set(this._sources(months, by, prefs, this._today(opts).slice(0, 7)).filter(x => x.counted).map(x => x.categoryId || ''));
+    const list = (by[ym] || []).filter(t => t.type === 'income' && !t.recurrence && !counted.has(t.categoryId || ''));
     return {
       ym,
       total: this._round(this._sum(list, () => true)),
@@ -334,8 +375,8 @@ window.Goals = {
   // ── 1.5.0 (GL-4, docs/goals-plan.md Phase 4): the goal reader ──────────
   // Goals.read(text, {lang, today, region}) reads one line ("€3,000 for a
   // holiday next summer") on the device into a draft:
-  //   {text, lang, amount, kind: 'date'|'emergency', purpose, name, emoji,
-  //    nameFrom: 'word'|'text'|null, time: {kind: 'month'|'season'|'none',
+  //   {text, lang, amount, kind: 'date'|'emergency', purpose, name, icon,
+  //    nameFrom: 'word'|'own'|'text'|null, time: {kind: 'month'|'season'|'none',
   //    lastYm?, options?, season?}}
   // What it cannot read stays null and is asked, never guessed. Words are
   // matched accent- and case-folded; English is always read too (people mix).
@@ -359,7 +400,7 @@ window.Goals = {
   },
   SOUTH: ['AR', 'AU', 'BO', 'BR', 'BW', 'CL', 'FJ', 'LS', 'MG', 'MU', 'MZ', 'NA', 'NZ', 'PE', 'PY', 'SZ', 'UY', 'ZA', 'ZM', 'ZW'],
 
-  // word lists, per language; matched folded. names/emoji of a purpose come
+  // word lists, per language; matched folded. names/icons of a purpose come
   // from the dictionaries (goals.purpose.*), never from here
   GW: {
     en: {
@@ -478,7 +519,33 @@ window.Goals = {
       ambiguousMonths: []
     }
   },
-  PURPOSE_EMOJI: { holiday: '✈️', car: '🚗', bike: '🚲', laptop: '💻', phone: '📱', home: '🏠', wedding: '💍', gifts: '🎁', course: '🎓', baby: '👶', renovation: '🛠️', emergency: '🛟' },
+  // 1.5.0 (GL-8): Lucide icons (Store.GOAL_ICONS), not emoji
+  PURPOSE_ICON: { holiday: 'plane', car: 'car', bike: 'bike', laptop: 'laptop', phone: 'smartphone', home: 'home', wedding: 'gem', gifts: 'gift', course: 'graduation-cap', baby: 'baby', renovation: 'paint-bucket', emergency: 'umbrella' },
+
+  // 1.5.0 (GL-8, owner 2026-12-21): the user's own word names the goal
+  // ("8000 honeymoon" → "Honeymoon", not "Holiday"), unless it is the purpose's
+  // own word ("holiday", "car") — then the purpose's name ("Holiday", "New car").
+  // the words typed for the purpose, as typed: the matched word plus the
+  // purpose words right after it ("Christmas gifts", "house deposit")
+  _ownWords(raw, w, keyWords) {
+    const words = raw.split(/\s+/).filter(Boolean);
+    const folded = words.map(x => this._fold(x).replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''));
+    const want = w.split(' ');
+    for (let i = 0; i + want.length <= folded.length; i++) {
+      if (want.every((x, j) => folded[i + j] === x)) {
+        let end = i + want.length;
+        while (end < folded.length && keyWords.indexOf(folded[end]) !== -1) end++;
+        const name = words.slice(i, end).map(x => x.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).join(' ');
+        return { name: name.charAt(0).toUpperCase() + name.slice(1), folded: folded.slice(i, end).join(' ') };
+      }
+    }
+    return null;
+  },
+  _isPurposeWord(w, standard) {
+    const like = (a, b) => { const n = Math.min(a.length, b.length, 5); return n >= 3 && a.slice(0, n) === b.slice(0, n); };
+    const sw = this._fold(standard).split(/[^a-z0-9]+/).filter(Boolean);
+    return w.split(' ').some(x => sw.some(y => like(x, y)));
+  },
 
   // the language's list for key, plus English, folded
   _gw(lang, key) {
@@ -638,14 +705,14 @@ window.Goals = {
     const t = this._fold(raw);
     const I = window.I18n;
     const tr = (k) => (I ? I.t(k) : k);
-    const out = { text: raw, lang, amount: null, kind: 'date', purpose: null, name: null, emoji: '🎯', nameFrom: null, time: { kind: 'none' } };
+    const out = { text: raw, lang, amount: null, kind: 'date', purpose: null, name: null, icon: 'goal', nameFrom: null, time: { kind: 'none' } };
     if (!raw) return out;
     out.amount = this._readAmount(raw, lang);
     if (this._has(t, this._gw(lang, 'emergency'))) {
       out.kind = 'emergency';
       out.purpose = 'emergency';
       out.name = tr('goals.purpose.emergency');
-      out.emoji = this.PURPOSE_EMOJI.emergency;
+      out.icon = this.PURPOSE_ICON.emergency;
       out.nameFrom = 'word';
       return out; // no end date: the target is months of fixed costs
     }
@@ -658,13 +725,18 @@ window.Goals = {
       [lang, 'en'].forEach(l => ((this.GW[l].purposes || {})[key] || []).forEach(w => words.push(this._fold(w))));
       const f = this._find(t, words);
       // the earliest purpose word wins; at the same place the longer phrase ("home renovation")
-      if (f && (!best || f.index < best.index || (f.index === best.index && f.w.length > best.len))) best = { key, index: f.index, len: f.w.length };
+      if (f && (!best || f.index < best.index || (f.index === best.index && f.w.length > best.len))) best = { key, index: f.index, len: f.w.length, w: f.w };
     });
     if (best) {
       out.purpose = best.key;
-      out.emoji = this.PURPOSE_EMOJI[best.key] || '🎯';
-      out.name = tr(best.key === 'holiday' && out.time.kind === 'season' && out.time.season === 'summer' ? 'goals.purpose.holidaySummer' : 'goals.purpose.' + best.key);
-      out.nameFrom = 'word';
+      out.icon = this.PURPOSE_ICON[best.key] || 'goal';
+      const standard = tr(best.key === 'holiday' && out.time.kind === 'season' && out.time.season === 'summer' ? 'goals.purpose.holidaySummer' : 'goals.purpose.' + best.key);
+      const keyWords = [];
+      [lang, 'en'].forEach(l => ((this.GW[l].purposes || {})[best.key] || []).forEach(x => keyWords.push(this._fold(x))));
+      const run = this._ownWords(raw, best.w, keyWords);
+      const own = run && !run.folded.split(' ').every(x => this._isPurposeWord(x, tr('goals.purpose.' + best.key))) ? run.name : null;
+      out.name = own ? own.slice(0, 40) : standard;
+      out.nameFrom = own ? 'own' : 'word';
     } else {
       const n = this._readName(raw, t, lang);
       if (n) { out.name = n.slice(0, 40); out.nameFrom = 'text'; }

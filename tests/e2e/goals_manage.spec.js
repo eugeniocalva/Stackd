@@ -26,10 +26,10 @@ test.describe('Goals list and goal page', () => {
       const id = n => S.getState().accounts.find(a => a.name === n).id;
       const cur = S._todayYMD().slice(0, 7);
       const months = (from, n, amount) => Array.from({ length: n }, (_, i) => ({ ym: S._goalYmAdd(from, i), amount }));
-      S.dispatch('ADD_GOAL', { kind: 'date', name: 'Car fund', emoji: '🚗', target: 4800, fromAccountId: id('Main Bank'), intoAccountId: id('Savings'), level: 'ok', plan: months(S._goalYmAdd(cur, -5), 12, 400) });
+      S.dispatch('ADD_GOAL', { kind: 'date', name: 'Car fund', icon: 'car', target: 4800, fromAccountId: id('Main Bank'), intoAccountId: id('Savings'), level: 'ok', plan: months(S._goalYmAdd(cur, -5), 12, 400) });
       const car = S.getGoal(S.lastGoalId);
       car.plan.slice(0, 6).forEach(l => S.dispatch('MARK_GOAL_PAID', { goalId: car.id, lineId: l.id }));
-      S.dispatch('ADD_GOAL', { kind: 'date', name: 'New laptop', emoji: '💻', target: 1200, fromAccountId: id('Main Bank'), intoAccountId: id('Savings'), level: 'ok', plan: months(S._goalYmAdd(cur, -3), 6, 200) });
+      S.dispatch('ADD_GOAL', { kind: 'date', name: 'New laptop', icon: 'laptop', target: 1200, fromAccountId: id('Main Bank'), intoAccountId: id('Savings'), level: 'ok', plan: months(S._goalYmAdd(cur, -3), 6, 200) });
       const lap = S.getGoal(S.lastGoalId);
       [0, 2, 3].forEach(i => S.dispatch('MARK_GOAL_PAID', { goalId: lap.id, lineId: lap.plan[i].id }));
       window.__ids = { car: car.id, lap: lap.id };
@@ -141,10 +141,19 @@ test.describe('Goals list and goal page', () => {
   test('History names the goal on its transfer; the edit form links back to the goal', async ({ page }) => {
     await boot(page);
     await page.evaluate(() => { window.location.hash = '#transactions'; });
-    const row = page.locator('.tx-item-title-text', { hasText: '💻 New laptop' }).first();
+    const row = page.locator('.tx-item-title-text', { hasText: 'New laptop' }).first();
     await expect(row).toBeVisible();
+    // 1.5.0 (GL-8): the row wears the goal's own icon in the goal's colour
+    const face = await page.evaluate(() => {
+      const g = window.Store.getGoals().find(x => x.name === 'New laptop');
+      const el = Array.from(document.querySelectorAll('.swipe-content')).find(r => r.textContent.includes('New laptop'));
+      const f = el && el.querySelector('.tx-face-front');
+      return f ? { ok: !!f.querySelector('.lucide-laptop, [data-lucide="laptop"]'), color: f.style.color, want: g.color } : null;
+    });
+    expect(face.ok).toBe(true);
+    expect(face.color).not.toBe('');
     await row.click();
-    await expect(page.locator('#tx-goal-link')).toContainText('Part of 💻 New laptop');
+    await expect(page.locator('#tx-goal-link')).toContainText('Part of New laptop');
     await page.locator('#tx-goal-link a').click();
     await expect(page.locator('#goal-page')).toContainText('New laptop');
   });

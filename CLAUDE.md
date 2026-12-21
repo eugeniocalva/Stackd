@@ -923,6 +923,18 @@ Comment tag `// 1.5.0 (GL-N)`. Since 1.5.0 the old "Goals" tab (budgets) is
   `RESTORE_GOALS` keeps ids, keeps a goal already here on Merge, and re-links a
   paid line to its transfer through the restore's ref map
   (`StackdImport._goalRefMap`) or by the leg's GoalId + month + amount.
+- **Phone review round (GL-8, 2026-12-21).** A goal wears a Lucide icon from
+  `Store.GOAL_ICONS` (20) and a colour from `Store.GOAL_COLORS` (the account
+  palette without the reds) — never an emoji; `Views._Goals.icon(g)` draws it,
+  `IconPicker.show({context: 'goal'})` picks it, an old `emoji` maps through
+  `GOAL_EMOJI_ICON`. The reader names a goal with the user's own word unless
+  it is the purpose's own word ("8000 Honeymoon" → Honeymoon); nothing read →
+  "What is it for?". The read card has **Edit** (fields inside the card).
+  Months are picked with `Components.MonthPicker` (`min`), never
+  `<input type="month">` (iOS answers it by itself). Money in =
+  `Goals.typical().sources`: income categories that repeat or are steady,
+  switched on/off in `goalPrefs.incomeCats` (`SET_GOAL_PREFS {incomeCat}`); a
+  typed figure (`incomeTyped`) only when nothing counts or the user prefers it.
 - Tests: `goals.store`, `goalsEngine`, `goalsRead`, `goalsInsights`,
   `goalsBackup` (unit); `goals_manage`, `goals_create`, `goals_suggestions`,
   `goals_new_month`, `tab_bar_scroll` (e2e).

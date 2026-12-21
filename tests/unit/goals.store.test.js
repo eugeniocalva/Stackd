@@ -47,7 +47,7 @@ const addAccount = (name, extra = {}) => {
 const months = (from, n, amount) => Array.from({ length: n }, (_, i) => ({ ym: S._goalYmAdd(from, i), amount }));
 const addHoliday = (extra = {}) => {
   S.dispatch('ADD_GOAL', {
-    kind: 'date', name: 'Summer holiday', emoji: '✈️', target: 3000, fromAccountId: bank, intoAccountId: savings,
+    kind: 'date', name: 'Summer holiday', icon: 'plane', target: 3000, fromAccountId: bank, intoAccountId: savings,
     level: 'ok', plan: months('2027-01', 8, 375), ...extra
   });
   return S.getGoal(S.lastGoalId);
@@ -83,14 +83,14 @@ describe('ADD_GOAL', () => {
     expect(S.getGoals()).toHaveLength(1);
   });
 
-  it('cleans what it stores: plain-text name, a markup-free emoji, no duplicate months', () => {
+  it('cleans what it stores: plain-text name, an icon from the goal list, no duplicate months', () => {
     S.dispatch('ADD_GOAL', {
-      kind: 'date', name: '  <b>New\nbike</b>  ', emoji: '<img>', target: 600, fromAccountId: bank, intoAccountId: savings,
+      kind: 'date', name: '  <b>New\nbike</b>  ', icon: '<img>', target: 600, fromAccountId: bank, intoAccountId: savings,
       plan: [{ ym: '2027-01', amount: 100 }, { ym: '2027-01', amount: 100 }, { ym: 'bad', amount: 5 }, { ym: '2027-02', amount: -3 }]
     });
     const g = S.getGoal(S.lastGoalId);
     expect(g.name).toBe('<b>New bike</b>'); // escaped where it is shown, like every stored text
-    expect(g.emoji).toBe('🎯');
+    expect(g.icon).toBe('goal');
     expect(g.plan.map(l => l.ym)).toEqual(['2027-01']);
   });
 });
@@ -306,15 +306,22 @@ describe('Storage, reset and settings', () => {
     expect(S.getGoalPrefs().income).toBe(3850);
   });
 
-  it('stored goals are cleaned on read: a bad id is dropped, a bad emoji replaced', () => {
+  it('stored goals are cleaned on read: a bad id is dropped, a bad icon replaced, an old emoji mapped', () => {
     const seed = JSON.parse(JSON.stringify(bag()));
     seed.stackd_v1_goals = JSON.stringify([
-      { id: 'ok-1', name: 'Bike', emoji: '"><script>', target: 600, status: 'active', plan: [{ id: 'l1', ym: '2027-01', amount: 100, txRef: 'x"y' }] },
-      { id: '<bad>', name: 'X', target: 10, plan: [] }
+      { id: 'ok-1', name: 'Bike', icon: '"><script>', target: 600, status: 'active', plan: [{ id: 'l1', ym: '2027-01', amount: 100, txRef: 'x"y' }] },
+      { id: '<bad>', name: 'X', target: 10, plan: [] },
+      { id: 'ok-2', name: 'Car', emoji: '🚗', target: 900, status: 'active', plan: [] }
     ]);
     S = boot(seed);
-    expect(S.getGoals().map(g => g.id)).toEqual(['ok-1']);
-    expect(S.getGoal('ok-1').emoji).toBe('🎯');
+    expect(S.getGoals().map(g => g.id)).toEqual(['ok-1', 'ok-2']);
+    expect(S.getGoal('ok-1').icon).toBe('goal');
+    // 1.5.0 (GL-8): an emoji from TestFlight 10500 becomes its icon; every goal gets its own colour
+    expect(S.getGoal('ok-2').icon).toBe('car');
+    expect(S.getGoal('ok-2').emoji).toBeUndefined();
+    const colors = S.getGoals().map(g => g.color);
+    expect(colors.every(c => S.GOAL_COLORS.includes(c))).toBe(true);
+    expect(new Set(colors).size).toBe(2);
     expect(S.getGoal('ok-1').plan[0].txRef).toBeUndefined();
   });
 

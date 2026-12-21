@@ -2753,7 +2753,7 @@ window.Views = {
       const goalBanner = txGoal ? `
           <p id="tx-goal-link" style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); text-align: center; overflow-wrap: anywhere;">
             <i data-lucide="piggy-bank" aria-hidden="true" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
-            <span>${esc(window.I18n.t('goals.tx.partOf', { name: txGoal.emoji + ' ' + txGoal.name }))}</span>
+            <span>${esc(window.I18n.t('goals.tx.partOf', { name: txGoal.name }))}</span>
             <a href="#goal?id=${encodeURIComponent(txGoal.id)}" data-router-leave style="color: var(--text-primary); font-weight: 600;">${window.I18n.t('goals.tx.open')}</a>
           </p>` : '';
 
@@ -4251,6 +4251,19 @@ Object.assign(window.Views, {
       const a = (window.Store.getState().accounts || []).find(x => x.id === id);
       return a ? a.name : '';
     },
+    // 1.5.0 (GL-8): a goal's icon in its colour on the neutral circle
+    // (the account tiles' look); never an emoji
+    icon(g, size) {
+      const S = window.Store;
+      const name = g && S.GOAL_ICONS.includes(g.icon) ? g.icon : 'goal';
+      const color = g && S._goalColor(g.color);
+      return `<span class="goal-icon${size === 'lg' ? ' goal-icon--lg' : size === 'sm' ? ' goal-icon--sm' : ''}" aria-hidden="true"${color ? ` style="color: ${esc(color)}"` : ''}><i data-lucide="${esc(name)}"></i></span>`;
+    },
+    // the goal colours as a radio row (the account form's swatches)
+    swatches(sel, attr) {
+      const S = window.Store;
+      return `<div class="goal-swatches" role="radiogroup" aria-label="${esc(this.t('goals.review.color'))}">${S.GOAL_COLORS.map(c => `<button type="button" class="goal-swatch${c === sel ? ' is-on' : ''}" ${attr}="${esc(c)}" role="radio" aria-checked="${c === sel}" aria-label="${esc(this.t('account.selectColorAria', { color: c }))}" style="background-color: ${esc(c)}"></button>`).join('')}</div>`;
+    },
     // the status line: done, cancelled, paused, behind, ahead, starts, on track
     status(g, p) {
       const t = this.t.bind(this);
@@ -4370,7 +4383,7 @@ Object.assign(window.Views, {
         <a href="#goal?id=${encodeURIComponent(g.id)}" class="card goal-card${g.status === 'done' ? ' is-done' : ''}${g.status === 'cancelled' ? ' is-cancelled' : ''}" data-goal-id="${esc(g.id)}">
           ${g.status === 'done' ? `<span class="goal-stamp" aria-hidden="true">${esc(t('goals.done.stamp'))}</span>` : ''}
           <span class="goal-card-top">
-            <span class="goal-emoji" aria-hidden="true">${esc(g.emoji)}</span>
+            ${G.icon(g)}
             <span class="goal-card-name"><b>${esc(g.name)}</b><small>${esc(t('goals.card.of', { saved: G.money(p.saved), target: G.money(g.target) }))}</small></span>
             ${g.status === 'done' ? '' : `<span class="goal-card-pct">${esc(G.pctText(p.pct))}</span>`}
           </span>
@@ -4416,7 +4429,7 @@ Object.assign(window.Views, {
           <ul class="gf-list">${data.rows.map(r => `<li>${esc(t('goals.irr.row', { date: G.dayLabel(r.date), name: r.note || cat(r.categoryId), amount: G.money(r.amount) }))}</li>`).join('')}</ul></details>`;
       }
       if (active.length > 1) {
-        body += `<div class="gf-label">${t('goals.pick.goal')}</div><div class="goal-chips">${active.map(g => `<button type="button" class="goal-chip" data-sg-what="${what}" data-sg-goal="${esc(g.id)}" aria-pressed="${g.id === goal.id}">${esc(g.emoji + ' ' + g.name)}</button>`).join('')}</div>`;
+        body += `<div class="gf-label">${t('goals.pick.goal')}</div><div class="goal-chips">${active.map(g => `<button type="button" class="goal-chip" data-sg-what="${what}" data-sg-goal="${esc(g.id)}" aria-pressed="${g.id === goal.id}">${esc(g.name)}</button>`).join('')}</div>`;
       }
       if (what === 'irregular' && half > 0 && half < data.total) {
         body += `<div class="gf-label">${t('goals.pick.amount')}</div><div class="goal-chips">${[[data.total, 'goals.amt.all'], [half, 'goals.amt.half']].map(([v, k]) => `<button type="button" class="goal-chip" data-sg-what="${what}" data-sg-amount="${v}" aria-pressed="${v === amount}">${esc(t(k, { amount: G.money(v) }))}</button>`).join('')}</div>`;
@@ -4424,7 +4437,7 @@ Object.assign(window.Views, {
       if (s.open) {
         const p = S.goalProgress(goal);
         const same = goal.fromAccountId === goal.intoAccountId;
-        body += G.changes([[goal.emoji + ' ' + goal.name, G.money(p.saved), G.money(p.saved + amount)]]) +
+        body += G.changes([[goal.name, G.money(p.saved), G.money(p.saved + amount)]]) +
           `<p class="goals-note">${esc(same
             ? t('goals.oneOff.setAside', { amount: G.money(amount), account: G.accountName(goal.intoAccountId) })
             : t('goals.oneOff.transfer', { amount: G.money(amount), from: G.accountName(goal.fromAccountId), into: G.accountName(goal.intoAccountId) }))}</p>` +
@@ -4522,7 +4535,7 @@ Object.assign(window.Views, {
         <section class="card goal-hero${done ? ' is-done' : ''}" aria-label="${esc(g.name)}">
           ${done ? `<span class="goal-stamp${this._celebrate === g.id ? ' is-new' : ''}" aria-hidden="true">${esc(t('goals.done.stamp'))}</span>` : ''}
           <div class="goal-card-top">
-            <span class="goal-emoji goal-emoji--lg" aria-hidden="true">${esc(g.emoji)}</span>
+            ${G.icon(g, 'lg')}
             <span class="goal-card-name"><b class="goal-hero-saved" id="goal-saved">${esc(G.money(p.saved))}</b><small>${esc(t('goals.page.target', { target: G.money(g.target) }))}</small></span>
             ${done ? '' : `<span class="goal-card-pct">${esc(G.pctText(p.pct))}</span>`}
           </div>
@@ -4853,7 +4866,7 @@ Object.assign(window.Views, {
         const st = G.status(g, p);
         const r = g.status === 'active' ? W.recheck(g, state, { typical: typ }) : null;
         if ((g.status === 'active' && p.diff < -0.004) || (r && r.worse)) need++;
-        return `<li class="gm-row"><span class="goal-emoji" aria-hidden="true">${esc(g.emoji)}</span>
+        return `<li class="gm-row">${G.icon(g, 'sm')}
           <span class="goal-card-name"><b>${esc(g.name)}</b><small class="${st.cls}">${esc(st.text)}</small>${r && r.worse ? `<small>${esc(t('goals.month.was', { level: t('goals.level.' + r.was) }))}</small>` : ''}</span>
           ${r ? window.Views.GoalFlowView._levelBadge(r.now) : ''}</li>`;
       }).join('');
@@ -4895,9 +4908,9 @@ Object.assign(window.Views, {
     d: null,
     _scrollTo: null,
     _fresh(hash) {
-      return { key: hash, editId: null, step: 'start', text: '', kind: 'date', purpose: null, name: '', emoji: '🎯',
+      return { key: hash, editId: null, step: 'start', text: '', kind: 'date', purpose: null, name: '', icon: 'goal', color: null,
         target: null, lastYm: null, options: null, months: null, intoAccountId: null, fromAccountId: null,
-        startWith: 0, askIncome: false };
+        startWith: 0, askIncome: false, editing: false };
     },
     _init() {
       const hash = window.location.hash;
@@ -4909,7 +4922,7 @@ Object.assign(window.Views, {
       if (g) {
         const months = g.plan.filter(l => l.kind === 'month');
         Object.assign(d, {
-          editId: g.id, step: 'review', kind: g.kind, name: g.name, emoji: g.emoji, target: g.target,
+          editId: g.id, step: 'review', kind: g.kind, name: g.name, icon: g.icon, color: g.color, target: g.target,
           months: g.months || null,
           lastYm: months.length ? months[months.length - 1].ym : null,
           intoAccountId: g.intoAccountId, fromAccountId: g.fromAccountId
@@ -4956,6 +4969,7 @@ Object.assign(window.Views, {
         if (!(d.target > 0) && !d.months) return 'months';
       } else {
         if (!(d.target > 0)) return 'amount';
+        if (!d.name) return 'name'; // 1.5.0 (GL-8): never the typed line as a name
         if (!d.lastYm) return 'when';
       }
       if (!d.intoAccountId) return 'into';
@@ -5035,7 +5049,7 @@ Object.assign(window.Views, {
         </section>
         <div class="section-title goals-section">${t('goals.flow.safety')}</div>
         <button type="button" class="card gf-choice" id="gf-emergency">
-          <span class="goal-emoji" aria-hidden="true">🛟</span>
+          ${window.Views._Goals.icon({ icon: 'umbrella' })}
           <span class="goal-card-name"><b>${t('goals.purpose.emergency')}</b><small>${t('goals.flow.emergencySub')}</small></span>
           <i data-lucide="chevron-right" aria-hidden="true"></i>
         </button>`;
@@ -5052,19 +5066,49 @@ Object.assign(window.Views, {
         const fixed = window.Goals.typical(window.Store.getState()).fixed;
         known.push(t(d.months === 1 ? 'goals.flow.monthsChip.one' : 'goals.flow.monthsChip.other', { count: d.months, amount: G.money(d.months * fixed) }));
       }
-      known.push(`${d.emoji} ${d.name}`);
       if (d.lastYm) known.push(t('goals.page.by', { month: G.ymLabel(d.lastYm) }));
       if (d.intoAccountId) known.push(G.accountName(d.intoAccountId));
+      const pills = (d.name ? `<span class="gf-pill gf-pill--name">${G.icon(d, 'sm')}${esc(d.name)}</span>` : '') + known.map(k => `<span class="gf-pill">${esc(k)}</span>`).join('');
       const html = `
         <div class="gf-said"><span class="gf-bubble">${esc(said)}</span></div>
         <section class="card gf-read" aria-labelledby="gf-read-title" id="gf-read">
           <div class="gf-label" id="gf-read-title">${t('goals.flow.read')}</div>
-          <div class="gf-known">${known.map(k => `<span class="gf-pill">${esc(k)}</span>`).join('')}</div>
-          <button type="button" class="gf-link" id="gf-restart">${t('goals.flow.startOver')}</button>
+          ${d.editing ? this._editHtml() : `<div class="gf-known">${pills}</div>
+          <div class="gf-read-actions">
+            <button type="button" class="btn btn-secondary gf-edit-btn" id="gf-edit"><i data-lucide="pencil" aria-hidden="true"></i>${t('goals.flow.edit')}</button>
+            <button type="button" class="gf-link" id="gf-restart">${t('goals.flow.startOver')}</button>
+          </div>`}
         </section>`;
       const q = this._missing();
       if (q) return html + this._questionHtml(q);
       return html + this._planHtml(d.step === 'review');
+    },
+
+    // 1.5.0 (GL-8, owner Q1/Q2): Edit turns what Stack'd read into fields,
+    // inside the card: name, icon and colour, amount, month, account
+    _monthBtn(id, ym, labelledBy) {
+      const G = window.Views._Goals;
+      return `<button type="button" class="form-control gf-month-btn" id="${id}" data-value="${esc(ym || '')}" data-focus-key="${id}"${labelledBy ? ` aria-labelledby="${labelledBy} ${id}"` : ''}>
+        <span>${esc(ym ? G.ymLabel(ym) : G.t('goals.flow.chooseMonth'))}</span><i data-lucide="calendar" aria-hidden="true"></i></button>`;
+    },
+    _editHtml() {
+      const G = window.Views._Goals;
+      const t = G.t.bind(G);
+      const d = this.d;
+      const field = (id, label, input) => `<div class="form-group"><label class="form-label" for="${id}">${esc(label)}</label>${input}</div>`;
+      const accs = this._accounts();
+      return `<div class="gf-edit" id="gf-edit-box">
+        <div class="gf-name-row">
+          <div class="form-group"><span class="form-label" id="gf-e-icon-label">${t('goals.review.emoji')}</span>
+            <button type="button" class="gf-icon-btn" id="gf-e-icon" aria-labelledby="gf-e-icon-label" data-focus-key="gf-e-icon">${G.icon(d)}</button></div>
+          ${field('gf-e-name', t('goals.review.name'), `<input type="text" id="gf-e-name" class="form-control" maxlength="40" value="${esc(d.name)}" autocomplete="off" data-focus-key="gf-e-name">`)}
+        </div>
+        <div class="form-group"><span class="form-label">${t('goals.review.color')}</span>${G.swatches(d.color, 'data-gf-e-color')}</div>
+        ${d.kind === 'emergency' && d.months ? '' : field('gf-e-amount', t('goals.review.target'), `<input type="text" id="gf-e-amount" class="form-control" inputmode="decimal" data-moneypad autocomplete="off" value="${esc(String(d.target || ''))}" data-focus-key="gf-e-amount">`)}
+        ${d.kind === 'date' ? `<div class="form-group"><span class="form-label" id="gf-e-by-label">${t('goals.review.by')}</span>${this._monthBtn('gf-e-by', d.lastYm, 'gf-e-by-label')}</div>` : ''}
+        ${d.intoAccountId ? field('gf-e-into', t('goals.review.into'), `<select id="gf-e-into" class="form-control" data-focus-key="gf-e-into">${accs.map(a => `<option value="${esc(a.id)}"${a.id === d.intoAccountId ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select>`) : ''}
+        <button type="button" class="btn btn-primary" id="gf-edit-done">${t('goals.flow.editDone')}</button>
+      </div>`;
     },
 
     _questionHtml(q) {
@@ -5077,6 +5121,9 @@ Object.assign(window.Views, {
       let body = '';
       if (q === 'amount') {
         body = `<h2 class="gf-ask" id="gf-q-title">${t('goals.flow.qAmount')}</h2>${money('gf-amount')}`;
+      } else if (q === 'name') {
+        body = `<h2 class="gf-ask" id="gf-q-title">${t('goals.flow.qName')}</h2>
+          <div class="gf-money-row"><input type="text" id="gf-name" class="form-control" maxlength="40" autocomplete="off" aria-labelledby="gf-q-title" data-focus-key="gf-name"><button type="button" class="btn btn-primary gf-ok" id="gf-name-ok">${t('goals.flow.ok')}</button></div>`;
       } else if (q === 'when') {
         const opts = d.options && d.options.length ? d.options : null;
         const chips = opts
@@ -5084,8 +5131,8 @@ Object.assign(window.Views, {
           : [6, 12, 18, 24].map(n => `<button type="button" class="goal-chip" data-gf-month="${S._goalYmAdd(cur, n)}">${esc(t('goals.flow.inMonths.other', { count: n }))}</button>`).join('');
         body = `<h2 class="gf-ask" id="gf-q-title">${t(opts ? 'goals.flow.qWhenPick' : 'goals.flow.qWhen')}</h2>
           <div class="goal-chips">${chips}</div>
-          <div class="form-group gf-month-pick"><label class="form-label" for="gf-month">${t('goals.flow.pickMonth')}</label>
-          <input type="month" id="gf-month" class="form-control" min="${S._goalYmAdd(cur, 1)}" data-focus-key="gf-month"></div>`;
+          <div class="form-group gf-month-pick"><span class="form-label" id="gf-month-label">${t('goals.flow.pickMonth')}</span>
+          ${this._monthBtn('gf-month', null, 'gf-month-label')}</div>`;
       } else if (q === 'months') {
         const fixed = window.Goals.typical(S.getState()).fixed;
         body = fixed > 0
@@ -5095,12 +5142,26 @@ Object.assign(window.Views, {
         body = `<h2 class="gf-ask" id="gf-q-title">${t('goals.flow.qInto')}</h2><p class="goals-sheet-p">${t('goals.flow.qIntoHint')}</p>
           <div class="goal-chips">${this._accounts().map(a => `<button type="button" class="goal-chip" data-gf-into="${esc(a.id)}">${esc(a.name)}</button>`).join('')}</div>`;
       } else if (q === 'income') {
+        // 1.5.0 (GL-8, owner Q6/Q7): money in = the income categories switched
+        // on, from every account; a typed figure only when nothing counts or
+        // the user prefers it
         const typ = window.Goals.typical(S.getState());
         const prefs = S.getGoalPrefs();
-        body = `<h2 class="gf-ask" id="gf-q-title">${t(typ.rough ? 'goals.flow.qIncomeRough' : 'goals.flow.qIncome')}</h2>
-          ${typ.suggestion ? `<div class="goal-chips"><button type="button" class="goal-chip" data-gf-income="${typ.suggestion}">${esc(t('goals.flow.incomeChip', { amount: G.money(typ.suggestion) }))}</button></div>` : ''}
-          ${money('gf-income', prefs.income || '')}
-          <p class="goals-note">${t('goals.flow.incomeTip')}</p>`;
+        const srcs = typ.sources || [];
+        const catName = id => { const k = id ? (S.getState().categories || []).find(x => x.id === id) : null; return k ? S.categoryLabel(k) : t('common.uncategorized'); };
+        const kind = x => t(x.recurring ? 'goals.flow.src.repeats' : x.steady ? 'goals.flow.src.steady' : 'goals.flow.src.varies');
+        const rows = srcs.map(x => `<label class="gf-src"><input type="checkbox" data-gf-src="${esc(x.categoryId || '')}"${x.counted && !prefs.incomeTyped ? ' checked' : ''}>
+            <span class="gf-src-name"><b>${esc(catName(x.categoryId))}</b><small>${esc(t('goals.flow.src.row', { amount: G.money(x.average), kind: kind(x) }))}</small></span></label>`).join('');
+        const seen = srcs.filter(x => x.counted).reduce((a, x) => a + x.average, 0);
+        body = srcs.length
+          ? `<h2 class="gf-ask" id="gf-q-title">${t('goals.flow.qIncomeSources')}</h2>
+            <p class="goals-sheet-p">${t('goals.flow.incomeSourcesHint')}</p>
+            <div class="gf-srcs">${rows}</div>
+            ${seen > 0 && !prefs.incomeTyped ? `<button type="button" class="btn btn-primary" id="gf-income-use">${esc(t('goals.flow.useIncome', { amount: G.money(seen) }))}</button>` : ''}
+            <div class="gf-label gf-label--sp" id="gf-income-typed-label">${t('goals.flow.incomeTyped')}</div>
+            ${money('gf-income', prefs.incomeTyped ? prefs.income : '').replace('aria-labelledby="gf-q-title"', 'aria-labelledby="gf-income-typed-label"')}`
+          : `<h2 class="gf-ask" id="gf-q-title">${t(typ.rough ? 'goals.flow.qIncomeRough' : 'goals.flow.qIncomeNone')}</h2>
+            ${money('gf-income', prefs.income || '')}`;
       }
       return `<section class="card gf-q" id="gf-q" data-q="${q}" aria-labelledby="gf-q-title">${body}</section>`;
     },
@@ -5123,7 +5184,7 @@ Object.assign(window.Views, {
         <section class="card gf-typical" id="gf-typical" aria-labelledby="gf-typical-title">
           <div class="gf-label" id="gf-typical-title">${t('goals.flow.typical.title')}</div>
           <p class="goals-note gf-span">${esc(span)}${typ.rough ? `${span ? ' · ' : ''}${esc(t('goals.flow.typical.rough'))}` : ''}</p>
-          ${row(t('goals.flow.typical.in'), G.money(typ.income), t(typ.typed ? 'goals.flow.typical.inTyped' : 'goals.flow.typical.inRecurring'), typ.typed ? `<button type="button" class="gf-link" id="gf-income-change">${t('goals.flow.change')}</button>` : '')}
+          ${row(t('goals.flow.typical.in'), G.money(typ.income), t(typ.typed ? 'goals.flow.typical.inTyped' : 'goals.flow.typical.inCounted'), `<button type="button" class="gf-link" id="gf-income-change">${t('goals.flow.change')}</button>`)}
           ${row(t('goals.flow.typical.fixed'), '− ' + G.money(typ.fixed))}
           ${row(t('goals.flow.typical.flexible'), '− ' + G.money(typ.flexible))}
           ${c.others > 0 ? row(t('goals.flow.typical.others'), '− ' + G.money(c.others)) : ''}
@@ -5134,6 +5195,7 @@ Object.assign(window.Views, {
       const why = `
         <details class="gf-why" id="gf-why"><summary>${t('goals.flow.why')}</summary>
           <p class="goals-sheet-p">${t('goals.flow.why.how')}</p>
+          ${!typ.typed && (typ.sources || []).some(x => x.counted) ? `<p class="goals-sheet-p">${t('goals.flow.why.sources')}</p><ul class="gf-list" id="gf-why-sources">${typ.sources.filter(x => x.counted).map(x => { const k = x.categoryId ? (S.getState().categories || []).find(c => c.id === x.categoryId) : null; return `<li>${esc((k ? S.categoryLabel(k) : t('common.uncategorized')) + ' · ' + G.money(x.average))}</li>`; }).join('')}</ul>` : ''}
           ${ones ? `<p class="goals-sheet-p">${t('goals.flow.why.oneOffs')}</p><ul class="gf-list">${ones}</ul>` : ''}
           ${typ.irregular > 0 ? `<p class="goals-sheet-p">${esc(t('goals.flow.why.irregular', { amount: G.money(typ.irregular) }))}</p>` : ''}
           ${!ones && !(typ.irregular > 0) ? `<p class="goals-sheet-p">${t('goals.flow.why.none')}</p>` : ''}
@@ -5180,11 +5242,13 @@ Object.assign(window.Views, {
         <section class="card gf-review" id="gf-review" aria-labelledby="gf-review-title">
           <h2 class="gf-ask" id="gf-review-title">${t('goals.review.title')}</h2>
           <div class="gf-name-row">
-            ${field('gf-r-emoji', t('goals.review.emoji'), `<input type="text" id="gf-r-emoji" class="form-control gf-emoji-input" maxlength="4" value="${esc(d.emoji)}" autocomplete="off" data-focus-key="gf-r-emoji">`)}
+            <div class="form-group"><span class="form-label" id="gf-r-icon-label">${t('goals.review.emoji')}</span>
+              <button type="button" class="gf-icon-btn" id="gf-r-icon" aria-labelledby="gf-r-icon-label" data-focus-key="gf-r-icon">${G.icon(d)}</button></div>
             ${field('gf-r-name', t('goals.review.name'), `<input type="text" id="gf-r-name" class="form-control" maxlength="40" value="${esc(d.name)}" autocomplete="off" data-focus-key="gf-r-name">`)}
           </div>
+          <div class="form-group"><span class="form-label">${t('goals.review.color')}</span>${G.swatches(d.color, 'data-gf-r-color')}</div>
           ${targetField}
-          ${d.kind === 'date' ? field('gf-r-by', t('goals.review.by'), `<input type="month" id="gf-r-by" class="form-control" min="${c.firstYm}" value="${esc(d.lastYm || '')}" data-focus-key="gf-r-by">`) : ''}
+          ${d.kind === 'date' ? `<div class="form-group"><span class="form-label" id="gf-r-by-label">${t('goals.review.by')}</span>${this._monthBtn('gf-r-by', d.lastYm, 'gf-r-by-label')}</div>` : ''}
           ${field('gf-r-from', t('goals.review.from'), `<select id="gf-r-from" class="form-control" data-focus-key="gf-r-from">${opt(from)}</select>`)}
           ${field('gf-r-into', t('goals.review.into'), `<select id="gf-r-into" class="form-control" data-focus-key="gf-r-into">${opt(d.intoAccountId)}</select>`)}
           ${same ? `<p class="goals-note" id="gf-same">${esc(t('goals.flow.sameAccount', { account: G.accountName(from) }))}</p>` : ''}
@@ -5200,8 +5264,9 @@ Object.assign(window.Views, {
       const r = window.Goals.read(text, { lang: window.I18n.lang });
       if (r.kind === 'emergency') d.kind = 'emergency';
       d.purpose = r.purpose;
-      d.name = r.name || text.trim().slice(0, 40);
-      d.emoji = r.emoji || '🎯';
+      d.name = r.name || ''; // 1.5.0 (GL-8): nothing read → "What is it for?"
+      d.icon = r.icon || 'goal';
+      d.color = window.Store.nextGoalColor();
       if (r.amount > 0) d.target = r.amount;
       if (r.time && r.time.kind === 'month') d.lastYm = r.time.lastYm;
       if (r.time && r.time.kind === 'season') d.options = r.time.options;
@@ -5232,7 +5297,7 @@ Object.assign(window.Views, {
       on('#gf-text', 'input', (e) => { d.text = e.target.value; });
       on('[data-gf-ex]', 'click', (e) => { $('#gf-text').value = e.currentTarget.textContent; go(); });
       on('#gf-emergency', 'click', () => {
-        this.d = Object.assign(this._fresh(d.key), { step: 'flow', kind: 'emergency', purpose: 'emergency', name: t('goals.purpose.emergency'), emoji: '🛟' });
+        this.d = Object.assign(this._fresh(d.key), { step: 'flow', kind: 'emergency', purpose: 'emergency', name: t('goals.purpose.emergency'), icon: 'umbrella', color: S.nextGoalColor() });
         this._dirty();
         this._go('#gf-q');
       });
@@ -5249,7 +5314,7 @@ Object.assign(window.Views, {
         const v = readMoney(id);
         if (v == null) return;
         if (id === 'gf-amount') d.target = v;
-        if (id === 'gf-income') { S.dispatch('SET_GOAL_PREFS', { income: v, incomeAt: S._todayYMD() }); d.askIncome = false; }
+        if (id === 'gf-income') { S.dispatch('SET_GOAL_PREFS', { income: v, incomeTyped: true, incomeAt: S._todayYMD() }); d.askIncome = false; }
         this._go(this._missing() ? '#gf-q' : '#gf-typical');
       });
       on('.gf-money-row input', 'keydown', (e) => {
@@ -5260,14 +5325,75 @@ Object.assign(window.Views, {
       });
       const next = () => this._go(this._missing() ? '#gf-q' : '#gf-typical');
       on('[data-gf-month]', 'click', (e) => { d.lastYm = e.currentTarget.dataset.gfMonth; next(); });
-      on('#gf-month', 'change', (e) => { if (/^\d{4}-\d{2}$/.test(e.target.value)) { d.lastYm = e.target.value; next(); } });
+      // 1.5.0 (GL-8): the app's own month picker (iOS's wheel answered by itself)
+      const pickMonth = (sel, done) => on(sel, 'click', (e) => {
+        const btn = e.currentTarget;
+        window.Components.MonthPicker.show({
+          initialValue: btn.dataset.value || this._firstYm(), min: this._firstYm(),
+          onSelect: (ym) => { if (/^\d{4}-\d{2}$/.test(ym) && ym >= this._firstYm()) done(ym, btn); }
+        });
+      });
+      pickMonth('#gf-month', (ym) => { d.lastYm = ym; next(); });
+      const setBtn = (btn, ym) => { btn.dataset.value = ym; btn.querySelector('span').textContent = G.ymLabel(ym); };
+      pickMonth('#gf-e-by', (ym, btn) => setBtn(btn, ym));
+      pickMonth('#gf-r-by', (ym, btn) => { setBtn(btn, ym); d.lastYm = ym; this._dirty(); if (!this._holding) window.Store.emit(); });
+      const nameOk = () => {
+        const el = $('#gf-name');
+        const v = el ? String(el.value).trim().slice(0, 40) : '';
+        if (!v) { showFieldError(el, t('goals.review.nameEmpty')); return; }
+        d.name = v;
+        this._dirty();
+        next();
+      };
+      on('#gf-name-ok', 'click', nameOk);
+      on('#gf-name', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameOk(); } });
+      // Edit inside the card
+      on('#gf-edit', 'click', () => { d.editing = true; this._go('#gf-edit-box'); });
+      const iconPick = (sel) => on(sel, 'click', () => window.Components.IconPicker.show({
+        context: 'goal', initialIcon: d.icon,
+        onSelect: (icon) => { if (S.GOAL_ICONS.includes(icon)) { d.icon = icon; this._dirty(); root.querySelectorAll('#gf-e-icon, #gf-r-icon').forEach(b => { b.innerHTML = G.icon(d); if (window.StackdHydrateIcons) window.StackdHydrateIcons(b); }); } }
+      }));
+      iconPick('#gf-e-icon');
+      iconPick('#gf-r-icon');
+      const colorPick = (attr) => on(`[${attr}]`, 'click', (e) => {
+        const c = S._goalColor(e.currentTarget.getAttribute(attr));
+        if (!c) return;
+        d.color = c;
+        this._dirty();
+        root.querySelectorAll(`[${attr}]`).forEach(b => { const onIt = b === e.currentTarget; b.classList.toggle('is-on', onIt); b.setAttribute('aria-checked', String(onIt)); });
+        root.querySelectorAll('#gf-e-icon .goal-icon, #gf-r-icon .goal-icon').forEach(x => { x.style.color = c; });
+      });
+      colorPick('data-gf-e-color');
+      colorPick('data-gf-r-color');
+      on('#gf-edit-done', 'click', () => {
+        clearFieldErrors(root);
+        const nameEl = $('#gf-e-name');
+        const name = nameEl ? String(nameEl.value).trim().slice(0, 40) : d.name;
+        if (!name) { showFieldError(nameEl, t('goals.review.nameEmpty')); return; }
+        const amtEl = $('#gf-e-amount');
+        if (amtEl) {
+          const n = S.parseMoneyInput(amtEl.value);
+          if (!(n > 0)) { showFieldError(amtEl, t('goals.review.amountInvalid')); return; }
+          d.target = Math.round(n * 100) / 100;
+          if (d.kind === 'emergency') d.months = null;
+        }
+        d.name = name;
+        const by = $('#gf-e-by');
+        if (by && /^\d{4}-\d{2}$/.test(by.dataset.value || '')) d.lastYm = by.dataset.value;
+        const into = $('#gf-e-into');
+        if (into && into.value && into.value !== d.intoAccountId) { d.intoAccountId = into.value; d.fromAccountId = this._defaultFrom(d.intoAccountId); }
+        d.editing = false;
+        this._dirty();
+        this._go(this._missing() ? '#gf-q' : '#gf-read');
+      });
+      // money in: switch an income category on or off
+      on('[data-gf-src]', 'change', (e) => {
+        S.dispatch('SET_GOAL_PREFS', { incomeCat: { id: e.currentTarget.dataset.gfSrc, on: e.currentTarget.checked } });
+        this._go('#gf-q');
+      });
+      on('#gf-income-use', 'click', () => { d.askIncome = false; next(); });
       on('[data-gf-months]', 'click', (e) => { d.months = Number(e.currentTarget.dataset.gfMonths); next(); });
       on('[data-gf-into]', 'click', (e) => { d.intoAccountId = e.currentTarget.dataset.gfInto; d.fromAccountId = this._defaultFrom(d.intoAccountId); next(); });
-      on('[data-gf-income]', 'click', (e) => {
-        S.dispatch('SET_GOAL_PREFS', { income: Number(e.currentTarget.dataset.gfIncome), incomeAt: S._todayYMD() });
-        d.askIncome = false;
-        next();
-      });
       on('#gf-income-change', 'click', () => { d.askIncome = true; if (d.step === 'review' && !d.editId) d.step = 'flow'; this._go('#gf-q'); });
       // plan
       on('[data-gf-fix]', 'click', (e) => {
@@ -5284,11 +5410,9 @@ Object.assign(window.Views, {
       this._holding = false;
       on('#gf-approve', 'pointerdown', () => { this._holding = true; });
       const change = (sel, fn) => on(sel, 'change', (e) => { fn(e.target.value); this._dirty(); if (!this._holding) window.Store.emit(); });
-      on('#gf-r-emoji', 'change', (e) => { d.emoji = e.target.value.trim() || d.emoji; this._dirty(); });
       on('#gf-r-name', 'change', (e) => { d.name = e.target.value.trim().slice(0, 40); this._dirty(); });
       change('#gf-r-months', v => { d.months = Number(v) || d.months; });
       change('#gf-r-target', v => { const n = S.parseMoneyInput(v); if (n > 0) d.target = Math.round(n * 100) / 100; });
-      change('#gf-r-by', v => { if (/^\d{4}-\d{2}$/.test(v)) d.lastYm = v; });
       change('#gf-r-from', v => { d.fromAccountId = v; });
       change('#gf-r-into', v => { d.intoAccountId = v; });
       change('#gf-r-start', v => { const n = S.parseMoneyInput(v); d.startWith = n > 0 ? Math.round(n * 100) / 100 : 0; });
@@ -5314,12 +5438,10 @@ Object.assign(window.Views, {
       this._holding = false;
       clearFieldErrors(root);
       const val = sel => { const el = root.querySelector(sel); return el ? el.value : null; };
-      const emoji = val('#gf-r-emoji');
-      if (emoji && emoji.trim()) d.emoji = emoji.trim();
       const months = Number(val('#gf-r-months'));
       if (months > 0) d.months = months;
-      const by = val('#gf-r-by');
-      if (by && /^\d{4}-\d{2}$/.test(by)) d.lastYm = by;
+      const byEl = root.querySelector('#gf-r-by');
+      if (byEl && /^\d{4}-\d{2}$/.test(byEl.dataset.value || '')) d.lastYm = byEl.dataset.value;
       if (val('#gf-r-from')) d.fromAccountId = val('#gf-r-from');
       if (val('#gf-r-into')) d.intoAccountId = val('#gf-r-into');
       const start = val('#gf-r-start');
@@ -5336,7 +5458,7 @@ Object.assign(window.Views, {
       const p = this._compute().plan;
       if (!d.editId && d.startWith > 0 && d.startWith >= p.target) { showFieldError(root.querySelector('#gf-r-start'), t('goals.review.startTooBig')); return; }
       const fields = {
-        kind: d.kind, name: d.name, emoji: d.emoji, target: p.target,
+        kind: d.kind, name: d.name, icon: d.icon, color: d.color || S.nextGoalColor(null, d.editId), target: p.target,
         months: d.kind === 'emergency' ? (d.months || null) : null,
         fromAccountId: d.fromAccountId || this._defaultFrom(d.intoAccountId), intoAccountId: d.intoAccountId, level: p.level
       };

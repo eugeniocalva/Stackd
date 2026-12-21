@@ -659,8 +659,8 @@ test.describe('Journey B2 — Marco, the daily logger', () => {
   });
 
   // 1.5.0 (GL-5): M17–M20 — Marco sets up a savings goal from one typed
-  // line. His salary is logged by hand (the seed has no recurring income), so
-  // the flow asks for the monthly income once and offers the salary it saw.
+  // line. His salary is logged by hand (the seed has no recurring income); it
+  // arrives every month, so it counts as money in without a question.
   test('M17–M20: a goal from one line, the plan, Approve; Mark paid → a transfer in History; the Goals card', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e));
@@ -680,14 +680,11 @@ test.describe('Journey B2 — Marco, the daily logger', () => {
     // Savings-type accounts first
     await expect(page.locator('[data-gf-into]').first()).toHaveText('Savings');
     await page.locator('[data-gf-into]').first().click();
-    // no recurring income: it asks once and offers the salary logged by hand
-    await expect(page.locator('#gf-q')).toContainText('didn’t find a recurring income');
-    await expect(page.locator('[data-gf-income]')).toContainText('€3,250.00');
-    await page.click('[data-gf-income]');
-    expect(await page.evaluate(() => window.Store.getGoalPrefs().income)).toBe(3250);
+    // 1.5.0 (GL-8): his salary, logged by hand every month, counts without a question
+    await expect(page.locator('#gf-q')).toHaveCount(0);
 
     // M18 — the typical month, the Suggested plan, Review, Approve
-    await expect(page.locator('#gf-typical')).toContainText('the income you gave');
+    await expect(page.locator('#gf-typical')).toContainText('income that repeats or arrives every month');
     await expect(page.locator('#gf-suggested .goal-level')).toBeVisible();
     await expect(page.locator('#gf-monthly')).toHaveText('€334.00 a month for 9 months');
     await page.click('#gf-setup');

@@ -1248,9 +1248,12 @@ window.Components = {
     },
 
     show(options) {
-      // context: 'account' shows the banking set, anything else the category set (v0.66)
+      // context: 'account' shows the banking set, anything else the category set (v0.66);
+      // 1.5.0 (GL-8) 'goal': the short goal list (Store.GOAL_ICONS)
       const { initialIcon = 'pin', onSelect, context = 'category' } = options;
-      let groups = context === 'account' ? this.ACCOUNT_GROUPS : this.CATEGORY_GROUPS;
+      let groups = context === 'account' ? this.ACCOUNT_GROUPS
+        : context === 'goal' ? [{ label: window.I18n.t('goals.icons'), icons: window.Store.GOAL_ICONS.slice() }]
+        : this.CATEGORY_GROUPS;
       // Icons picked before the account/category split may not be in the active
       // set — surface them in a leading group so they stay re-selectable.
       if (initialIcon && !groups.some(g => g.icons.includes(initialIcon))) {
@@ -1282,7 +1285,9 @@ window.Components = {
         if (backdrop) {
           backdrop.classList.add('open');
           const searchInput = backdrop.querySelector('#icon-search');
-          if (searchInput) {
+          // 1.5.0 (GL-8): twenty goal icons need no search (and no keyboard)
+          if (searchInput && context === 'goal') searchInput.hidden = true;
+          else if (searchInput) {
             searchInput.focus();
           }
         }
@@ -1402,16 +1407,18 @@ window.Components = {
         ? `<div class="list-item-subtitle tx-before-opening" style="margin-top: 2px; font-size: 0.72rem; ${ELLIPSIS}">${window.I18n.t('history.beforeOpening')}</div>`
         : '';
 
-      // 1.5.0 (GL-5d): a goal's transfer names its goal (emoji + name) and wears the piggy bank
+      // 1.5.0 (GL-5d): a goal's transfer names its goal; 1.5.0 (GL-8): it wears
+      // the goal's own icon in the goal's colour
       const goal = transaction.goalId && window.Store.getGoal ? window.Store.getGoal(transaction.goalId) : null;
-      const iconName = goal ? 'piggy-bank' : (category ? category.icon : 'receipt');
+      const iconName = goal ? goal.icon : (category ? category.icon : 'receipt');
+      const goalTint = goal && goal.color ? ` style="color: ${esc(goal.color)}"` : '';
       const iconHtml = allowSwipe
         ? `<div class="list-item-icon tx-icon-flip${isSelected ? ' is-selected' : ''}${flip ? ` tx-flip-${flip}` : ''}" aria-hidden="true">
-          <span class="tx-face tx-face-front${beforeOpening ? ' is-dim' : ''}"><i data-lucide="${iconName}"></i></span>
+          <span class="tx-face tx-face-front${beforeOpening ? ' is-dim' : ''}"${goalTint}><i data-lucide="${iconName}"></i></span>
           <span class="tx-face tx-face-back"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
         </div>`
         : `<div class="list-item-icon"${beforeOpening ? ` style="${dimStyle.trim()}"` : ''}>
-          <i data-lucide="${iconName}"></i>
+          <i data-lucide="${iconName}"${goalTint}></i>
         </div>`;
 
       const innerContent = `
@@ -1420,7 +1427,7 @@ window.Components = {
         <div class="list-item-content" style="min-width: 0;${dimStyle}">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
             <div class="list-item-title" style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
-              <span class="tx-item-title-text" style="${ELLIPSIS}">${isOpeningBalance ? window.I18n.t('export.txType.opening_balance') : goal ? esc(goal.emoji + ' ' + goal.name) : category ? esc(window.Store.categoryLabel(category)) : (transaction.transferRef ? window.I18n.t('common.transfer') : window.I18n.t('common.uncategorized'))}</span>
+              <span class="tx-item-title-text" style="${ELLIPSIS}">${isOpeningBalance ? window.I18n.t('export.txType.opening_balance') : goal ? esc(goal.name) : category ? esc(window.Store.categoryLabel(category)) : (transaction.transferRef ? window.I18n.t('common.transfer') : window.I18n.t('common.uncategorized'))}</span>
             </div>
             <div class="list-item-value ${amountClass}" style="flex-shrink: 0; white-space: nowrap;">${formattedAmount}</div>
           </div>
@@ -6066,7 +6073,9 @@ window.Components = {
       // 1.0.3 (BUG-104) `clearText` + `onClear`: an extra button that empties
       // an optional field (the budget End Month) and closes the picker.
       // `clearText` is t() output: markup-safe, never escaped again.
+      // 1.5.0 (GL-8) `min` ('YYYY-MM'): earlier months are disabled
       const { initialValue, onSelect, clearText, onClear } = options;
+      const min = /^\d{4}-\d{2}$/.test(options.min || '') ? options.min : null;
 
       // Parse the initialValue (expected format: "YYYY-MM") or default to today
       const now = new Date();
@@ -6079,6 +6088,10 @@ window.Components = {
         initMonth = m - 1; // convert to 0-indexed
       }
 
+      if (min && `${initYear}-${String(initMonth + 1).padStart(2, '0')}` < min) {
+        initYear = Number(min.slice(0, 4));
+        initMonth = Number(min.slice(5, 7)) - 1;
+      }
       let currentYear = initYear;
       let selectedYear = initYear;
       let selectedMonth = initMonth; // 0-indexed
@@ -6122,7 +6135,8 @@ window.Components = {
                 ${this.MONTHS.map((m, i) => {
                   const isSelected = (i === selectedMonth && currentYear === selectedYear);
                   const isToday = (i === now.getMonth() && currentYear === now.getFullYear());
-                  return `<button
+                  const off = !!min && `${currentYear}-${String(i + 1).padStart(2, '0')}` < min;
+                  return `<button${off ? ' disabled' : ''}
                     class="mp-month-btn touch-target"
                     data-month="${i}"
                     aria-pressed="${isSelected}"
@@ -6136,7 +6150,8 @@ window.Components = {
                       font-family: var(--font-family-display);
                       font-weight: ${isSelected || isToday ? '700' : '500'};
                       font-size: 0.9rem;
-                      cursor: pointer;
+                      cursor: ${off ? 'default' : 'pointer'};
+                      opacity: ${off ? '0.35' : '1'};
                       transition: background 0.15s ease, transform 0.1s ease;
                     "
                   >${m}</button>`;
@@ -6164,7 +6179,8 @@ window.Components = {
         // Year navigation
         const prevYearBtn = wrapper.querySelector('#mp-prev-year');
         const nextYearBtn = wrapper.querySelector('#mp-next-year');
-        if (prevYearBtn) prevYearBtn.addEventListener('click', () => { currentYear--; render(); });
+        if (prevYearBtn && min && currentYear <= Number(min.slice(0, 4))) prevYearBtn.disabled = true;
+        if (prevYearBtn) prevYearBtn.addEventListener('click', () => { if (prevYearBtn.disabled) return; currentYear--; render(); });
         if (nextYearBtn) nextYearBtn.addEventListener('click', () => { currentYear++; render(); });
 
         // Cancel / Done

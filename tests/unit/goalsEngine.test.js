@@ -117,23 +117,46 @@ describe('typical month', () => {
     expect(G.others(S.getState(), null, { today: TODAY })).toBe(200);
   });
 
-  it('a salary logged by hand: no recurring income, so money in is asked; the salary is offered (owner, consequence 2)', () => {
+  // 1.5.0 (GL-8, owner 2026-12-21): a steady income counts without asking;
+  // money in is chosen by category, and a typed figure is the fallback
+  it('a salary logged by hand counts as money in (steady); a category can be switched off or on', () => {
     marco({ salaryRecurring: false });
     const t = G.typical(S.getState(), { today: TODAY });
-    expect(t).toMatchObject({ typed: true, income: null, irregular: 600, suggestion: 3850 });
+    expect(t).toMatchObject({ typed: false, income: 3850, irregular: 600, suggestion: 3850 });
     expect(t.regular).toEqual([{ categoryId: 'cat_salary', average: 3850, since: '2026-09' }]);
-    expect(G.room(S.getState(), t, null, { today: TODAY })).toBeNull();
-    S.dispatch('SET_GOAL_PREFS', { income: 3850 });
-    expect(G.typical(S.getState(), { today: TODAY }).income).toBe(3850);
+    const sal = t.sources.find(x => x.categoryId === 'cat_salary');
+    expect(sal).toMatchObject({ average: 3850, recurring: false, steady: true, counted: true });
+    // the salary switched off: nothing counts, so money in must be typed
+    S.dispatch('SET_GOAL_PREFS', { incomeCat: { id: 'cat_salary', on: false } });
+    const off = G.typical(S.getState(), { today: TODAY });
+    expect(off).toMatchObject({ typed: true, income: null });
+    expect(G.room(S.getState(), off, null, { today: TODAY })).toBeNull();
+    expect(off.irregular).toBe(4450);
+    S.dispatch('SET_GOAL_PREFS', { income: 3500, incomeTyped: true });
+    expect(G.typical(S.getState(), { today: TODAY })).toMatchObject({ typed: true, income: 3500 });
+    // switching a category back on drops the typed figure
+    S.dispatch('SET_GOAL_PREFS', { incomeCat: { id: 'cat_salary', on: true } });
+    expect(G.typical(S.getState(), { today: TODAY })).toMatchObject({ typed: false, income: 3850 });
   });
 
-  it('a new install: no complete month, so this month so far, flexible scaled to a whole month, rough (E15)', () => {
+  it('a varying income category can be switched on; the goal\'s account plays no part', () => {
+    marco();
+    const t = G.typical(S.getState(), { today: TODAY });
+    const varying = t.sources.find(x => !x.counted);
+    expect(varying).toBeTruthy();
+    S.dispatch('SET_GOAL_PREFS', { incomeCat: { id: varying.categoryId, on: true } });
+    const on = G.typical(S.getState(), { today: TODAY });
+    expect(on.income).toBeCloseTo(t.income + varying.average, 2);
+    expect(on.irregular).toBeCloseTo(t.irregular - varying.average, 2);
+  });
+
+  it('a new install: no complete month, so this month so far (the recurring salary counts), flexible scaled to a whole month, rough (E15)', () => {
     S = boot(); G = global.window.Goals;
     bank = addAccount('Main Bank', '2026-12-01'); rev = addAccount('Revolut', '2026-12-01'); savings = addAccount('Savings', '2026-12-01');
     marco({ fromG: 5 });
     const t = G.typical(S.getState(), { today: TODAY });
     expect(t.months).toEqual([]);
-    expect(t).toMatchObject({ rough: true, typed: true, income: null, suggestion: 3850 });
+    expect(t).toMatchObject({ rough: true, typed: false, income: 3850, suggestion: 3850 }); // GL-8: what it sees counts, rough
     expect(t.fixed).toBe(1363.99); // insurance (the 20th) not yet in
     const flexSoFar = S.getState().transactions.filter(x => x.type === 'expense' && !x.recurrence && x.categoryId !== 'cat_balance').reduce((s, x) => s + x.amount, 0);
     expect(t.flexible).toBeCloseTo(flexSoFar * 31 / 13, 1);

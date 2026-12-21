@@ -525,3 +525,21 @@ P1 tab bar ──► P2 data + transfers ──► P3 plan engine ──┐
 
 P3 and P4 can run in parallel once P2's data shape is settled. P1 does not depend
 on any open question except Q11.
+
+## 5. Phone review round (GL-8, 2026-12-21)
+
+The owner's first test of TestFlight 1.5 (10500). Five points, decided with
+the owner before building:
+
+| # | Point | Decision | As built |
+|---|---|---|---|
+| R1 | "8000 Honeymoon" read as "Holiday" | Keep the user's own word as the name ("Honeymoon"), with the purpose's icon; the purpose's name only when the user typed the purpose's own word. Nothing read → ask "What is it for?" (the typed line was used as the name: "8000"). An **Edit** button on the "What Stack'd read" card turns every item into fields **inside the card** (name, icon, colour, amount, month, account). | `Goals._ownWords` / `_isPurposeWord`, `nameFrom: 'own'`; `GoalFlowView._editHtml`, `#gf-edit`, `#gf-edit-done`; question `name` (`#gf-name`). |
+| R2 | Emoji icons don't follow the theme | Lucide icons like the rest of the app, from a **short goal list** (20), each goal with **a colour of its own** (the account palette without the two reds). Old records map their emoji to the matching icon. | `Store.GOAL_ICONS`, `GOAL_COLORS`, `GOAL_EMOJI_ICON`, `nextGoalColor`, `_goalFillColors`; `Views._Goals.icon/swatches`; `IconPicker.show({context: 'goal'})`; History rows wear the goal's icon and colour. |
+| R3 | "Another month" field wider than its card | The month is a button that opens the app's own month picker. | `GoalFlowView._monthBtn`, `.gf-month-btn`. |
+| R4 | The month wheel closed at once and picked this month | iOS fills an empty month field when its wheel opens and reports a change, which the flow took as the answer. Use Budget's `Components.MonthPicker` (new `min` option: earlier months disabled) in the flow and on Review. | `MonthPicker.show({min})`; no `<input type="month">` left in Goals. |
+| R5 | The income question looked tied to the chosen account | It never was: the typical month reads every main-currency account; the question came because the history was short (rough) and a short history forced a typed figure. Now **money in = income categories**: one that repeats or arrives every month at a steady amount counts by default, and each can be switched on or off (keep a payslip, leave "Reimbursement" out). A short history only makes the figure rough. The typed figure is used when nothing counts or the user typed one. | `Goals._sources`, `typical().sources`; `goalPrefs.incomeCats` + `incomeTyped`; `SET_GOAL_PREFS {incomeCat}`; the income card lists the categories with switches, "Use {amount} a month", or a typed figure; "Why this number?" lists what counts. |
+
+Tests: `goalsRead` (Honeymoon, amount only), `goalsEngine` (sources, switches,
+typed figure), `goals.store` (emoji → icon, colours), `goals_create` (Edit
+inside the card, the month picker, income categories, a new install,
+"What is it for?"), `goals_manage` (History row icon and colour).

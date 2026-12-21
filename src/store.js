@@ -1221,9 +1221,36 @@ window.Store = {
     const t = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
     return t.slice(0, 40);
   },
-  _goalEmoji(v) {
-    const t = String(v == null ? '' : v).trim();
-    return t && t.length <= 16 && !/[<>&"'`\\\u0000-\u001f]/.test(t) && !/[A-Za-z]/.test(t) ? t : '🎯';
+  // 1.5.0 (GL-8, owner 2026-12-21): a goal wears a Lucide icon from a short
+  // list and a colour of its own, like accounts — no emoji (they ignore the
+  // theme). A record from before (TestFlight 10500, an old backup) maps its
+  // emoji to the matching icon.
+  GOAL_ICONS: ['plane', 'palmtree', 'car', 'bike', 'home', 'key', 'sofa', 'paint-bucket', 'laptop', 'smartphone',
+    'camera', 'gem', 'heart', 'gift', 'graduation-cap', 'baby', 'dog', 'umbrella', 'piggy-bank', 'goal'],
+  GOAL_EMOJI_ICON: { '✈️': 'plane', '✈': 'plane', '🚗': 'car', '🚲': 'bike', '💻': 'laptop', '📱': 'smartphone', '🏠': 'home',
+    '💍': 'gem', '🎁': 'gift', '🎓': 'graduation-cap', '👶': 'baby', '🛠️': 'paint-bucket', '🛠': 'paint-bucket', '🛟': 'umbrella', '🎯': 'goal' },
+  // goal colours: the account palette without the two reds (red means over budget)
+  get GOAL_COLORS() { return this.ACCOUNT_COLORS.filter(c => c !== '#E60023' && c !== '#FF2D55'); },
+  _goalIcon(v, emoji) {
+    if (typeof v === 'string' && this.GOAL_ICONS.includes(v)) return v;
+    const e = String(emoji == null ? '' : emoji).trim();
+    return this.GOAL_EMOJI_ICON[e] || 'goal';
+  },
+  _goalColor(v) {
+    const c = this.normalizeAccountColor(v);
+    return c && this.GOAL_COLORS.includes(c) ? c : null;
+  },
+  // the first goal colour no other goal wears (then round the list)
+  nextGoalColor(goals, exceptId) {
+    const used = new Set((goals || this.getGoals()).filter(g => g.id !== exceptId && g.color).map(g => g.color));
+    const list = this.GOAL_COLORS;
+    return list.find(c => !used.has(c)) || list[(goals || this.getGoals()).length % list.length];
+  },
+  // goals with no colour yet (a record from before GL-8) get one, in order
+  _goalFillColors(goals) {
+    const out = [];
+    goals.forEach(g => { out.push(g.color ? g : Object.assign({}, g, { color: this.nextGoalColor(out.concat(goals.filter(x => x.color)), g.id) })); });
+    return out;
   },
   _goalLine(l) {
     if (!l || typeof l !== 'object') return null;
@@ -1247,7 +1274,8 @@ window.Store = {
       id,
       kind: this.GOAL_KINDS.includes(g.kind) ? g.kind : 'date',
       name: this._goalName(g.name) || 'Goal',
-      emoji: this._goalEmoji(g.emoji),
+      icon: this._goalIcon(g.icon, g.emoji),
+      color: this._goalColor(g.color),
       target: this._goalMoney(g.target),
       fromAccountId: g.fromAccountId ? this.safeId(g.fromAccountId) : null,
       intoAccountId: g.intoAccountId ? this.safeId(g.intoAccountId) : null,
@@ -1271,7 +1299,7 @@ window.Store = {
   },
   _loadGoals() {
     const raw = window.StackdDB.load('goals', []);
-    return (Array.isArray(raw) ? raw : []).map(g => this._goalClean(g)).filter(Boolean);
+    return this._goalFillColors((Array.isArray(raw) ? raw : []).map(g => this._goalClean(g)).filter(Boolean));
   },
   normalizeGoalPrefs(p) {
     const o = p && typeof p === 'object' ? p : {};
@@ -1283,8 +1311,19 @@ window.Store = {
         if (Array.isArray(v)) dismissed[k] = v.filter(x => x === 'leftover' || x === 'irregular');
       });
     }
+    // 1.5.0 (GL-8): income categories switched on or off for money in
+    // ({categoryId: true|false}; '' = rows with no category), and whether the
+    // typed figure replaces them
+    const incomeCats = {};
+    if (o.incomeCats && typeof o.incomeCats === 'object') {
+      Object.keys(o.incomeCats).slice(0, 200).forEach(k => {
+        if ((k === '' || this.safeId(k) === k) && typeof o.incomeCats[k] === 'boolean') incomeCats[k] = o.incomeCats[k];
+      });
+    }
     return {
       income: income || null,
+      incomeTyped: o.incomeTyped === true && !!income,
+      incomeCats,
       incomeAt: typeof o.incomeAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.incomeAt) ? o.incomeAt : null,
       monthSheetYm: this._goalYm(o.monthSheetYm),
       dismissed
@@ -1404,6 +1443,7 @@ window.Store = {
     return this._lastTransferRef;
   },
   _goalSave(goals) {
+    goals = this._goalFillColors(goals);
     this.state.goals = goals;
     window.StackdDB.save('goals', goals);
   },
@@ -4302,7 +4342,7 @@ window.Store = {
         const start = this._goalMoney(p.startWith);
         if (start) plan.unshift({ id: window.StackdDB.generateId(), ym, amount: start, paid: true, kind: 'start', paidAt: new Date().toISOString() });
         const goal = this._goalClean({
-          id: this.safeId(p.id) || window.StackdDB.generateId(), kind: p.kind, name: p.name, emoji: p.emoji,
+          id: this.safeId(p.id) || window.StackdDB.generateId(), kind: p.kind, name: p.name, icon: p.icon, color: p.color,
           target: p.target, months: p.months, fromAccountId: p.fromAccountId, intoAccountId: p.intoAccountId,
           level: p.level, status: 'active', createdAt: new Date().toISOString(), plan
         });
@@ -4370,7 +4410,7 @@ window.Store = {
         if (!g) break;
         const accs = this.state.accounts || [];
         const draft = Object.assign({}, g);
-        ['name', 'emoji', 'target', 'months', 'level'].forEach(k => { if (p[k] !== undefined) draft[k] = p[k]; });
+        ['name', 'icon', 'color', 'target', 'months', 'level'].forEach(k => { if (p[k] !== undefined) draft[k] = p[k]; });
         ['fromAccountId', 'intoAccountId'].forEach(k => { if (p[k] !== undefined && accs.some(a => a.id === p[k])) draft[k] = p[k]; });
         if (Array.isArray(p.plan)) {
           const keep = g.plan.filter(l => l.paid || l.kind !== 'month');
@@ -4500,7 +4540,8 @@ window.Store = {
           const here = list.find(x => x.id === g.id);
           if (here) {
             res.kept += 1;
-            if (JSON.stringify(here) !== JSON.stringify(g)) res.differ += 1;
+            // a file from before GL-8 carries no colour: that alone is no difference
+            if (JSON.stringify(here) !== JSON.stringify(Object.assign({}, g, { color: g.color || here.color }))) res.differ += 1;
             return;
           }
           const taken = new Set(g.plan.map(l => l.txRef).filter(r => r && legs.has(r)));
@@ -4545,13 +4586,19 @@ window.Store = {
         break;
       }
 
-      // SET_GOAL_PREFS {income?, incomeAt?, monthSheetYm?, dismiss?: {ym, what}}
+      // SET_GOAL_PREFS {income?, incomeTyped?, incomeCat?: {id, on}, incomeAt?, monthSheetYm?, dismiss?: {ym, what}}
       case 'SET_GOAL_PREFS': {
         const cur = this.getGoalPrefs();
         const p = payload || {};
         const next = Object.assign({}, cur, { dismissed: Object.assign({}, cur.dismissed) });
         if (p.income !== undefined) next.income = p.income;
         if (p.incomeAt !== undefined) next.incomeAt = p.incomeAt;
+        if (p.incomeTyped !== undefined) next.incomeTyped = p.incomeTyped === true;
+        // 1.5.0 (GL-8) incomeCat: {id, on}; switching a category drops the typed figure
+        if (p.incomeCat && typeof p.incomeCat === 'object') {
+          next.incomeCats = Object.assign({}, cur.incomeCats, { [String(p.incomeCat.id == null ? '' : p.incomeCat.id)]: p.incomeCat.on === true });
+          next.incomeTyped = false;
+        }
         if (p.monthSheetYm !== undefined) next.monthSheetYm = p.monthSheetYm;
         // 1.5.0 (GL-5c): the Undo of an accepted suggestion offers it again
         if (p.undismiss && Array.isArray(next.dismissed[p.undismiss.ym])) {

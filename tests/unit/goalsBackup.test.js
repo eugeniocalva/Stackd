@@ -63,11 +63,11 @@ const seed = () => {
   S().dispatch('ADD_ACCOUNT', { name: 'Main Bank', openingBalance: 3000, openingDate: '2026-06-01' });
   S().dispatch('ADD_ACCOUNT', { name: 'Savings', openingBalance: 6000, openingDate: '2026-06-01', type: 'Savings' });
   const plan = (from, n, amount) => Array.from({ length: n }, (_, i) => ({ ym: S()._goalYmAdd(from, i), amount }));
-  S().dispatch('ADD_GOAL', { kind: 'date', name: 'New laptop', emoji: '💻', target: 1200, fromAccountId: acc('Main Bank').id, intoAccountId: acc('Savings').id, level: 'ok', plan: plan('2026-10', 6, 200) });
+  S().dispatch('ADD_GOAL', { kind: 'date', name: 'New laptop', icon: 'laptop', target: 1200, fromAccountId: acc('Main Bank').id, intoAccountId: acc('Savings').id, level: 'ok', plan: plan('2026-10', 6, 200) });
   const lap = S().getGoal(S().lastGoalId);
   [0, 1].forEach(i => S().dispatch('MARK_GOAL_PAID', { goalId: lap.id, lineId: lap.plan[i].id }));
   S().dispatch('ADD_GOAL_ONE_OFF', { goalId: lap.id, amount: 84, note: 'Budget leftover, November 2026' });
-  S().dispatch('ADD_GOAL', { kind: 'date', name: 'Rainy day', emoji: '☔', target: 600, fromAccountId: acc('Main Bank').id, intoAccountId: acc('Main Bank').id, level: 'ok', plan: plan('2026-12', 3, 200) });
+  S().dispatch('ADD_GOAL', { kind: 'date', name: 'Rainy day', icon: 'umbrella', target: 600, fromAccountId: acc('Main Bank').id, intoAccountId: acc('Main Bank').id, level: 'ok', plan: plan('2026-12', 3, 200) });
   const rain = S().getGoal(S().lastGoalId);
   S().dispatch('MARK_GOAL_PAID', { goalId: rain.id, lineId: rain.plan[0].id });
   return { lap: lap.id, rain: rain.id };
