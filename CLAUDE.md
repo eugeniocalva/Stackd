@@ -19,6 +19,10 @@ npm run test:watch   # Vitest watch mode
 npm run test:e2e     # Playwright e2e (auto-starts dev server on :3000)
 ```
 
+Node must match `engines` in `package.json`: 22.13–22.22.0, 24.0–24.13.0 and 25.0–25.3 decode
+Windows-1252 as Latin-1 (`€` → `\x80`), which fails `csvEncoding.test.js`. The app
+code is right; update Node.
+
 Run a single unit test:
 
 ```bash
