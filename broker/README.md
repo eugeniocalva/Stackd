@@ -86,8 +86,8 @@ Banking. The exact rule is the comment above `OwnerDO` in
 `401 invalid_device_token` / `401 invalid_session`.
 
 ```powershell
-cd C:\Users\ecalvaresi\Desktop\Projects\Stackd\broker; Get-Content "<service-account>.json" -Raw | npx wrangler secret put PLAY_SERVICE_ACCOUNT_JSON --env production
-cd C:\Users\ecalvaresi\Desktop\Projects\Stackd\broker; Get-Content "AuthKey_<KEYID>.p8" -Raw | npx wrangler secret put APPLE_PRIVATE_KEY --env production
+cd "C:\Users\ecalvaresi\Desktop\Projects\Stackd Finance\broker"; Get-Content "<service-account>.json" -Raw | npx wrangler secret put PLAY_SERVICE_ACCOUNT_JSON --env production
+cd "C:\Users\ecalvaresi\Desktop\Projects\Stackd Finance\broker"; Get-Content "AuthKey_<KEYID>.p8" -Raw | npx wrangler secret put APPLE_PRIVATE_KEY --env production
 ```
 
 Errors: `400 receipt_required|receipt_invalid|product_unknown|platform_unknown`,
@@ -224,7 +224,7 @@ Set `EB_APP_ID` in `wrangler.toml` `[vars]`, then upload the key from the
 downloaded file (PowerShell) and deploy:
 
 ```powershell
-cd C:\Users\ecalvaresi\Desktop\Projects\Stackd\broker; Get-Content "$env:USERPROFILE\Downloads\<application-id>.pem" -Raw | npx wrangler secret put EB_PRIVATE_KEY
+cd "C:\Users\ecalvaresi\Desktop\Projects\Stackd Finance\broker"; Get-Content "$env:USERPROFILE\Downloads\<application-id>.pem" -Raw | npx wrangler secret put EB_PRIVATE_KEY
 ```
 
 ```bash

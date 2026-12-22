@@ -5,7 +5,7 @@
 //   node tools/site/screens.cjs              # all five languages
 //   node tools/site/screens.cjs --lang it    # one
 //
-// English goes to ../StackdSite/img/, the others to ../StackdSite/img/<lang>/
+// English goes to ../Stackd Site/img/, the others to ../Stackd Site/img/<lang>/
 // (tools/site/pages.cjs references them there). Only the four shots the site
 // shows are taken: home dark + light, history dark, insights dark, debt dark.
 //
@@ -20,7 +20,7 @@ const fs = require('fs');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 
-const SITE_IMG = path.resolve(__dirname, '../../../StackdSite/img');
+const SITE_IMG = path.resolve(__dirname, '../../../Stackd Site/img');
 const BASE = 'http://localhost:3000';
 const SEED = require('../seed.cjs');
 const LANGS = ['en', 'fr', 'it', 'es', 'pt'];

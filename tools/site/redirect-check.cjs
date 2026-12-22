@@ -1,5 +1,5 @@
 // Checks the marketing site's language redirect
-// (../StackdSite/functions/_middleware.js) without deploying it.
+// (../Stackd Site/functions/_middleware.js) without deploying it.
 //
 //   node tools/site/redirect-check.cjs
 //
@@ -17,7 +17,7 @@ const path = require('path');
 const assert = require('assert');
 const { pathToFileURL } = require('url');
 
-const SITE = path.resolve(__dirname, '../../../StackdSite');
+const SITE = path.resolve(__dirname, '../../../Stackd Site');
 const SRC = path.join(SITE, 'functions', '_middleware.js');
 
 (async () => {

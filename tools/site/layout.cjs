@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 
 const APP = path.resolve(__dirname, '../..');
-const SITE = path.resolve(APP, '../StackdSite');
+const SITE = path.resolve(APP, '../Stackd Site');
 
 // 1.2.2 site: _headers lets browsers keep /img/* for a week, so a re-captured
 // screenshot stayed stale for returning visitors. Every image and the

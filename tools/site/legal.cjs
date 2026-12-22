@@ -2,7 +2,7 @@
 //
 //   node tools/site/legal.cjs
 //
-// Writes ../../../StackdSite/<lang>/{privacy,terms}.html for fr, it, es, pt.
+// Writes ../../../Stackd Site/<lang>/{privacy,terms}.html for fr, it, es, pt.
 //
 // The clause TEXT comes from the app's own dictionaries (src/i18n/<lang>.js)
 // and the clause ORDER from Components.TERMS_IDS / PRIVACY_IDS, so the public

@@ -6,14 +6,14 @@
 //
 //   node tools/site/make-og.cjs
 //
-// Writes ../StackdSite/img/og.png. Re-run after a headline change or a new
+// Writes ../Stackd Site/img/og.png. Re-run after a headline change or a new
 // hero screenshot (tools/site/screens.cjs regenerates those).
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 
-const SITE = path.resolve(__dirname, '../../../StackdSite');
+const SITE = path.resolve(__dirname, '../../../Stackd Site');
 const SRC = 'file:///' + path.join(__dirname, 'og.html').replace(/\\/g, '/');
 const TMP = path.join(require('os').tmpdir(), 'stackd-og-2x.png');
 const OUT = path.join(SITE, 'img', 'og.png');

@@ -3,8 +3,8 @@
 //
 //   node tools/site/pages.cjs
 //
-// Writes ../StackdSite/{index,support,404}.html (English, at the root) and
-// ../StackdSite/<lang>/{index,support,404}.html for fr, it, es, pt.
+// Writes ../Stackd Site/{index,support,404}.html (English, at the root) and
+// ../Stackd Site/<lang>/{index,support,404}.html for fr, it, es, pt.
 //
 // The copy lives in tools/site/strings/<lang>.cjs; the markup lives here and
 // in layout.cjs, so the five languages cannot drift apart in structure. Edit

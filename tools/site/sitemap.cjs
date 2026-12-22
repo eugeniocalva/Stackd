@@ -13,7 +13,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 
-const SITE = path.resolve(__dirname, '../../../StackdSite');
+const SITE = path.resolve(__dirname, '../../../Stackd Site');
 const ORIGIN = 'https://stackdplatform.com';
 
 // Cloudflare Pages strips .html, so the canonical URLs are extensionless, and
