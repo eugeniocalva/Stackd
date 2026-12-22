@@ -132,7 +132,7 @@ describe('Typed money amounts (1.0.2 BUG-50)', () => {
     const row = S().getState().transactions.find(t => t.comment === 'legacy');
     params = { id: row.id };
     renderView('AddTransactionView');
-    expect($('tx-amount').value).toBe('1.23');
+    expect($('tx-amount').value).toBe('1,23');
     $('btn-save-tx').click();
     expect(S().getState().transactions.find(t => t.id === row.id).amount).toBe(1.23);
 
@@ -140,7 +140,7 @@ describe('Typed money amounts (1.0.2 BUG-50)', () => {
     const row2 = S().getState().transactions.find(t => t.comment === 'legacy2');
     params = { id: row2.id };
     renderView('AddTransactionView');
-    expect($('tx-amount').value).toBe('1.23');
+    expect($('tx-amount').value).toBe('1,23');
     $('btn-save-tx').click();
     expect(S().getState().transactions.find(t => t.id === row2.id).amount).toBe(1.23);
   });

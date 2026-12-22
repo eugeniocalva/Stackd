@@ -17,6 +17,10 @@
   --color-primary-bg: #f0f0f0; /* light grey for hover/bg states */
   --color-accent: #111111;
   --text-on-primary: #ffffff;
+  /* 1.5.0 (BUG-85): text on an accent / danger fill, ≥ 4.5 : 1 in both themes */
+  --text-on-accent: #ffffff;
+  --color-danger: #dc2626;
+  --text-on-danger: #ffffff;
   
   --grad-primary: #111111; /* flat — no gradient */
   --grad-surface: transparent; /* flat — no surface gradient */
@@ -162,6 +166,9 @@ html.dark {
   --color-primary-bg: #262626;  /* Dark pill background */
   --color-accent: #38bdf8;     /* Electric sky blue for active controls */
   --text-on-primary: #000000;  /* Dark text on light primary buttons */
+  --text-on-accent: #000000;
+  --color-danger: #f87171;
+  --text-on-danger: #000000;
   
   --grad-primary: #38bdf8;
   --grad-surface: transparent;

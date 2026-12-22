@@ -40,6 +40,7 @@ window.KeyboardManager = {
     }
 
     this.initialHeight = window.innerHeight;
+    this.initialWidth = window.innerWidth;
 
     this._watchSheets();
     this._watchTouches();
@@ -160,7 +161,13 @@ window.KeyboardManager = {
     const fromScroll = !!(opts && opts.fromScroll);
     const viewport = window.visualViewport;
     const currentHeight = viewport ? viewport.height : window.innerHeight;
-    const isKeyboardOpen = currentHeight < this.initialHeight * 0.85;
+    // 1.5.0 (BUG-88): a turned phone is a new height to compare with, and a
+    // short screen alone is no keyboard — a field must have the focus.
+    if (window.innerWidth !== this.initialWidth) {
+      this.initialWidth = window.innerWidth;
+      this.initialHeight = window.innerHeight;
+    }
+    const isKeyboardOpen = this._isField(document.activeElement) && currentHeight < this.initialHeight * 0.85;
 
     if (isKeyboardOpen) {
       this.body.classList.add('keyboard-active');

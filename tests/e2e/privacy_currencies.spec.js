@@ -104,6 +104,7 @@ test.describe('Every currency (PL-2)', () => {
       return input.getBoundingClientRect().left + pad - sign.right;
     })).toBeGreaterThanOrEqual(4);
     await page.click('#btn-edit-acc-save');
+    await page.click('#modal-save-btn'); // 1.5.0 (BUG-48): the new label is confirmed once
     await expect.poll(() => page.evaluate(() => window.Store.getState().accounts[0].currency)).toBe('CHF');
   });
 });

@@ -136,8 +136,8 @@
 }
 
 .btn-danger {
-  background: var(--color-expense);
-  color: #ffffff;
+  background: var(--color-danger); /* 1.5.0 (BUG-85) */
+  color: var(--text-on-danger);
   box-shadow: none;
 }
 
@@ -308,7 +308,7 @@ input[type="time"]::-webkit-datetime-edit-fields-wrapper {
 
 /* Amount colour classes for the large input by transaction type */
 .text-expense { color: var(--color-expense-val) !important; }
-.text-income  { color: var(--color-income-val) !important; }
+.text-income  { color: var(--color-income-text) !important; } /* 1.5.0 (BUG-85): was --color-income-val, 3.8 : 1 on white */
 .text-balance { color: var(--color-balance-val) !important; }
 .text-transfer { color: var(--color-transfer-val) !important; } /* 1.2.2 (HG-11 D7): a calm blue (was --text-secondary) */
 .tx-amt-expense { color: var(--color-tx-expense) !important; } /* 1.2.2 (HG-11 D5): a row's spending reads neutral */
@@ -696,6 +696,10 @@ body.keyboard-active .history-to-top {
   border-bottom-left-radius: var(--radius-md, 8px);
   z-index: 3;
 }
+
+/* 1.5.0 (BUG-44/110): the unpaid mark belongs to its row */
+.widget-row, .list-item:not(.swipe-content) { position: relative; }
+.widget-row > .unpaid-edge-bar { left: calc(-1 * var(--space-2)); border-radius: 2px; width: 3px; }
 
 .swipe-content {
   position: relative;
@@ -1118,6 +1122,7 @@ a:focus-visible,
   line-height: 1.2;
   color: var(--text-primary);
   margin-top: 1px;
+  white-space: nowrap; /* 1.5.0 (BUG-93): the minus stays with its figure */
 }
 
 /* 1.2.2 (HG-12): no DEFAULT chip or outline on the default account's tile
@@ -2610,9 +2615,16 @@ a:focus-visible,
   color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  /* 1.5.0 (BUG-127): the label gives way, the amount never */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .widget-minibar-value {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-family: var(--font-family-display);
   font-size: 0.8rem; /* v0.83: parity with .widget-row-value */
   font-weight: 700;
@@ -6153,12 +6165,16 @@ button.page-close { border: 0; padding: 0; cursor: pointer; }
 .goal-card-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .goal-card-name b { font-weight: 700; overflow-wrap: anywhere; }
 .goal-card-name small { color: var(--text-secondary); font-size: var(--text-sm); }
-.goal-card-pct { font-family: var(--font-family-display); font-weight: 800; flex-shrink: 0; }
-.goal-hero-saved { font-family: var(--font-family-display); font-size: var(--text-3xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+/* 1.5.0 (BUG-247): at 200 % text the figure moves under the name instead of
+   squeezing it, and the saved amount never breaks in two */
+.goal-card-top, .goals-account-top { flex-wrap: wrap; }
+.goal-card-top > .goal-card-name, .goals-account-top > .goal-card-name { flex: 1 1 6em; }
+.goal-card-pct { font-family: var(--font-family-display); font-weight: 800; flex-shrink: 0; margin-left: auto; }
+.goal-hero-saved { font-family: var(--font-family-display); font-size: min(var(--text-3xl), 9.5vw); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
 .goal-bar { position: relative; height: 12px; border-radius: 6px; background: var(--bg-surface-dim); overflow: hidden; }
 .goal-bar-fill { display: block; height: 100%; background: var(--color-primary); border-radius: 6px; }
 .goal-bar i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--bg-surface); }
-.goal-ms { position: relative; height: 18px; font-size: var(--text-xs); color: var(--text-tertiary); font-weight: 600; }
+.goal-ms { position: relative; height: 18px; font-size: min(var(--text-xs), 14px); color: var(--text-tertiary); font-weight: 600; }
 .goal-ms span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .goal-ms span.is-hit { color: var(--text-primary); }
 .goal-card-status { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
@@ -6179,13 +6195,13 @@ button.page-close { border: 0; padding: 0; cursor: pointer; }
 .goal-banner b { display: block; color: var(--text-primary); }
 .goals-section { margin-top: var(--space-6); }
 .goal-lines { padding-top: var(--space-1); padding-bottom: var(--space-1); }
-.goal-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 56px; padding: var(--space-2) 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
+.goal-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); width: 100%; min-height: 56px; padding: var(--space-2) 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
 .goal-line + .goal-line { border-top: 1px solid var(--color-border); }
 button.goal-line { cursor: pointer; }
-.goal-line-main { display: flex; flex-direction: column; min-width: 0; }
+.goal-line-main { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; }
 .goal-line-main b { font-weight: 600; font-size: var(--text-sm); overflow-wrap: anywhere; }
 .goal-line-main small, .goal-line-planned { color: var(--text-tertiary); font-size: var(--text-xs); }
-.goal-line-end { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+.goal-line-end { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; margin-left: auto; }
 .goal-line-amt { font-weight: 700; font-size: var(--text-sm); }
 .goal-pay { min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-full); border: 1px solid var(--color-border); background: var(--bg-surface-sunken); color: var(--text-primary); font: 700 var(--text-xs) var(--font-family-body); cursor: pointer; }
 .goals-note { color: var(--text-secondary); font-size: var(--text-sm); margin: var(--space-2) var(--space-1) 0; }
@@ -6221,7 +6237,8 @@ button.goal-line { cursor: pointer; }
 .gf-month-pick { margin-top: var(--space-3); margin-bottom: 0; }
 .gf-kv { padding-left: 0; align-items: baseline; padding-top: var(--space-1); padding-bottom: var(--space-1); }
 .gf-kv small { display: block; color: var(--text-tertiary); font-size: var(--text-xs); }
-.gf-kv .gf-link { min-height: 0; padding: 0; margin-left: var(--space-2); font-size: var(--text-xs); }
+/* 1.5.0 (BUG-245): a small link with a finger-sized target (44 px) */
+.gf-kv .gf-link { min-height: 44px; padding: 0 var(--space-2); margin: -14px 0 -14px 0; font-size: var(--text-xs); }
 .gf-room { border-top: 1px solid var(--color-border); margin-top: var(--space-1); padding-top: var(--space-2); color: var(--text-primary); font-weight: 700; }
 .gf-span { margin: 0 0 var(--space-2); }
 .gf-suggested { background: var(--bg-surface-sunken); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
@@ -6313,3 +6330,26 @@ button.goal-line { cursor: pointer; }
 @media (max-width: 359px) { .gp-row { grid-template-columns: minmax(0, 1fr) 44px; } .gp-row .form-group:first-child { grid-column: 1 / -1; } }
 .gf-ask[tabindex="-1"]:focus { outline: none; }
 .gf-ask[tabindex="-1"]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: 4px; }
+
+/* 1.5.0 (BUG-198): the "not in the base currency" note gives way to the title */
+.page-header-note {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: var(--space-3);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  text-align: right;
+  color: var(--text-secondary);
+}
+.page-header > .page-header-title:has(+ .page-header-note) { flex-shrink: 0; }
+
+/* 1.5.0 (BUG-166): on a narrow phone a small card's rows drop the icon so the name stays readable */
+@media (max-width: 379px) {
+  .widget-card:not(.widget-card--large) .widget-row-icon { display: none; }
+}
+
+/* 1.5.0 (BUG-82): on a narrow phone Delete's own "(n)" is the count; the
+   label stays for screen readers only */
+@media (max-width: 379px) {
+  .contextual-header-bar .selection-count-label { clip-path: inset(50%); }
+}

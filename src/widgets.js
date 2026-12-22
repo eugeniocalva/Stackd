@@ -301,7 +301,7 @@ window.Widgets = {
           const dateLabel = new Date(`${tx.date}T12:00:00`).toLocaleDateString(window.Store.getLocale(), { month: 'short', day: 'numeric' });
 
           return `
-            <div class="widget-row" data-tx-id="${W._esc(tx.id)}">
+            <div class="widget-row" data-tx-id="${W._esc(tx.id)}">${tx.isPaid === false ? `<span class="unpaid-edge-bar" role="img" aria-label="${window.I18n.t('form.paidOff')}"></span>` : '' /* 1.5.0 (BUG-110) */}
               <div class="widget-row-icon"><i data-lucide="${W._esc(cat ? cat.icon : 'receipt')}"></i></div>
               <div class="widget-row-main">
                 <span class="widget-row-title">${W._esc(title)}</span>
@@ -1062,9 +1062,11 @@ window.Widgets = {
             if (window.Store.getLoanLinkedTransactions(loan) !== null) return;
             const progress = window.Store.getLoanProgress(loan);
             if (!progress || !progress.nextPayment) return;
-            const np = progress.nextPayment;
-            if (np.date <= today || np.date > horizon) return;
-            loanRows.push({ isLoan: true, date: np.date, amount: np.amountC / 100, name: loan.name });
+            // 1.5.0 (BUG-146): every instalment in the window, not only the next
+            (progress.simulation.schedule || []).forEach(r => {
+              if (r.date <= today || r.date > horizon) return;
+              loanRows.push({ isLoan: true, date: r.date, amount: (r.paymentC + r.extraPrincipalC) / 100, name: loan.name });
+            });
           });
         }
 
@@ -1476,6 +1478,11 @@ window.Widgets = {
       attach(instance, card) {
         card.addEventListener('click', () => {
           if (window.Store.getState().widgetEditMode) return;
+          // 1.5.0 (BUG-109): a card still waiting for its income opens its settings
+          if (!this._data(instance) && window.Components && window.Components.AddWidgetModal) {
+            window.Components.AddWidgetModal.show({ editId: instance.id });
+            return;
+          }
           window.Router.navigate('#analytics');
         });
       },
@@ -1493,8 +1500,8 @@ window.Widgets = {
 
         return [
           W._configSection(window.I18n.t('widget.cfg.plannedIncome'), `
-            <input type="number" inputmode="decimal" min="0" step="0.01" class="form-control"
-                   data-fifty-income value="${config.plannedIncome == null ? '' : W._esc(config.plannedIncome)}"
+            <input type="text" inputmode="decimal" autocomplete="off" class="form-control"
+                   data-fifty-income value="${config.plannedIncome == null ? '' : W._esc(window.Store.amountInputText(config.plannedIncome))}"
                    placeholder="${window.I18n.t('widget.cfg.incomePlaceholder')}" aria-label="${window.I18n.t('widget.cfg.plannedIncome')}">`),
           W._configSection(window.I18n.t('widget.cfg.split'), `
             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-2);">
@@ -1514,7 +1521,9 @@ window.Widgets = {
         const incomeInput = root.querySelector('[data-fifty-income]');
         if (incomeInput) {
           incomeInput.addEventListener('input', () => {
-            const n = parseFloat(incomeInput.value);
+            const n = window.Store.parseAmount(incomeInput.value); // 1.5.0 (BUG-167): "3,200" is not 3.20
+            const bad = incomeInput.value.trim() !== '' && !(n > 0);
+            incomeInput.setAttribute('aria-invalid', bad ? 'true' : 'false');
             ctx.setConfig({ plannedIncome: isFinite(n) && n > 0 ? n : null });
           });
         }

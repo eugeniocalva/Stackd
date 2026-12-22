@@ -190,6 +190,12 @@ function captureDraftTxFormState(container) {
   }
 }
 
+// 1.5.0 (BUG-174): a stored day as the language writes it (bank import rows).
+function fmtRowDate(ymd) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? new Date(ymd + 'T12:00:00') : null;
+  return esc(d && !isNaN(d) ? d.toLocaleDateString(window.Store.getLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : String(ymd || ''));
+}
+
 window.Views = {
   // -------------------------
   // ANALYTICS VIEW
@@ -286,7 +292,7 @@ window.Views = {
       // painted as a fall.
       const pctText = window.Store.formatPercent(pct, { digits: 1, signed: true });
       const pctPositive = hasBasis && !pctText.startsWith('-');
-      const pctIcon = !hasBasis ? 'minus' : (pctPositive ? 'trending-up' : 'trending-down');
+      const pctIcon = (pctPositive ? 'trending-up' : 'trending-down');
       const bgColor = !hasBasis ? 'var(--bg-surface-sunken)' : (pctPositive ? 'var(--color-income-bg)' : 'var(--color-expense-bg)');
       const textColor = !hasBasis ? 'var(--text-secondary)' : (pctPositive ? 'var(--color-income-text)' : 'var(--color-expense)');
       const noBasisAttr = hasBasis ? '' : ` title="${window.I18n.t('analytics.noComparison')}" aria-label="${window.I18n.t('analytics.noComparison')}"`;
@@ -312,8 +318,10 @@ window.Views = {
       this._figures = { key: figKey, mode: balanceMode, hero: currentBalance, net: deltaC, pct, color };
       this._rollFrom = (last && last.key === figKey && last.mode !== balanceMode) ? last : null;
 
-      const donutData = window.Store.computeCategoryDistribution(effectiveFilters, 'expense');
-      const donutHtml = window.Components.CategoryDonutChart.render(donutData, 'expense', aggSel.currency); // 1.0.2 (BUG-63)
+      // 1.5.0 (BUG-207): Income stays on while the period or a filter changes
+      const donutType = window.Components.CategoryDonutChart._currentType === 'income' ? 'income' : 'expense';
+      const donutData = window.Store.computeCategoryDistribution(effectiveFilters, donutType);
+      const donutHtml = window.Components.CategoryDonutChart.render(donutData, donutType, aggSel.currency); // 1.0.2 (BUG-63)
 
       // v0.61 - Same autosizing as the History summary bar. The hero figure is its own
       // group; the two tiles beneath it share a size with each other.
@@ -383,12 +391,12 @@ window.Views = {
 
             <!-- DYNAMIC DELTA BADGE -->
             <div style="display: inline-flex; align-items: center; gap: var(--space-1); padding: 6px 12px; border-radius: 20px; background: ${bgColor}; color: ${textColor}; font-weight: 700; font-size: 0.85rem; margin-bottom: var(--space-6);">
-              <i data-lucide="${pctIcon}" style="width: 14px; height: 14px;"></i>
+              ${hasBasis ? `<i data-lucide="${pctIcon}" style="width: 14px; height: 14px;"></i>` : '' /* 1.5.0 (BUG-209): '—' says it alone */}
               <span id="analytics-pct-value"${noBasisAttr}>${pctText}</span>
               <span style="opacity: 0.8; font-weight: 500; margin-left: 2px;">${deltaLabel}</span>
             </div>
             ${balanceModeToggleHtml}
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-2);">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-3); margin-top: var(--space-2);">${/* 1.5.0 (BUG-187): one under the other at large text */ ''}
               <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-4); background: var(--bg-surface-sunken); border-radius: var(--radius-lg); min-width: 0;">
                 <span class="text-secondary" style="font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; opacity: 0.7;">${window.I18n.t('history.netChange')}</span>
                 <span id="analytics-net-value" style="${statValueStyle} color: ${color};">${deltaStr}</span>
@@ -483,6 +491,7 @@ window.Views = {
       }
       const donut = window.Components && window.Components.CategoryDonutChart;
       if (donut && typeof donut.dropFocus === 'function') donut.dropFocus(); // 1.2.2 (HG-8 P2)
+      if (donut) donut._currentType = 'expense'; // 1.5.0 (BUG-207): each visit opens on Expenses
       // 1.3.2 (AB-4): the category rows' scroll / tap-outside listeners
       const rv = document.getElementById('router-view');
       if (rv && rv._donutRowsOff) { rv._donutRowsOff(); rv._donutRowsOff = null; }
@@ -595,7 +604,7 @@ window.Views = {
                     <div class="wallet-card-info">
                       <div class="wallet-card-type">${!acc.type || window.Store.ACCOUNT_TYPES.includes(acc.type) ? window.Store.accountTypeLabel(acc.type) : esc(acc.type)}</div>
                       <div class="wallet-card-name">${esc(acc.name)}</div>
-                      <div class="wallet-card-balance ${balClass}" style="color: ${balColor};">${formattedBal}</div>
+                      <div class="wallet-card-balance ${balClass}" style="color: ${balColor}; font-size: ${window.Components.fitNumericFontSize([formattedBal], 1.2, 0.7, 'clamp(120px, 42vw - 34px, 156px)') /* 1.5.0 (BUG-93/206) */};">${formattedBal}</div>
                     </div>
                   </div>
                 `;
@@ -1886,6 +1895,15 @@ window.Views = {
       const histSel = window.Store.aggregateSelection(filters.accounts);
       const inSums = window.Store.aggregatePredicate(filters.accounts);
 
+      // 1.0.1 (BUG-04) A category, type or tag filter narrows the LIST to a
+      // subset of rows, so account balances (Start/End) would answer a
+      // different question than the list below. Those filters switch the card
+      // to In / Out / Net of the visible rows; an account-only filter keeps
+      // Start/End. Guarded like getFilteredTransactions (tags may be absent).
+      const isRowFiltered = (filters.categories || []).length > 0 ||
+        (filters.types || []).length > 0 ||
+        (Array.isArray(filters.tags) && filters.tags.length > 0);
+
       // 1.0.1 (BUG-04) One rule for the day footers AND the filtered summary:
       // unpaid rows, transfer legs and foreign-currency rows never count;
       // opening_balance rows are signed by their amount.
@@ -1895,21 +1913,17 @@ window.Views = {
         // v1.02 / 1.0.2 (BUG-36): rows the sums leave out (foreign-currency
         // accounts) stay VISIBLE in the list but out of the sums.
         if (!inSums(tx.accountId)) return 0;
-        if (tx.transferRef || tx.type === 'transfer' || tx.type === 'transfer_in' || tx.type === 'transfer_out') return 0;
+        if (tx.transferRef || tx.type === 'transfer' || tx.type === 'transfer_in' || tx.type === 'transfer_out') {
+          // 1.5.0 (BUG-117): on an account view the legs listed count like any
+          // row, so the day totals add up to NET CHANGE (two legs cancel out)
+          if (isRowFiltered) return 0;
+          return window.Store._isPositiveTx(tx) ? Math.abs(tx.amount) : -Math.abs(tx.amount);
+        }
         const isOpeningBalance = tx.type === 'opening_balance';
         if (tx.type === 'income' || (isOpeningBalance && tx.amount >= 0)) return Math.abs(tx.amount);
         if (tx.type === 'expense' || (isOpeningBalance && tx.amount < 0)) return -Math.abs(tx.amount);
         return 0;
       };
-
-      // 1.0.1 (BUG-04) A category, type or tag filter narrows the LIST to a
-      // subset of rows, so account balances (Start/End) would answer a
-      // different question than the list below. Those filters switch the card
-      // to In / Out / Net of the visible rows; an account-only filter keeps
-      // Start/End. Guarded like getFilteredTransactions (tags may be absent).
-      const isRowFiltered = (filters.categories || []).length > 0 ||
-        (filters.types || []).length > 0 ||
-        (Array.isArray(filters.tags) && filters.tags.length > 0);
 
       let cell1Label, cell1Value, cell1Color, cell2Label, cell2Value, cell2Color, netChange;
       if (isRowFiltered) {
@@ -2031,10 +2045,12 @@ window.Views = {
 
         const sortedDates = Object.keys(groups).sort((a,b) => isAsc ? a.localeCompare(b) : b.localeCompare(a));
 
+        // 1.5.0 (BUG-114): a list that spans years names the year on each day
+        const manyYears = sortedDates.length > 1 && sortedDates[0].slice(0, 4) !== sortedDates[sortedDates.length - 1].slice(0, 4);
         sortedDates.forEach(date => {
           const dayTxs = groups[date];
           const displayDate = new Date(date + 'T00:00:00').toLocaleDateString(window.Store.getLocale(), {
-            weekday: 'short', month: 'short', day: 'numeric'
+            weekday: 'short', month: 'short', day: 'numeric', ...(manyYears ? { year: 'numeric' } : {})
           });
 
           // 1.0.1 (BUG-04) same rule as the filtered summary (signedRowAmount)
@@ -2076,10 +2092,10 @@ window.Views = {
       const headerContentHtml = isSelectionMode
         ? `
             <div class="page-header contextual-header-bar" style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-surface); padding: 8px 10px; border-radius: var(--radius-lg); border: 1px solid var(--color-border); box-shadow: 0 4px 14px rgba(15,23,42,0.06); width: 100%; box-sizing: border-box; overflow: hidden; gap: 6px;">
-              <button id="btn-cancel-selection" class="btn-selection-action" style="background: var(--bg-surface-sunken); border-color: var(--color-border);" aria-label="${window.I18n.t('history.cancelSelectionAria')}">
-                ${window.I18n.t('common.cancel')}
+              <button id="btn-cancel-selection" class="btn-selection-action" style="background: var(--bg-surface-sunken); border-color: var(--color-border);" aria-label="${window.I18n.t('history.cancelSelectionAria')}">${/* 1.5.0 (BUG-82): an icon, so Delete always fits */ ''}
+                <i data-lucide="x" aria-hidden="true" style="width: 16px; height: 16px;"></i>
               </button>
-              <div class="selection-count-label" style="font-family: var(--font-family-display); font-weight: 700; font-size: 0.85rem; color: var(--text-primary); white-space: nowrap; flex-shrink: 0;">
+              <div class="selection-count-label" style="font-family: var(--font-family-display); font-weight: 700; font-size: 0.85rem; color: var(--text-primary); white-space: nowrap; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis;">
                 ${window.I18n.t('history.selectedCount', { count: selectedCount })}
               </div>
               <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0; min-width: 0;">
@@ -2639,7 +2655,7 @@ window.Views = {
       if (txToEdit) {
         // 1.0.2 (BUG-50): cents only. Under it/es a legacy 1.234 would be re-read as 1234.
         const storedAmount = Number(txToEdit.amount);
-        initialAmount = Number.isFinite(storedAmount) ? String(Math.round(Math.abs(storedAmount) * 100) / 100) : '';
+        initialAmount = Number.isFinite(storedAmount) ? window.Store.amountInputText(Math.abs(storedAmount)) : ''; // 1.5.0 (BUG-158): the language's own decimal mark
         initialIsPaid = txToEdit.isPaid !== false;
         initialDate = txToEdit.date;
         initialTime = txToEdit.time ? txToEdit.time.substring(0, 5) : initialTime;
@@ -2675,7 +2691,7 @@ window.Views = {
             // needs what arrived (D-U8-4).
             const sent = txToEdit.type === 'expense' ? txToEdit : counterpart;
             const got = txToEdit.type === 'expense' ? counterpart : txToEdit;
-            initialAmount = String(Math.round(Math.abs(sent.amount) * 100) / 100);
+            initialAmount = window.Store.amountInputText(Math.abs(sent.amount)); // 1.5.0 (BUG-158)
             if (!window.Store._sameCurrency(sent.accountId, got.accountId) && Math.abs(sent.amount) !== Math.abs(got.amount)) {
               initialReceived = String(Math.round(Math.abs(got.amount) * 100) / 100);
             }
@@ -2868,11 +2884,11 @@ window.Views = {
             <div class="card card-elevated" style="padding: var(--space-3); margin-top: var(--space-4); display: flex; flex-direction: column; gap: 12px; background: transparent; border: 1px solid var(--color-border); box-shadow: none;" id="group-paid">
               <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                 <div style="flex: 1;">
-                  <strong style="display: block; font-family: var(--font-family-body); font-size: 1rem; color: var(--text-primary); margin-bottom: 2px;">${window.I18n.t('form.paid')}</strong>
+                  <strong id="label-tx-paid" style="display: block; font-family: var(--font-family-body); font-size: 1rem; color: var(--text-primary); margin-bottom: 2px;">${window.I18n.t('form.paid')}</strong>
                   <span id="tx-paid-text" style="font-size: var(--text-sm); color: var(--text-secondary);">${initialIsPaid ? window.I18n.t('form.paidOn') : window.I18n.t('form.paidOff')}</span>
                 </div>
                 <label class="toggle-switch">
-                  <input type="checkbox" id="tx-is-paid" ${initialIsPaid ? 'checked' : ''}>
+                  <input type="checkbox" id="tx-is-paid" aria-labelledby="label-tx-paid" ${initialIsPaid ? 'checked' : ''}>
                   <span class="slider"></span>
                 </label>
               </div>
@@ -2881,16 +2897,16 @@ window.Views = {
             <div class="card card-elevated" style="padding: var(--space-3); margin-top: var(--space-4); display: flex; flex-direction: column; gap: 12px; background: transparent; border: 1px solid var(--color-border); box-shadow: none;" id="group-recurring">
               <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                 <div style="flex: 1;">
-                  <strong style="display: block; font-family: var(--font-family-body); font-size: 1rem; color: var(--text-primary); margin-bottom: 2px;">${window.I18n.t('form.recurrent')}</strong>
+                  <strong id="label-tx-recurrent" style="display: block; font-family: var(--font-family-body); font-size: 1rem; color: var(--text-primary); margin-bottom: 2px;">${window.I18n.t('form.recurrent')}</strong>
                   <span id="tx-recurrent-text" style="font-size: var(--text-sm); color: var(--text-secondary); cursor: pointer;">${window.I18n.t('form.recurrentDisabled')}</span>
                 </div>
                 <label class="toggle-switch">
-                  <input type="checkbox" id="tx-is-recurrent" ${initialIsRecurrent ? 'checked' : ''}>
+                  <input type="checkbox" id="tx-is-recurrent" aria-labelledby="label-tx-recurrent" ${initialIsRecurrent ? 'checked' : ''}>
                   <span class="slider"></span>
                 </label>
               </div>
               <div id="tx-recurrence-end-group" style="display: none; border-top: 1px solid var(--color-border); padding-top: 12px; margin-top: 4px;">
-                <label class="form-label" style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 6px;">${window.I18n.t('form.endDate')}</label>
+                <label class="form-label" for="tx-recurrence-end-date" style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 6px;">${window.I18n.t('form.endDate')}</label>
                 <input type="date" id="tx-recurrence-end-date" class="form-control" value="${initialRecurrenceEndDate}">
               </div>
               <input type="hidden" id="tx-recurrence-interval" value="${initialRecurrenceInterval}">
@@ -2983,7 +2999,8 @@ window.Views = {
         // Retrieve initial selection constraint
         const initialSelected = categorySelect.getAttribute('data-initial') || categorySelect.value;
         categorySelect.innerHTML = createCategoryOptions(filteredCategories, initialSelected, true);
-        if (initialSelected) categorySelect.value = initialSelected;
+        // 1.5.0 (BUG-100): a category of the other type shows the placeholder, not a blank field
+        if (initialSelected) categorySelect.value = filteredCategories.some(c => c.id === initialSelected) ? initialSelected : '';
       };
 
       // 1.0.2 (BUG-35): "Amount received" shows only for a transfer whose From
@@ -4127,11 +4144,15 @@ window.Views = {
       // add-custom-category round trip). Leaving the form for another view
       // means it was abandoned — drop it so it can't repopulate a later visit
       // with stale values, including a live recurrence seriesId.
-      delete window._draftTxFormState;
+      // 1.5.0 (BUG-178): unless it goes to Stack'd Pro and back.
+      const keep = this._keepDraft === true;
+      this._keepDraft = false;
+      if (keep && window._draftTxFormState) window._draftTxFormState.quickAdd = true; // "Discard changes?" on the way out
+      else delete window._draftTxFormState;
       // 1.2.0 (UX-10): files this visit stored and never saved (Cancel, ✕,
       // Back/Discard, a save that did not land) go; thumbnail URLs are freed.
       const A = window.Attachments;
-      if (A && this._attAdded && this._attAdded.size) A.removeAll(Array.from(this._attAdded.values()));
+      if (!keep && A && this._attAdded && this._attAdded.size) A.removeAll(Array.from(this._attAdded.values()));
       if (A && this._attUrls) this._attUrls.forEach(u => A.revoke(u));
       this._attAdded = null;
       this._attUrls = null;
@@ -4237,7 +4258,16 @@ Object.assign(window.Views, {
   // Store.goalProgress and window.Goals (GL-3). Every stored text goes through esc().
   _Goals: {
     t(k, p) { return window.I18n.t(k, p); },
-    money(v) { return window.Store.formatCurrency(v); },
+    // 1.5.0 (BUG-229): a goal's figures are in its own account's currency; a
+    // base-currency switch used to show €3,000 saved as $3,000
+    money(v, g) { const S = window.Store; return S.formatCurrency(v, g && S.goalCurrency ? S.goalCurrency(g) : undefined); },
+    // in the main currency: only these fit the typical month and the suggestions
+    own(g) { const S = window.Store; return !S.goalCurrency || S.goalCurrency(g) === S.getState().currency; },
+    // the account an extra comes from: the last one used, or the usual one when it is gone
+    fromOf(g) {
+      const accs = window.Store.getState().accounts || [];
+      return accs.some(a => a.id === g.fromAccountId) ? g.fromAccountId : window.Views.GoalFlowView._defaultFrom(g.intoAccountId);
+    },
     curYm() { return window.Store._todayYMD().slice(0, 7); },
     ymLabel(ym) {
       const [y, m] = String(ym).split('-').map(Number);
@@ -4267,12 +4297,12 @@ Object.assign(window.Views, {
     // the status line: done, cancelled, paused, behind, ahead, starts, on track
     status(g, p) {
       const t = this.t.bind(this);
-      if (g.status === 'done') return { text: t('goals.status.done', { date: this.ymLabel((g.doneAt || '').slice(0, 7) || this.curYm()) }), cls: 'is-ahead' };
+      if (g.status === 'done') return { text: t('goals.status.done', { date: this.ymLabel(g.doneAt ? window.Store._localYMD(new Date(g.doneAt)).slice(0, 7) : this.curYm()) }), cls: 'is-ahead' };
       if (g.status === 'cancelled') return { text: t('goals.status.cancelled'), cls: '' };
       if (g.status === 'paused') return { text: t(g.pausedReason === 'account' ? 'goals.status.pausedAccount' : 'goals.status.paused'), cls: 'is-paused' };
       const started = g.plan.some(l => l.kind === 'month' && l.ym <= this.curYm());
-      if (p.diff < -0.004) return { text: t('goals.status.behind', { amount: this.money(-p.diff) }), cls: 'is-behind' };
-      if (p.diff > 0.004) return { text: t('goals.status.ahead', { amount: this.money(p.diff) }), cls: 'is-ahead' };
+      if (p.diff < -0.004) return { text: t('goals.status.behind', { amount: this.money(-p.diff, g) }), cls: 'is-behind' };
+      if (p.diff > 0.004) return { text: t('goals.status.ahead', { amount: this.money(p.diff, g) }), cls: 'is-ahead' };
       if (!started && p.next) return { text: t('goals.status.starts', { date: this.firstLabel(p.next.ym) }), cls: '' };
       return { text: t('goals.status.onTrack'), cls: 'is-ahead' };
     },
@@ -4344,9 +4374,11 @@ Object.assign(window.Views, {
       const goals = S.getGoals();
       const act = goals.filter(g => g.status === 'active' || g.status === 'paused');
       const fin = goals.filter(g => g.status === 'done' || g.status === 'cancelled');
-      const setAside = act.reduce((sum, g) => sum + S.goalProgress(g).saved, 0);
-      const sub = act.length
-        ? t(act.length === 1 ? 'goals.subtitle.one' : 'goals.subtitle.other', { amount: G.money(setAside), count: act.length })
+      // BUG-229: one sum, one currency (the main one when any goal is in it)
+      const inSum = act.some(g => G.own(g)) ? act.filter(g => G.own(g)) : act.filter(g => S.goalCurrency(g) === S.goalCurrency(act[0]));
+      const setAside = inSum.reduce((sum, g) => sum + S.goalProgress(g).saved, 0);
+      const sub = inSum.length
+        ? t(inSum.length === 1 ? 'goals.subtitle.one' : 'goals.subtitle.other', { amount: G.money(setAside, inSum[0]), count: inSum.length })
         : t('goals.subtitle.none');
       const head = `
         <h1 class="page-header-title" style="margin-top: var(--space-4); margin-bottom: var(--space-1);">${t('goals.title')}</h1>
@@ -4392,7 +4424,7 @@ Object.assign(window.Views, {
       const saved = window.Store.goalProgress(g).saved;
       return `<button type="button" class="card goal-row is-cancelled" data-goal-cancelled="${esc(g.id)}" aria-haspopup="dialog">
           ${G.icon(g, 'sm')}
-          <span class="goal-card-name"><b>${esc(g.name)}</b><small>${esc(t('goals.cancelled.row', { amount: G.money(saved) }))}</small></span>
+          <span class="goal-card-name"><b>${esc(g.name)}</b><small>${esc(t('goals.cancelled.row', { amount: G.money(saved, g) }))}</small></span>
           <i data-lucide="chevron-right" aria-hidden="true"></i>
         </button>`;
     },
@@ -4404,7 +4436,7 @@ Object.assign(window.Views, {
       if (!g) return;
       window.Components.Modal.show({
         title: esc(g.name),
-        content: `<div id="goal-cancelled-sheet"><p class="goals-sheet-p">${esc(t('goals.cancelled.body', { amount: G.money(S.goalProgress(g).saved) }))}</p></div>`,
+        content: `<div id="goal-cancelled-sheet"><p class="goals-sheet-p">${esc(t('goals.cancelled.body', { amount: G.money(S.goalProgress(g).saved, g) }))}</p></div>`,
         saveText: esc(t('goals.restart')),
         saveClass: 'btn-primary',
         showDelete: true,
@@ -4422,11 +4454,12 @@ Object.assign(window.Views, {
     _card(g) {
       const G = window.Views._Goals;
       const t = G.t.bind(G);
+      const M = v => G.money(v, g); // BUG-229: the goal's own currency
       const p = window.Store.goalProgress(g);
       const st = G.status(g, p);
       // the next month still ahead (a missed one shows as "behind", not as next)
       const ahead = g.plan.find(l => l.kind === 'month' && !l.paid && l.ym >= G.curYm());
-      const next = g.status === 'active' && ahead ? t('goals.next', { amount: G.money(ahead.amount), date: G.firstLabel(ahead.ym) }) : '';
+      const next = g.status === 'active' && ahead ? t('goals.next', { amount: M(ahead.amount), date: G.firstLabel(ahead.ym) }) : '';
       const streak = p.streak >= 3 && g.status === 'active'
         ? `<span class="goal-chip goal-chip--streak"><i data-lucide="flame" aria-hidden="true"></i>${esc(t(p.streak === 1 ? 'goals.streak.one' : 'goals.streak.other', { count: p.streak }))}</span>` : '';
       return `
@@ -4434,7 +4467,7 @@ Object.assign(window.Views, {
           ${g.status === 'done' ? `<span class="goal-stamp" aria-hidden="true">${esc(t('goals.done.stamp'))}</span>` : ''}
           <span class="goal-card-top">
             ${G.icon(g)}
-            <span class="goal-card-name"><b>${esc(g.name)}</b><small>${esc(t('goals.card.of', { saved: G.money(p.saved), target: G.money(g.target) }))}</small></span>
+            <span class="goal-card-name"><b>${esc(g.name)}</b><small>${esc(t('goals.card.of', { saved: M(p.saved), target: M(g.target) }))}</small></span>
             ${g.status === 'done' ? '' : `<span class="goal-card-pct">${esc(G.pctText(p.pct))}</span>`}
           </span>
           ${G.bar(p.pct)}
@@ -4449,7 +4482,7 @@ Object.assign(window.Views, {
     _suggestions(act) {
       const W = window.Goals;
       const G = window.Views._Goals;
-      const active = act.filter(g => g.status === 'active');
+      const active = act.filter(g => g.status === 'active' && G.own(g));
       if (!active.length || !W) return '';
       const state = window.Store.getState();
       const out = [];
@@ -4486,11 +4519,12 @@ Object.assign(window.Views, {
       }
       if (s.open) {
         const p = S.goalProgress(goal);
-        const same = goal.fromAccountId === goal.intoAccountId;
+        const from = G.fromOf(goal); // BUG-228: never a blank account
+        const same = from === goal.intoAccountId;
         body += G.changes([[goal.name, G.money(p.saved), G.money(p.saved + amount)]]) +
           `<p class="goals-note">${esc(same
             ? t('goals.oneOff.setAside', { amount: G.money(amount), account: G.accountName(goal.intoAccountId) })
-            : t('goals.oneOff.transfer', { amount: G.money(amount), from: G.accountName(goal.fromAccountId), into: G.accountName(goal.intoAccountId) }))}</p>` +
+            : t('goals.oneOff.transfer', { amount: G.money(amount), from: G.accountName(from), into: G.accountName(goal.intoAccountId) }))}</p>` +
           G.actions(`data-sg-confirm="${what}"`, `data-sg-close="${what}"`);
       } else {
         body += `<div class="goal-sugg-actions"><button type="button" class="btn btn-primary" data-sg-see="${what}">${t('goals.see')}</button><button type="button" class="gf-link" data-sg-dismiss="${what}" data-sg-ym="${esc(data.ym)}">${t('goals.notNow')}</button></div>`;
@@ -4504,16 +4538,17 @@ Object.assign(window.Views, {
       const W = window.Goals;
       const state = S.getState();
       const data = what === 'leftover' ? W.leftover(state) : W.irregular(state);
-      const active = S.getGoals().filter(g => g.status === 'active');
+      const active = S.getGoals().filter(g => g.status === 'active' && G.own(g));
       const s = this._sugg || {};
       const goal = active.find(g => g.id === s.goalId) || active[0];
       if (!goal || !(data.total > 0)) return;
       const amount = s.amount > 0 ? s.amount : data.total;
       const note = t(what === 'leftover' ? 'goals.note.leftover' : 'goals.note.irregular', { month: G.ymLabel(data.ym) });
       const before = new Set(goal.plan.map(l => l.id));
-      if (S.dispatch('ADD_GOAL_ONE_OFF', { goalId: goal.id, amount, note }) === false) return;
+      if (S.dispatch('ADD_GOAL_ONE_OFF', { goalId: goal.id, amount, note, fromAccountId: G.fromOf(goal) }) === false) return;
       const after = S.getGoal(goal.id);
       const line = after && after.plan.find(l => !before.has(l.id));
+      if (!line) return;
       S.dispatch('SET_GOAL_PREFS', { dismiss: { ym: data.ym, what } });
       this._sugg = null;
       G.toast(t('goals.toast.added', { amount: G.money(amount), name: goal.name }), '', () => {
@@ -4530,11 +4565,12 @@ Object.assign(window.Views, {
       return ids.map(id => {
         const held = act.filter(g => g.intoAccountId === id).reduce((sum, g) => sum + S.goalProgress(g).saved, 0);
         const bal = S.getAccountBalance(id);
+        const money = v => G.money(v, { intoAccountId: id });
         return `
           <section class="card goals-account" aria-label="${esc(G.accountName(id))}">
-            <div class="goals-account-top"><span class="goal-emoji" aria-hidden="true"><i data-lucide="piggy-bank"></i></span><span class="goal-card-name"><b>${esc(G.accountName(id))}</b><small>${t('goals.savings.balance')}</small></span><span class="goal-card-pct">${esc(G.money(bal))}</span></div>
-            <div class="goals-kv"><span>${t('goals.savings.setAside')}</span><b>${esc(G.money(held))}</b></div>
-            <div class="goals-kv"><span>${t('goals.savings.available')}</span><b>${esc(G.money(Math.max(0, bal - held)))}</b></div>
+            <div class="goals-account-top"><span class="goal-emoji" aria-hidden="true"><i data-lucide="piggy-bank"></i></span><span class="goal-card-name"><b>${esc(G.accountName(id))}</b><small>${t('goals.savings.balance')}</small></span><span class="goal-card-pct">${esc(money(bal))}</span></div>
+            <div class="goals-kv"><span>${t('goals.savings.setAside')}</span><b>${esc(money(held))}</b></div>
+            <div class="goals-kv"><span>${t('goals.savings.available')}</span><b>${esc(money(Math.max(0, bal - held)))}</b></div>
           </section>`;
       }).join('');
     },
@@ -4567,6 +4603,7 @@ Object.assign(window.Views, {
       const S = window.Store;
       const id = (window.Router && window.Router.getParams().id) || '';
       const g = S.getGoal(id);
+      const M = v => G.money(v, g); // BUG-229: the goal's own currency
       const close = `<a href="#goals" data-router-leave class="page-close" aria-label="${esc(t('goals.page.back'))}"><i data-lucide="x" aria-hidden="true"></i></a>`;
       if (!g) {
         return `<div class="container" id="goal-page" style="padding-bottom: 100px;">
@@ -4577,9 +4614,9 @@ Object.assign(window.Views, {
       const st = G.status(g, p);
       const done = g.status === 'done';
       const last = p.last ? p.last.ym : null;
-      const by = !done && g.status !== 'cancelled' && last ? t(g.kind === 'emergency' ? 'goals.page.fullBy' : 'goals.page.by', { month: G.ymLabel(last) }) : '';
+      const by = g.status === 'active' && last ? t(g.kind === 'emergency' ? 'goals.page.fullBy' : 'goals.page.by', { month: G.ymLabel(last) }) : '';
       const banner = done && this._celebrate === g.id
-        ? `<div class="goal-banner" role="status"><span aria-hidden="true">🎉</span><span><b>${esc(t('goals.done.title', { name: g.name }))}</b>${esc(t('goals.done.body', { amount: G.money(p.saved) }))}</span></div>` : '';
+        ? `<div class="goal-banner" role="status"><span aria-hidden="true">🎉</span><span><b>${esc(t('goals.done.title', { name: g.name }))}</b>${esc(t('goals.done.body', { amount: M(p.saved) }))}</span></div>` : '';
       const pausedNote = g.status === 'paused' && g.pausedReason === 'account' && !(S.getState().accounts || []).some(a => a.id === g.intoAccountId)
         ? `<div class="card goals-quiet" id="goal-paused-account">${t('goals.page.pausedAccount')}</div>` : '';
       const hero = `
@@ -4587,7 +4624,7 @@ Object.assign(window.Views, {
           ${done ? `<span class="goal-stamp${this._celebrate === g.id ? ' is-new' : ''}" aria-hidden="true">${esc(t('goals.done.stamp'))}</span>` : ''}
           <div class="goal-card-top">
             ${G.icon(g, 'lg')}
-            <span class="goal-card-name"><b class="goal-hero-saved" id="goal-saved">${esc(G.money(p.saved))}</b><small>${esc(t('goals.page.target', { target: G.money(g.target) }))}</small></span>
+            <span class="goal-card-name"><b class="goal-hero-saved" id="goal-saved">${esc(M(p.saved))}</b><small>${esc(t('goals.page.target', { target: M(g.target) }))}</small></span>
             ${done ? '' : `<span class="goal-card-pct">${esc(G.pctText(p.pct))}</span>`}
           </div>
           ${G.bar(p.pct, true)}
@@ -4616,24 +4653,31 @@ Object.assign(window.Views, {
       const S = window.Store;
       const months = g.plan.filter(l => l.kind === 'month' && !l.paid);
       const missed = months.filter(l => l.ym < cur);
-      const fut = months.filter(l => l.ym >= cur && !(l.parts || []).length);
+      const fut = months.filter(l => l.ym >= cur);
       if (g.status !== 'active' || !missed.length || !fut.length) return null;
       const total = Math.round(missed.reduce((s, l) => s + l.amount - S.goalLinePaid(l), 0) * 100) / 100;
       const n = fut.length;
       const add = Math.floor(total / n * 100) / 100;
-      const lines = fut.map((l, i) => ({ ym: l.ym, from: l.amount, amount: Math.round((l.amount + (i === n - 1 ? total - add * (n - 1) : add)) * 100) / 100 }));
+      // BUG-224: `rest` = what each month still has to bring in (UPDATE_GOAL's
+      // plan); a month part-paid already keeps what is in it
+      const cents = v => Math.round(v * 100) / 100;
+      const lines = fut.map((l, i) => {
+        const amount = cents(l.amount + (i === n - 1 ? total - add * (n - 1) : add));
+        return { ym: l.ym, from: l.amount, amount, rest: cents(amount - S.goalLinePaid(l)) };
+      });
       return { total, n, add, lines };
     },
     _catchHtml(g, p) {
       const G = window.Views._Goals;
       const t = G.t.bind(G);
+      const M = v => G.money(v, g); // BUG-229: the goal's own currency
       const c = p.diff < -0.004 ? this._catchPlan(g) : null;
       if (!c) return '';
       const open = this._open && this._open.id === g.id && this._open.what === 'catch';
-      let body = `<p class="goals-sheet-p goal-sugg-text">${esc(t(c.n === 1 ? 'goals.catch.body.one' : 'goals.catch.body.other', { amount: G.money(c.total), count: c.n }))}</p>`;
+      let body = `<p class="goals-sheet-p goal-sugg-text">${esc(t(c.n === 1 ? 'goals.catch.body.one' : 'goals.catch.body.other', { amount: M(c.total), count: c.n }))}</p>`;
       body += open
-        ? G.changes(c.lines.map(l => [G.firstLabel(l.ym), G.money(l.from), G.money(l.amount)])) +
-          `<p class="goals-note">${esc(t('goals.catch.room', { amount: G.money(c.add) }))}</p>` + G.actions('data-gv-confirm="catch"', 'data-gv-close')
+        ? G.changes(c.lines.map(l => [G.firstLabel(l.ym), M(l.from), M(l.amount)])) +
+          `<p class="goals-note">${esc(t('goals.catch.room', { amount: M(c.add) }))}</p>` + G.actions('data-gv-confirm="catch"', 'data-gv-close')
         : `<div class="goal-sugg-actions"><button type="button" class="btn btn-primary" data-gv-see="catch">${t('goals.see')}</button></div>`;
       return G.sugg('goal-catch', t('goals.sugg.catch'), body);
     },
@@ -4676,7 +4720,7 @@ Object.assign(window.Views, {
       this._open = null;
       if (what === 'catch') {
         const c = this._catchPlan(g);
-        if (!c || S.dispatch('UPDATE_GOAL', { goalId: id, plan: c.lines.map(l => ({ ym: l.ym, amount: l.amount })) }) === false) return;
+        if (!c || S.dispatch('UPDATE_GOAL', { goalId: id, plan: c.lines.map(l => ({ ym: l.ym, amount: l.rest })) }) === false) return;
         G.toast(t('goals.toast.caughtUp'), '', undo);
         return;
       }
@@ -4685,7 +4729,7 @@ Object.assign(window.Views, {
       let ok = false;
       if (what === 'keep') ok = S.dispatch('SET_GOAL_LEVEL', { goalId: id, level: r.now }) !== false;
       if (what === 'move' && r.move) ok = S.dispatch('UPDATE_GOAL', { goalId: id, plan: r.move.lines, level: W.level(r.move.monthly, r.room) }) !== false;
-      if (what === 'lower' && r.lower) ok = S.dispatch('UPDATE_GOAL', { goalId: id, target: r.lower.target, plan: r.lower.lines, level: W.level(r.lower.monthly, r.room) }) !== false;
+      if (what === 'lower' && r.lower) ok = S.dispatch('UPDATE_GOAL', { goalId: id, target: r.lower.target, months: null, plan: r.lower.lines, level: W.level(r.lower.monthly, r.room) }) !== false;
       if (ok) G.toast(t(what === 'keep' ? 'goals.toast.kept' : 'goals.toast.planChanged'), '', undo);
       else S.emit();
     },
@@ -4718,6 +4762,7 @@ Object.assign(window.Views, {
     _lines(g, p) {
       const G = window.Views._Goals;
       const t = G.t.bind(G);
+      const M = v => G.money(v, g); // BUG-229: the goal's own currency
       const S = window.Store;
       const cur = G.curYm();
       const into = G.accountName(g.intoAccountId);
@@ -4736,11 +4781,14 @@ Object.assign(window.Views, {
       const ahead = g.plan.find(l => l.kind === 'month' && !l.paid && l.ym > cur);
       const rows = list.map(l => {
         const title = l.kind === 'start' ? t('goals.line.start') : l.kind === 'oneOff' ? (l.note || t('goals.line.oneOff')) : G.ymLabel(l.ym);
-        const amount = G.money(S.goalLineAmount(l));
-        const sub = l.kind === 'month' ? fromOf(l) : l.kind === 'oneOff' && g.fromAccountId && g.fromAccountId !== g.intoAccountId
-          ? `${G.accountName(g.fromAccountId)} → ${into}` : into;
+        const amount = M(S.goalLineAmount(l));
+        // BUG-227: an extra says where ITS money came from
+        const src = l.kind === 'oneOff' ? (l.fromAccountId || (l.txRef ? g.fromAccountId : null)) : null;
+        const sub = l.kind === 'month' ? fromOf(l) : src && src !== g.intoAccountId && G.accountName(src)
+          ? `${G.accountName(src)} → ${into}` : into;
+        const late = S.goalLinePending ? S.goalLinePending(l).length : 0;
         const inner = (state, amt) => `
-          <span class="goal-line-main"><b>${esc(title)}</b><small>${esc(sub)}</small></span>
+          <span class="goal-line-main"><b>${esc(title)}</b><small>${esc(late ? t('goals.line.pending') : sub)}</small></span>
           <span class="goal-line-end"><span class="goal-line-amt">${esc(amt || amount)}</span>${state}</span>`;
         if (l.paid) {
           const word = l.kind === 'start' || (l.kind === 'month' ? !(l.parts || []).some(x => x.txRef) : !l.txRef) ? t('goals.line.setAside') : t('goals.line.paid');
@@ -4750,9 +4798,9 @@ Object.assign(window.Views, {
         // due and missed months, plus the first month still ahead (paying early is fine)
         const canPay = g.status === 'active' && (part > 0 || l.ym <= cur || (ahead && ahead.id === l.id));
         if (part > 0) {
-          const of = t('goals.line.partOf', { paid: G.money(part), amount });
+          const of = t('goals.line.partOf', { paid: M(part), amount });
           const state = canPay
-            ? `<button type="button" class="goal-pay" data-pay="${esc(l.id)}" aria-label="${esc(t('goals.line.partAria', { month: title, paid: G.money(part), amount }))}">${esc(t('goals.line.addRest'))}</button>`
+            ? `<button type="button" class="goal-pay" data-pay="${esc(l.id)}" aria-label="${esc(t('goals.line.partAria', { month: title, paid: M(part), amount }))}">${esc(t('goals.line.addRest'))}</button>`
             : `<small class="goal-line-planned">${esc(t('goals.line.planned'))}</small>`;
           return `<div class="goal-line goal-line--part"><button type="button" class="goal-line-hit" data-unpay="${esc(l.id)}" aria-label="${esc(t('goals.line.partChange', { month: title }))}"></button>${inner(state, of)}</div>`;
         }
@@ -4797,7 +4845,7 @@ Object.assign(window.Views, {
         return hit ? t('goals.milestone.' + Math.round(hit * 100)) : '';
       };
       this._milestone = milestone;
-      root.querySelectorAll('[data-pay]').forEach(btn => btn.addEventListener('click', () => this._paySheet(id, btn.dataset.pay)));
+      root.querySelectorAll('[data-pay]').forEach(btn => btn.addEventListener('click', () => this._pay(id, btn.dataset.pay)));
       root.querySelectorAll('[data-unpay]').forEach(btn => btn.addEventListener('click', () => this._unpaySheet(id, btn.dataset.unpay)));
       root.querySelectorAll('[data-goal-act]').forEach(btn => btn.addEventListener('click', () => this._act(id, btn.dataset.goalAct)));
       // 1.5.0 (GL-5c): catch-up and re-check — see the change, then Confirm
@@ -4811,19 +4859,40 @@ Object.assign(window.Views, {
     // paid from one or more accounts (the last one used comes first; the
     // goal's own account means the money is already there), or by counting a
     // transfer already in History. Less than the month leaves it part-paid.
+    // BUG-232: a month whose transfer is only marked not paid in History is paid
+    // by marking that transfer paid — never by making a second one
+    _pay(id, lineId) {
+      const S = window.Store;
+      const G = window.Views._Goals;
+      const g = S.getGoal(id);
+      const line = g && g.plan.find(l => l.id === lineId);
+      const refs = S.goalLinePending ? S.goalLinePending(line) : [];
+      if (!refs.length) { this._paySheet(id, lineId); return; }
+      const before = S.goalProgress(g).saved;
+      const mark = (isPaid) => S.batch(() => refs.forEach(ref => {
+        const x = (S.getState().transactions || []).find(y => y.transferRef === ref);
+        if (x) S.dispatch('TOGGLE_TRANSACTION_PAID', { id: x.id, isPaid });
+      }));
+      if (mark(true) === false) return;
+      const after = S.getGoal(id);
+      if (after && after.status === 'done') this._celebrate = id;
+      G.toast(G.t('goals.toast.paid', { amount: G.money(S.goalProgress(after).saved - before, g) }), '', () => { this._celebrate = null; mark(false); });
+    },
     _paySheet(id, lineId) {
       const G = window.Views._Goals;
       const t = G.t.bind(G);
       const S = window.Store;
       const F = window.Views.GoalFlowView;
       const g = S.getGoal(id);
+      const M = v => G.money(v, g); // BUG-229: the goal's own currency
       const line = g && g.plan.find(l => l.id === lineId);
       if (!line || line.kind !== 'month' || line.paid) return;
       const into = g.intoAccountId;
-      const accs = F._accounts();
+      const ccy = S.goalCurrency(g);
+      const accs = F._accounts(ccy);
       const paidSoFar = S.goalLinePaid(line);
       const rest = Math.max(0, Math.round((line.amount - paidSoFar) * 100) / 100);
-      const first = accs.some(a => a.id === g.fromAccountId) ? g.fromAccountId : F._defaultFrom(into);
+      const first = accs.some(a => a.id === g.fromAccountId) ? g.fromAccountId : F._defaultFrom(into, ccy);
       const opts = sel => accs.filter(a => a.id !== into).map(a => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.name)}</option>`).join('') +
         `<option value="${esc(into)}"${sel === into ? ' selected' : ''}>${esc(t('goals.pay.here', { account: G.accountName(into) }))}</option>`;
       let n = 0;
@@ -4831,15 +4900,15 @@ Object.assign(window.Views, {
         const i = n++;
         return `<div class="gp-row" data-gp-row>
           <div class="form-group"><label class="form-label" for="gp-from-${i}">${esc(t('goals.pay.from'))}</label><select id="gp-from-${i}" class="form-control" data-gp-from>${opts(from)}</select></div>
-          <div class="form-group"><label class="form-label" for="gp-amt-${i}">${esc(t('goals.pay.amount'))}</label><input type="text" id="gp-amt-${i}" class="form-control" inputmode="decimal" data-moneypad data-gp-amt autocomplete="off" value="${amount ? esc(String(amount)) : ''}"></div>
+          <div class="form-group"><label class="form-label" for="gp-amt-${i}">${esc(t('goals.pay.amount'))}</label><input type="text" id="gp-amt-${i}" class="form-control" inputmode="decimal" data-moneypad data-gp-amt autocomplete="off" value="${amount ? esc(S.amountInputText(amount)) : ''}"></div>
           <button type="button" class="gp-remove" data-gp-remove aria-label="${esc(t('goals.pay.remove'))}"><i data-lucide="x" aria-hidden="true"></i></button>
         </div>`;
       };
       const links = S.goalLinkable(id, 6);
       const linkHtml = links.length
         ? `<div class="gf-label gf-label--sp">${esc(t('goals.pay.linkTitle'))}</div><div class="gf-srcs">${links.map(x => `<label class="gf-src"><input type="checkbox" data-gp-link="${esc(x.txRef)}">
-            <span class="gf-src-name"><b>${esc(G.money(x.amount))}</b><small>${esc(t('goals.pay.linkRow', { date: G.dayLabel(x.date), account: G.accountName(x.fromAccountId) }))}</small></span></label>`).join('')}</div>` : '';
-      const intro = paidSoFar > 0 ? t('goals.pay.left', { amount: G.money(rest), paid: G.money(paidSoFar) }) : t('goals.pay.hint');
+            <span class="gf-src-name"><b>${esc(M(x.amount))}</b><small>${esc(t('goals.pay.linkRow', { date: G.dayLabel(x.date), account: G.accountName(x.fromAccountId) }))}</small></span></label>`).join('')}</div>` : '';
+      const intro = paidSoFar > 0 ? t('goals.pay.left', { amount: M(rest), paid: M(paidSoFar) }) : t('goals.pay.hint');
       window.Components.Modal.show({
         title: esc(t('goals.pay.title', { month: G.ymLabel(line.ym) })),
         content: `<div id="goal-pay-sheet"><p class="goals-sheet-p">${esc(intro)}</p><div id="gp-rows">${row(first, rest)}</div>
@@ -4874,7 +4943,7 @@ Object.assign(window.Views, {
           const after = S.goalProgress(g1).saved;
           if (g1 && g1.status === 'done') this._celebrate = id;
           const ms = g1 && g1.status !== 'done' && this._milestone ? this._milestone(before, after, g1.target) : '';
-          G.toast(t('goals.toast.paid', { amount: G.money(after - before) }), ms,
+          G.toast(t('goals.toast.paid', { amount: M(after - before) }), ms,
             () => { this._celebrate = null; S.dispatch('UNMARK_GOAL_PAID', { goalId: id, lineId, partIds: added }); });
         }
       });
@@ -4901,6 +4970,7 @@ Object.assign(window.Views, {
       const t = G.t.bind(G);
       const S = window.Store;
       const g = S.getGoal(id);
+      const M = v => G.money(v, g); // BUG-229: the goal's own currency
       const line = g && g.plan.find(l => l.id === lineId);
       if (!line) return;
       const amount = S.goalLinePaid(line);
@@ -4911,16 +4981,18 @@ Object.assign(window.Views, {
         ? (parts.some(x => x.linked) ? t('goals.unpay.bodyLinked') : parts.some(x => x.txRef) ? t('goals.unpay.bodyTransfer') : t('goals.unpay.bodySetAside'))
         : t('goals.unpay.bodyOneOff');
       const list = line.kind === 'month' && parts.length > 1
-        ? `<ul class="goal-change">${parts.map(x => `<li>${esc(t('goals.unpay.part', { amount: G.money(S._goalPartAmount(x)), account: x.fromAccountId === g.intoAccountId ? t('goals.pay.here', { account: G.accountName(g.intoAccountId) }) : G.accountName(x.fromAccountId) }))}</li>`).join('')}</ul>` : '';
+        ? `<ul class="goal-change">${parts.map(x => `<li>${esc(t('goals.unpay.part', { amount: M(S._goalPartAmount(x)), account: x.fromAccountId === g.intoAccountId ? t('goals.pay.here', { account: G.accountName(g.intoAccountId) }) : G.accountName(x.fromAccountId) }))}</li>`).join('')}</ul>` : '';
       window.Components.Modal.show({
         title: esc(title),
-        content: `<div id="goal-unpay-sheet"><p class="goals-sheet-p">${esc(body)}</p>${list}<p class="goals-sheet-p"><b>${esc(t('goals.unpay.change', { name: g.name, from: G.money(saved), to: G.money(saved - amount) }))}</b></p></div>`,
+        content: `<div id="goal-unpay-sheet"><p class="goals-sheet-p">${esc(body)}</p>${list}<p class="goals-sheet-p"><b>${esc(t('goals.unpay.change', { name: g.name, from: M(saved), to: M(saved - amount) }))}</b></p></div>`,
         showDelete: true,
         deleteText: esc(line.kind === 'month' ? t('goals.unpay.cta') : t('goals.unpay.removeCta')),
         saveText: esc(t('goals.keep')),
         onSave: (close) => close(),
         onDelete: (close) => {
-          const snap = { kind: line.kind, amount: line.amount, note: line.note };
+          // BUG-227: an extra put back keeps its day and the account it came from
+          const row = line.txRef ? (S.getState().transactions || []).find(x => x.transferRef === line.txRef && x.type === 'expense') : null;
+          const snap = { kind: line.kind, amount: line.kind === 'oneOff' ? amount : line.amount, note: line.note, date: row ? row.date : line.ym + '-01', fromAccountId: row ? row.accountId : (line.fromAccountId || g.intoAccountId) };
           // GL-9: Undo pays the month again the same way (made transfers again, linked ones linked again)
           const again = {
             parts: parts.filter(x => !x.linked).map(x => ({ fromAccountId: x.fromAccountId || g.fromAccountId || g.intoAccountId, amount: S._goalPartAmount(x) })),
@@ -4930,11 +5002,11 @@ Object.assign(window.Views, {
           if (S.dispatch('UNMARK_GOAL_PAID', { goalId: id, lineId }) === false) return;
           this._celebrate = null;
           if (snap.kind === 'month') {
-            G.toast(t('goals.toast.unpaid', { amount: G.money(amount) }), '', () => S.dispatch('MARK_GOAL_PAID', Object.assign({ goalId: id, lineId }, again)));
+            G.toast(t('goals.toast.unpaid', { amount: M(amount) }), '', () => S.dispatch('MARK_GOAL_PAID', Object.assign({ goalId: id, lineId }, again)));
           } else if (snap.kind === 'oneOff') {
-            G.toast(t('goals.toast.removed', { amount: G.money(amount) }), '', () => S.dispatch('ADD_GOAL_ONE_OFF', { goalId: id, amount: snap.amount, note: snap.note }));
+            G.toast(t('goals.toast.removed', { amount: M(amount) }), '', () => S.dispatch('ADD_GOAL_ONE_OFF', { goalId: id, amount: snap.amount, note: snap.note, date: snap.date, fromAccountId: snap.fromAccountId }));
           } else {
-            G.toast(t('goals.toast.removed', { amount: G.money(amount) }));
+            G.toast(t('goals.toast.removed', { amount: M(amount) }));
           }
         }
       });
@@ -5086,20 +5158,26 @@ Object.assign(window.Views, {
       const d = this._fresh(hash);
       const g = params.edit ? S.getGoal(params.edit) : null;
       if (g) {
-        const months = g.plan.filter(l => l.kind === 'month');
         Object.assign(d, {
           editId: g.id, step: 'review', kind: g.kind, name: g.name, icon: g.icon, color: g.color, target: g.target,
           months: g.months || null,
-          lastYm: months.length ? months[months.length - 1].ym : null,
+          // BUG-226: an emergency goal keeps its target until its months change
+          keep: g.kind === 'emergency' && g.months > 0,
+          lastYm: S.goalPlannedEnd(g),
+          ccy: S.goalCurrency(g),
           intoAccountId: g.intoAccountId, fromAccountId: g.fromAccountId
         });
+        this.d = d;
+        // BUG-223: a paused goal, or one whose account is gone, has no months left
+        if (!d.intoAccountId) { const a = this._accounts()[0]; d.intoAccountId = a ? a.id : null; }
+        const first = this._firstYm();
+        if (d.kind === 'date' && (!d.lastYm || d.lastYm < first)) d.lastYm = first;
         // 1.5.0 (GL-9, owner 2026-12-21): Restart re-plans the rest from next
         // month to the old end, or to the earliest comfortable month when that
         // no longer fits
         if (params.restart && g.status === 'cancelled') {
           d.restart = true;
-          d.lastYm = g.plannedEnd || d.lastYm;
-          this.d = d;
+          if (d.kind === 'date' && d.lastYm < this._firstYm()) d.lastYm = this._firstYm();
           if (d.kind === 'date') {
             const p = this._compute().plan;
             if (p.level !== 'ok' && p.earliest) d.lastYm = p.earliest;
@@ -5111,16 +5189,19 @@ Object.assign(window.Views, {
       return d;
     },
     // main-currency accounts (Q6), Savings-type first (Q3), in the user's order
-    _accounts() {
+    // `ccy` (or the edited goal's): a goal of another currency lists that currency's
+    _accounts(ccy) {
       const S = window.Store;
+      const base = S.getState().currency;
+      const cur = ccy || (this.d && this.d.ccy) || base;
       const prim = new Set(S.primaryAccountIds());
-      const list = S.orderedAccounts().filter(a => prim.has(a.id));
+      const list = S.orderedAccounts().filter(a => (cur === base ? prim.has(a.id) : a.currency === cur));
       const isSav = a => /saving/i.test(String(a.type || ''));
       return list.filter(isSav).concat(list.filter(a => !isSav(a)));
     },
-    _defaultFrom(into) {
+    _defaultFrom(into, ccy) {
       const S = window.Store;
-      const accs = this._accounts();
+      const accs = this._accounts(ccy);
       const def = S.getState().defaultAccountId;
       if (def && def !== into && accs.some(a => a.id === def)) return def;
       const other = accs.find(a => a.id !== into && !/saving/i.test(String(a.type || '')));
@@ -5136,7 +5217,7 @@ Object.assign(window.Views, {
       if (!g || this.d.restart) return S._goalYmAdd(cur, 1);
       const months = g.plan.filter(l => l.kind === 'month');
       const paid = months.filter(l => l.paid).map(l => l.ym).sort();
-      const cands = [cur];
+      const cands = [g.status === 'paused' ? S._goalYmAdd(cur, 1) : cur]; // BUG-223: Resume starts next month
       if (paid.length) cands.push(S._goalYmAdd(paid[paid.length - 1], 1));
       if (months.length) cands.push(months.map(l => l.ym).sort()[0]);
       return cands.sort()[cands.length - 1];
@@ -5152,10 +5233,13 @@ Object.assign(window.Views, {
         if (!d.lastYm) return 'when';
       }
       if (!d.intoAccountId) return 'into';
+      if (this._foreign()) return null;
       const typ = window.Goals.typical(window.Store.getState());
       if (typ.income == null || d.askIncome) return 'income';
       return null;
     },
+    // BUG-229: editing a goal of another currency — no typical month to hold it against
+    _foreign() { const d = this.d; return !!(d && d.ccy && d.ccy !== window.Store.getState().currency); },
     // the plan as it stands
     _compute() {
       const d = this.d;
@@ -5163,16 +5247,21 @@ Object.assign(window.Views, {
       const W = window.Goals;
       const state = S.getState();
       const typ = W.typical(state);
-      const room = W.room(state, typ, d.editId);
+      const room = this._foreign() ? null : W.room(state, typ, d.editId);
       const g = d.editId ? S.getGoal(d.editId) : null;
       const base = g ? S.goalProgress(g).saved : (Number(d.startWith) || 0);
       const firstYm = this._firstYm();
       const emergency = d.kind === 'emergency';
-      // a typed emergency amount plans as "1 month of that amount"
       const draft = emergency
-        ? { kind: 'emergency', months: d.months || d.target, base, firstYm }
+        ? Object.assign({ kind: 'emergency', base, firstYm }, d.months && !d.keep ? { months: d.months } : { target: d.target })
         : { kind: 'date', target: d.target, base, firstYm, lastYm: d.lastYm };
-      const ctx = { room, fixed: emergency ? (d.months ? typ.fixed : 1) : typ.fixed };
+      // no money in known: the edited goal keeps its own pace
+      if (emergency && g && room == null) {
+        const l = g.plan.find(x => x.kind === 'month' && !x.paid);
+        const m = l ? l.amount : (g.pausedLines || [])[0];
+        if (m > 0) draft.monthly = m;
+      }
+      const ctx = { room, fixed: typ.fixed };
       return { typ, room, base, firstYm, plan: W.plan(draft, ctx), others: W.others(state, d.editId) };
     },
     _dirty() { if (window.Router && window.Router.markPrefilled) window.Router.markPrefilled(); },
@@ -5180,9 +5269,10 @@ Object.assign(window.Views, {
     _monthly(plan) {
       const G = window.Views._Goals;
       const t = G.t.bind(G);
+      const M = v => window.Store.formatCurrency(v, this.d.ccy);
       return this.d.kind === 'emergency'
-        ? t('goals.flow.monthlyEmergency', { amount: G.money(plan.monthly), month: G.ymLabel(plan.lastYm) })
-        : t(plan.n === 1 ? 'goals.flow.monthly.one' : 'goals.flow.monthly.other', { amount: G.money(plan.monthly), count: plan.n });
+        ? t('goals.flow.monthlyEmergency', { amount: M(plan.monthly), month: G.ymLabel(plan.lastYm) })
+        : t(plan.n === 1 ? 'goals.flow.monthly.one' : 'goals.flow.monthly.other', { amount: M(plan.monthly), count: plan.n });
     },
 
     render() {
@@ -5283,7 +5373,7 @@ Object.assign(window.Views, {
           ${field('gf-e-name', t('goals.review.name'), `<input type="text" id="gf-e-name" class="form-control" maxlength="40" value="${esc(d.name)}" autocomplete="off" data-focus-key="gf-e-name">`)}
         </div>
         <div class="form-group"><span class="form-label">${t('goals.review.color')}</span>${G.swatches(d.color, 'data-gf-e-color')}</div>
-        ${d.kind === 'emergency' && d.months ? '' : field('gf-e-amount', t('goals.review.target'), `<input type="text" id="gf-e-amount" class="form-control" inputmode="decimal" data-moneypad autocomplete="off" value="${esc(String(d.target || ''))}" data-focus-key="gf-e-amount">`)}
+        ${d.kind === 'emergency' && d.months ? '' : field('gf-e-amount', t('goals.review.target'), `<input type="text" id="gf-e-amount" class="form-control" inputmode="decimal" data-moneypad autocomplete="off" value="${esc(window.Store.amountInputText(d.target || ''))}" data-focus-key="gf-e-amount">`)}
         ${d.kind === 'date' ? `<div class="form-group"><span class="form-label" id="gf-e-by-label">${t('goals.review.by')}</span>${this._monthBtn('gf-e-by', d.lastYm, 'gf-e-by-label')}</div>` : ''}
         ${d.intoAccountId ? field('gf-e-into', t('goals.review.into'), `<select id="gf-e-into" class="form-control" data-focus-key="gf-e-into">${accs.map(a => `<option value="${esc(a.id)}"${a.id === d.intoAccountId ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select>`) : ''}
         <button type="button" class="btn btn-primary" id="gf-edit-done">${t('goals.flow.editDone')}</button>
@@ -5296,7 +5386,7 @@ Object.assign(window.Views, {
       const S = window.Store;
       const d = this.d;
       const cur = G.curYm();
-      const money = (id, value) => `<div class="gf-money-row"><input type="text" id="${id}" class="form-control" inputmode="decimal" data-moneypad autocomplete="off" aria-labelledby="gf-q-title" value="${value ? esc(String(value)) : ''}" data-focus-key="${id}"><button type="button" class="btn btn-primary gf-ok" data-gf-ok="${id}">${t('goals.flow.ok')}</button></div>`;
+      const money = (id, value) => `<div class="gf-money-row"><input type="text" id="${id}" class="form-control" inputmode="decimal" data-moneypad autocomplete="off" aria-labelledby="gf-q-title" value="${value ? esc(S.amountInputText(value)) : ''}" data-focus-key="${id}"><button type="button" class="btn btn-primary gf-ok" data-gf-ok="${id}">${t('goals.flow.ok')}</button></div>`;
       let body = '';
       if (q === 'amount') {
         body = `<h2 class="gf-ask" id="gf-q-title">${t('goals.flow.qAmount')}</h2>${money('gf-amount')}`;
@@ -5408,12 +5498,16 @@ Object.assign(window.Views, {
       const opt = (sel) => accs.map(a => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.name)}</option>`).join('');
       const fixed = window.Goals.typical(S.getState()).fixed;
       const field = (id, label, input) => `<div class="form-group"><label class="form-label" for="${id}">${esc(label)}</label>${input}</div>`;
+      // BUG-226: "3 months · €3,000" as it was set, then today's figures
+      const foreign = this._foreign();
+      const kept = d.editId && g && g.kind === 'emergency' && g.months > 0 && (foreign || Math.abs(g.months * fixed - g.target) > 0.5)
+        ? `<option value="keep"${d.keep ? ' selected' : ''}>${esc(t(g.months === 1 ? 'goals.flow.monthsChip.one' : 'goals.flow.monthsChip.other', { count: g.months, amount: G.money(g.target, g) }))}</option>` : '';
       const targetField = d.kind === 'emergency' && d.months
-        ? field('gf-r-months', t('goals.review.months'), `<select id="gf-r-months" class="form-control" data-focus-key="gf-r-months">${[1, 2, 3, 4, 5, 6, 9, 12].map(n => `<option value="${n}"${n === d.months ? ' selected' : ''}>${esc(t(n === 1 ? 'goals.flow.monthsChip.one' : 'goals.flow.monthsChip.other', { count: n, amount: G.money(n * fixed) }))}</option>`).join('')}</select>`)
-        : field('gf-r-target', t('goals.review.target'), `<input type="text" id="gf-r-target" class="form-control" inputmode="decimal" data-moneypad autocomplete="off" value="${esc(String(d.target || ''))}" data-focus-key="gf-r-target">`);
+        ? field('gf-r-months', t('goals.review.months'), `<select id="gf-r-months" class="form-control" data-focus-key="gf-r-months">${kept}${(foreign ? [] : [1, 2, 3, 4, 5, 6, 9, 12]).map(n => `<option value="${n}"${n === d.months && !(kept && d.keep) ? ' selected' : ''}>${esc(t(n === 1 ? 'goals.flow.monthsChip.one' : 'goals.flow.monthsChip.other', { count: n, amount: G.money(n * fixed) }))}</option>`).join('')}</select>`)
+        : field('gf-r-target', t('goals.review.target'), `<input type="text" id="gf-r-target" class="form-control" inputmode="decimal" data-moneypad autocomplete="off" value="${esc(S.amountInputText(d.target || ''))}" data-focus-key="gf-r-target">`);
       const note = t(plan.n === 1 ? 'goals.review.note.one' : 'goals.review.note.other', { count: plan.n });
       return `
-        ${d.editId ? this._planHtml(true) : ''}
+        ${!d.editId || foreign ? '' : d.askIncome || c.typ.income == null ? this._questionHtml('income') : this._planHtml(true)}
         <section class="card gf-review" id="gf-review" aria-labelledby="gf-review-title">
           <h2 class="gf-ask" id="gf-review-title">${t('goals.review.title')}</h2>
           <div class="gf-name-row">
@@ -5425,8 +5519,8 @@ Object.assign(window.Views, {
           ${targetField}
           ${d.kind === 'date' ? `<div class="form-group"><span class="form-label" id="gf-r-by-label">${t('goals.review.by')}</span>${this._monthBtn('gf-r-by', d.lastYm, 'gf-r-by-label')}</div>` : ''}
           ${field('gf-r-into', t('goals.review.savedIn'), `<select id="gf-r-into" class="form-control" data-focus-key="gf-r-into">${opt(d.intoAccountId)}</select>`)}
-          ${d.editId ? '' : field('gf-r-start', t('goals.review.start'), `<input type="text" id="gf-r-start" class="form-control" inputmode="decimal" data-moneypad autocomplete="off" value="${d.startWith ? esc(String(d.startWith)) : ''}" data-focus-key="gf-r-start">`)}
-          ${paused ? '' : `<div class="goals-kv gf-kv gf-each"><span>${esc(this._monthly(plan))}</span>${this._levelBadge(plan.level)}</div>
+          ${d.editId ? '' : field('gf-r-start', t('goals.review.start'), `<input type="text" id="gf-r-start" class="form-control" inputmode="decimal" data-moneypad autocomplete="off" value="${d.startWith ? esc(S.amountInputText(d.startWith)) : ''}" data-focus-key="gf-r-start">`)}
+          ${paused ? '' : `<div class="goals-kv gf-kv gf-each"><span>${esc(this._monthly(plan))}</span>${c.room == null ? '' : this._levelBadge(plan.level)}</div>
           <p class="goals-note" id="gf-note">${esc(note)}</p>`}
           <button type="button" class="btn btn-primary" id="gf-approve" data-focus-key="gf-approve">${t(d.restart ? 'goals.review.restart' : d.editId ? 'goals.review.save' : 'goals.review.approve')}</button>
         </section>`;
@@ -5572,7 +5666,7 @@ Object.assign(window.Views, {
       on('[data-gf-fix]', 'click', (e) => {
         const p = this._compute().plan;
         if (e.currentTarget.dataset.gfFix === 'move' && p.earliest) d.lastYm = p.earliest;
-        if (e.currentTarget.dataset.gfFix === 'lower' && p.lower) { d.target = p.lower; if (d.kind === 'emergency') d.months = null; }
+        if (e.currentTarget.dataset.gfFix === 'lower' && p.lower) { d.target = p.lower; if (d.kind === 'emergency') { d.months = null; d.keep = false; } }
         this._dirty();
         this._go('#gf-suggested');
       });
@@ -5584,9 +5678,9 @@ Object.assign(window.Views, {
       on('#gf-approve', 'pointerdown', () => { this._holding = true; });
       const change = (sel, fn) => on(sel, 'change', (e) => { fn(e.target.value); this._dirty(); if (!this._holding) window.Store.emit(); });
       on('#gf-r-name', 'change', (e) => { d.name = e.target.value.trim().slice(0, 40); this._dirty(); });
-      change('#gf-r-months', v => { d.months = Number(v) || d.months; });
+      change('#gf-r-months', v => { d.keep = v === 'keep'; d.months = d.keep ? S.getGoal(d.editId).months : (Number(v) || d.months); });
       change('#gf-r-target', v => { const n = S.parseMoneyInput(v); if (n > 0) d.target = Math.round(n * 100) / 100; });
-      change('#gf-r-into', v => { d.intoAccountId = v; });
+      change('#gf-r-into', v => { if (v !== d.intoAccountId && v === d.fromAccountId) d.fromAccountId = null; d.intoAccountId = v; });
       change('#gf-r-start', v => { const n = S.parseMoneyInput(v); d.startWith = n > 0 ? Math.round(n * 100) / 100 : 0; });
       on('#gf-approve', 'click', () => this._approve(root));
       // land on the newest part of the thread
@@ -5613,10 +5707,11 @@ Object.assign(window.Views, {
       clearFieldErrors(root);
       const val = sel => { const el = root.querySelector(sel); return el ? el.value : null; };
       const months = Number(val('#gf-r-months'));
-      if (months > 0) d.months = months;
+      if (months > 0 && !(d.keep && months === d.months)) { d.months = months; d.keep = false; }
       const byEl = root.querySelector('#gf-r-by');
       if (byEl && /^\d{4}-\d{2}$/.test(byEl.dataset.value || '')) d.lastYm = byEl.dataset.value;
-      if (val('#gf-r-into')) d.intoAccountId = val('#gf-r-into');
+      const into = val('#gf-r-into');
+      if (into) { if (into !== d.intoAccountId && into === d.fromAccountId) d.fromAccountId = null; d.intoAccountId = into; }
       const start = val('#gf-r-start');
       if (start != null) { const n = S.parseMoneyInput(start); d.startWith = n > 0 ? Math.round(n * 100) / 100 : 0; }
       const nameEl = root.querySelector('#gf-r-name');
@@ -5628,18 +5723,20 @@ Object.assign(window.Views, {
         if (!(n > 0)) { showFieldError(tf, t('goals.review.amountInvalid')); return; }
         d.target = Math.round(n * 100) / 100;
       }
-      const p = this._compute().plan;
+      const now = this._compute();
+      const p = now.plan;
       if (!d.editId && d.startWith > 0 && d.startWith >= p.target) { showFieldError(root.querySelector('#gf-r-start'), t('goals.review.startTooBig')); return; }
       const fields = {
         kind: d.kind, name: d.name, icon: d.icon, color: d.color || S.nextGoalColor(null, d.editId), target: p.target,
         months: d.kind === 'emergency' ? (d.months || null) : null,
-        fromAccountId: d.fromAccountId || this._defaultFrom(d.intoAccountId), intoAccountId: d.intoAccountId, level: p.level
+        fromAccountId: d.fromAccountId || this._defaultFrom(d.intoAccountId), intoAccountId: d.intoAccountId,
+        level: now.room == null && d.editId ? S.getGoal(d.editId).level : p.level // BUG-226: unknown money in is not "At risk"
       };
       if (d.editId) {
         const g = S.getGoal(d.editId);
         const snap = G.snapshot(d.editId);
         const payload = Object.assign({ goalId: d.editId }, fields);
-        if (g && (g.status === 'active' || d.restart)) payload.plan = p.lines;
+        if (g && (g.status === 'active' || g.status === 'paused' || d.restart)) payload.plan = p.lines;
         if (d.restart) payload.restart = true;
         if (S.dispatch('UPDATE_GOAL', payload) === false) return;
         const id = d.editId;
@@ -5675,7 +5772,13 @@ Object.assign(window.Views, {
         `;
       }
 
+      // 1.5.0 (BUG-44): newest first, up to today; what is still to come sits
+      // under its own heading (the list used to open on far-future rows).
       const txs = state.transactions.filter(tx => tx.categoryId === catId);
+      const today = window.Store._todayYMD();
+      const past = txs.filter(tx => tx.date <= today).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      const later = txs.filter(tx => tx.date > today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      const rowHtml = (tx) => window.Components.TransactionItem.render(tx, category, state.accounts.find(a => a.id === tx.accountId), '');
 
       let listHtml = '<div class="list-group">';
       if (txs.length === 0) {
@@ -5685,10 +5788,10 @@ Object.assign(window.Views, {
           </div>
         `;
       } else {
-        txs.forEach(tx => {
-          const account = state.accounts.find(a => a.id === tx.accountId);
-          listHtml += window.Components.TransactionItem.render(tx, category, account, '');
-        });
+        listHtml += past.map(rowHtml).join('');
+        if (later.length) {
+          listHtml += `</div><h2 class="section-title" id="cat-later" style="margin-top: var(--space-6);">${window.I18n.t('cat.later')}</h2><div class="list-group">${later.map(rowHtml).join('')}`;
+        }
       }
       listHtml += '</div>';
 
@@ -5848,7 +5951,25 @@ Object.assign(window.Views, {
           const type = document.getElementById('edit-cat-type').value;
 
           if (isEdit) {
-            window.Store.dispatch('UPDATE_CATEGORY', { id: catId, name, icon: selectedEmoji, typeHint: type });
+            const save = () => window.Store.dispatch('UPDATE_CATEGORY', { id: catId, name, icon: selectedEmoji, typeHint: type });
+            // 1.5.0 (BUG-60): a type that no longer fits the entries (or the
+            // limit) already on the category asks first.
+            if (type !== cat.typeHint && type !== 'both') {
+              const st = window.Store.getState();
+              const other = st.transactions.filter(t => t.categoryId === catId && !t.transferRef && (t.type === 'income' || t.type === 'expense') && t.type !== type).length;
+              const limit = type === 'income' && (st.budgets || []).some(b => b.categoryId === catId && Number(b.amount) > 0);
+              if (other || limit) {
+                window.Components.Modal.show({
+                  title: window.I18n.t('cat.typeChange.title'),
+                  content: (other ? `<p style="margin: 0 0 var(--space-3);">${window.I18n.t('cat.typeChange.body', { count: other })}</p>` : '')
+                    + (limit ? `<p style="margin: 0;">${window.I18n.t('cat.typeChange.limit')}</p>` : ''),
+                  saveText: window.I18n.t('openingDate.changeAnyway'),
+                  onSave: (close) => { close(); save(); leaveTo('#categories'); }
+                });
+                return;
+              }
+            }
+            save();
           } else {
             window.Store.dispatch('ADD_CATEGORY', { name, icon: selectedEmoji, typeHint: type });
           }
@@ -6067,7 +6188,7 @@ Object.assign(window.Views, {
           <div class="history-header-sticky">
             <div class="page-header">
               <h1 class="page-header-title">${window.I18n.t('budget.title')}</h1>
-              ${window.Store.foreignAccountCount() > 0 ? `<div style="font-size: 0.72rem; color: var(--text-tertiary);">${window.I18n.t('common.otherCurrencyExcluded', { count: window.Store.foreignAccountCount() })}</div>` : ''}
+              ${window.Store.foreignAccountCount() > 0 ? `<div class="page-header-note">${window.I18n.t('common.otherCurrencyExcluded', { count: window.Store.foreignAccountCount() })}</div>` : ''}
             </div>
 
             <!-- 1.2.2 (HG-10 follow-up): the month switcher wears History's
@@ -6118,6 +6239,17 @@ Object.assign(window.Views, {
       `;
     },
 
+    // 1.5.0 (BUG-199): a month outside the budget's Start / End Month has no
+    // limit of its own — the editor says so instead of looking like a new one.
+    _outsideRangeHtml(budget, viewed) {
+      if (!(parseFloat(budget.amount) > 0)) return '';
+      const before = !!budget.startDate && viewed < budget.startDate;
+      const after = !!budget.endDate && viewed > budget.endDate;
+      if (!before && !after) return '';
+      return `<p id="bdg-outside" style="font-size: var(--text-sm); color: var(--text-secondary); margin: calc(-1 * var(--space-2)) 0 var(--space-5);">${window.I18n.t(before ? 'budget.beforeStart' : 'budget.afterEnd', {
+        viewed: esc(this._monthLabel(viewed)), month: esc(this._monthLabel(before ? budget.startDate : budget.endDate)) })}</p>`;
+    },
+
     renderEdit(state) {
       const cat = state.categories.find(c => c.id === this.editCategoryId);
       if (!cat) { this.editCategoryId = null; return this.renderList(state); }
@@ -6166,29 +6298,31 @@ Object.assign(window.Views, {
               <label class="form-label" for="bdg-amount">${window.I18n.t('budget.monthlyLimit')}</label>
               <div style="position: relative;">
                 <span style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); font-size: 1.5rem; pointer-events: none;" aria-hidden="true">${currSym}</span>
-                <input type="text" id="bdg-amount" data-moneypad class="form-control" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${shownLimit ? Math.round(shownLimit * 100) / 100 : ''}" style="font-size: 1.5rem; padding-left: ${40 + (Array.from(currSym).length - 1) * 15}px; font-weight: 600;">
+                <input type="text" id="bdg-amount" data-moneypad class="form-control" placeholder="0.00" inputmode="decimal" autocomplete="off" value="${shownLimit ? window.Store.amountInputText(shownLimit) : ''}" style="font-size: 1.5rem; padding-left: ${40 + (Array.from(currSym).length - 1) * 15}px; font-weight: 600;">
               </div>
               ${hasLimit ? `<div id="bdg-applies-from" style="font-size: var(--text-sm); color: var(--text-secondary); margin-top: var(--space-2);"${this._appliesFromShown(budget.startDate, viewed) ? '' : ' hidden'}>${window.I18n.t('budget.appliesFrom', { month: esc(this._monthLabel(viewed)) })}</div>` : ''}
             </div>
+            ${this._outsideRangeHtml(budget, viewed)}
             ${insightHtml}
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4);">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0 var(--space-4);">${/* 1.5.0 (BUG-129): stacked where the words need the room */ ''}
               <div class="form-group">
                 <label class="form-label" for="bdg-start">${window.I18n.t('budget.startMonth')}</label>
-                <input type="text" id="bdg-start" class="form-control" value="${budget.startDate || ''}" readonly placeholder="${window.I18n.t('budget.selectMonth')}" style="cursor: pointer; background: var(--bg-surface-sunken);">
+                <input type="text" id="bdg-start" class="form-control" value="${budget.startDate || ''}" readonly placeholder="${window.I18n.t('budget.selectMonth')}" style="cursor: pointer; background: var(--bg-surface-sunken); text-overflow: ellipsis;">
+                <p id="bdg-start-auto" role="status" hidden style="font-size: var(--text-xs); color: var(--text-secondary); margin: 4px 0 0 2px;">${window.I18n.t('budget.startAuto', { month: esc(this._monthLabel(viewed)) })}</p>
               </div>
               <div class="form-group">
                 <label class="form-label" for="bdg-end">${window.I18n.t('budget.endMonth')} <span style="font-weight: normal; color: var(--text-tertiary);">${window.I18n.t('common.optional')}</span></label>
-                <input type="text" id="bdg-end" class="form-control" value="${budget.endDate || ''}" readonly placeholder="${window.I18n.t('budget.noEndDate')}" style="cursor: pointer; background: var(--bg-surface-sunken);">
+                <input type="text" id="bdg-end" class="form-control" value="${budget.endDate || ''}" readonly placeholder="${window.I18n.t('budget.noEndDate')}" style="cursor: pointer; background: var(--bg-surface-sunken); text-overflow: ellipsis;">
               </div>
             </div>
 
             <div class="card card-elevated" style="margin-top: var(--space-6); padding: var(--space-4); display: flex; align-items: center; justify-content: space-between;">
               <div>
-                <strong style="display: block; margin-bottom: 4px;">${window.I18n.t('budget.cumulativeRollover')}</strong>
+                <strong id="label-bdg-cumulative" style="display: block; margin-bottom: 4px;">${window.I18n.t('budget.cumulativeRollover')}</strong>
                 <span style="font-size: var(--text-sm); color: var(--text-secondary);">${window.I18n.t('budget.cumulativeRolloverDesc')}</span>
               </div>
               <label class="toggle-switch">
-                <input type="checkbox" id="bdg-cumulative" ${budget.isCumulative ? 'checked' : ''}>
+                <input type="checkbox" id="bdg-cumulative" aria-labelledby="label-bdg-cumulative" ${budget.isCumulative ? 'checked' : ''}>
                 <span class="slider"></span>
               </label>
             </div>
@@ -6270,7 +6404,12 @@ Object.assign(window.Views, {
         // month, and the save applies the same default.
         if (cumInput && startInput) {
           cumInput.addEventListener('change', () => {
-            if (cumInput.checked && !startInput.value) { startInput.value = viewed; syncCaption(); }
+            const note = container.querySelector('#bdg-start-auto');
+            if (cumInput.checked && !startInput.value) {
+              startInput.value = viewed;
+              syncCaption();
+              if (note) note.hidden = false; // 1.5.0 (BUG-200): say what the filled-in month does
+            } else if (note) note.hidden = true;
           });
         }
 
@@ -6561,7 +6700,7 @@ Object.assign(window.Views, {
               <canvas id="budgetChart" aria-hidden="true"></canvas>
               <div class="donut-chart-center">
                 <div class="donut-total-label">${p.overspent ? t('budget.overspent') : t('budget.allocated')}</div>
-                <div class="donut-total-value" style="font-size: 1.2rem; ${p.overspent ? 'color: var(--color-expense-val);' : ''}">${S.formatCurrency(p.overspent ? p.overC / 100 : p.totalAllocated)}</div>
+                <div class="donut-total-value" style="font-size: ${window.Components.fitNumericFontSize([S.formatCurrency(p.overspent ? p.overC / 100 : p.totalAllocated)], 1.2, 0.6, '108px')}; ${p.overspent ? 'color: var(--color-expense-val);' : ''}">${S.formatCurrency(p.overspent ? p.overC / 100 : p.totalAllocated)}</div>
               </div>
               ${big ? '' : readout}
               ${overlay}
@@ -7287,7 +7426,7 @@ Object.assign(window.Views, {
                 </div>
               </div>
               <label class="toggle-switch">
-                <input type="checkbox" id="toggle-enable-time-input" ${state.enableTimeInput ? 'checked' : ''}>
+                <input type="checkbox" id="toggle-enable-time-input" ${state.enableTimeInput ? 'checked' : ''} aria-labelledby="label-enable-time-input">
                 <span class="slider"></span>
               </label>
             </div>
@@ -7304,9 +7443,9 @@ Object.assign(window.Views, {
                 </div>
               </div>
               <div style="display: flex; background: var(--bg-surface-sunken); border-radius: 20px; padding: 2px;" role="group" aria-labelledby="label-theme-mode">
-                <button id="btn-theme-light" class="btn hit-target" style="width: auto; white-space: nowrap; padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${state.theme === 'light' ? 'background: var(--color-accent); color: white;' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${state.theme === 'light'}">${window.I18n.t('others.themeLight')}</button>
-                <button id="btn-theme-dark" class="btn hit-target" style="width: auto; white-space: nowrap; padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${state.theme === 'dark' ? 'background: var(--color-accent); color: white;' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${state.theme === 'dark'}">${window.I18n.t('others.themeDark')}</button>
-                <button id="btn-theme-system" class="btn hit-target" style="width: auto; white-space: nowrap; padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${(!state.theme || state.theme === 'system') ? 'background: var(--color-accent); color: white;' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${!state.theme || state.theme === 'system'}">${window.I18n.t('others.themeSystem')}</button>
+                <button id="btn-theme-light" class="btn hit-target" style="width: auto; white-space: nowrap; padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${state.theme === 'light' ? 'background: var(--color-accent); color: var(--text-on-accent);' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${state.theme === 'light'}">${window.I18n.t('others.themeLight')}</button>
+                <button id="btn-theme-dark" class="btn hit-target" style="width: auto; white-space: nowrap; padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${state.theme === 'dark' ? 'background: var(--color-accent); color: var(--text-on-accent);' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${state.theme === 'dark'}">${window.I18n.t('others.themeDark')}</button>
+                <button id="btn-theme-system" class="btn hit-target" style="width: auto; white-space: nowrap; padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${(!state.theme || state.theme === 'system') ? 'background: var(--color-accent); color: var(--text-on-accent);' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${!state.theme || state.theme === 'system'}">${window.I18n.t('others.themeSystem')}</button>
               </div>
             </div>
           </div>
@@ -7818,7 +7957,7 @@ ${native ? `
       <div class="backup-log-row" data-backup-id="${escapeAttr(e.id)}">
         <div class="backup-log-head">
           <span class="list-item-title">${esc(when)} · ${t('backup.kind.' + e.kind)}</span>
-          <span class="backup-log-status ${e.ok ? 'is-ok' : 'is-failed'}">${t(e.ok ? 'backup.statusOk' : 'backup.statusFailed')}</span>
+          <span class="backup-log-status ${e.ok ? 'is-ok' : 'is-failed'}">${t(!e.ok ? 'backup.statusFailed' : (e.kind === 'restore' ? 'backup.statusRestored' : 'backup.statusOk'))}</span>
         </div>
         <div class="list-item-subtitle backup-log-meta">${meta}${e.error ? ' — ' + esc(e.error) : ''}</div>
       </div>`;
@@ -8852,8 +8991,9 @@ Object.assign(window.Views, {
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-5);">
               <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label">${window.I18n.t('account.type')}</label>
+                <label class="form-label" for="edit-acc-type">${window.I18n.t('account.type')}</label>
                 <select id="edit-acc-type" class="form-control">
+                  ${typeValue && !window.Store.ACCOUNT_TYPES.includes(typeValue) ? `<option value="${escapeAttr(typeValue)}" selected>${esc(typeValue)}</option>` : '' /* 1.5.0 (BUG-175): a type from a file is kept */}
                   ${window.Store.ACCOUNT_TYPES.map(v => `<option value="${v}" ${typeValue === v ? 'selected' : ''}>${window.Store.accountTypeLabel(v)}</option>`).join('')}
                 </select>
               </div>
@@ -8893,8 +9033,8 @@ Object.assign(window.Views, {
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <label class="form-label" for="edit-acc-balance" style="margin-bottom: 0;">${window.I18n.t('account.openingBalance')}</label>
                 <div style="display: flex; background: var(--bg-surface-sunken); border-radius: 14px; padding: 2px;" role="group" aria-label="${window.I18n.t('account.balanceSignAria')}">
-                  <button type="button" id="btn-ob-pos" class="btn" style="padding: 2px 10px; font-size: 11px; min-height: 0; height: 24px; border-radius: 12px; font-weight: 600; ${!isNegativeOb ? 'background: var(--color-primary); color: white;' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${!isNegativeOb}">${window.I18n.t('account.positive')}</button>
-                  <button type="button" id="btn-ob-neg" class="btn" style="padding: 2px 10px; font-size: 11px; min-height: 0; height: 24px; border-radius: 12px; font-weight: 600; ${isNegativeOb ? 'background: var(--color-expense); color: white;' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${isNegativeOb}">${window.I18n.t('account.negative')}</button>
+                  <button type="button" id="btn-ob-pos" class="btn hit-target" style="padding: 2px 10px; font-size: 11px; min-height: 0; height: 24px; border-radius: 12px; font-weight: 600; ${!isNegativeOb ? 'background: var(--color-primary); color: var(--text-on-primary);' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${!isNegativeOb}">${window.I18n.t('account.positive')}</button>
+                  <button type="button" id="btn-ob-neg" class="btn hit-target" style="padding: 2px 10px; font-size: 11px; min-height: 0; height: 24px; border-radius: 12px; font-weight: 600; ${isNegativeOb ? 'background: var(--color-danger); color: var(--text-on-danger);' : 'background: transparent; color: var(--text-secondary);'}" aria-pressed="${isNegativeOb}">${window.I18n.t('account.negative')}</button>
                 </div>
               </div>
               <div style="position: relative;">
@@ -8906,7 +9046,8 @@ Object.assign(window.Views, {
 
             <div class="form-group" style="margin-bottom: var(--space-5);">
               <label class="form-label" for="edit-acc-date">${window.I18n.t('account.openingBalanceDate')}</label>
-              <input type="date" id="edit-acc-date" class="form-control" value="${escapeAttr(currentObDate)}">
+              <input type="date" id="edit-acc-date" class="form-control" value="${escapeAttr(currentObDate)}" aria-describedby="edit-acc-date-note">
+              <p id="edit-acc-date-note" role="status" style="font-size: var(--text-xs); color: var(--text-secondary); margin: 4px 0 0 2px;"${currentObDate > window.Store._todayYMD() ? '' : ' hidden'}>${window.I18n.t('account.futureDateNote')}</p>
             </div>
 
             <div style="display: flex; align-items: center; justify-content: space-between; padding-top: var(--space-2);">
@@ -9045,6 +9186,14 @@ Object.assign(window.Views, {
       }
 
       const obInput  = document.getElementById('edit-acc-balance');
+      // 1.5.0 (BUG-193): an account that opens in the future counts nothing until then
+      const obDateEl = container.querySelector('#edit-acc-date');
+      const obDateNote = container.querySelector('#edit-acc-date-note');
+      if (obDateEl && obDateNote) {
+        const syncObNote = () => { obDateNote.hidden = !(obDateEl.value > window.Store._todayYMD()); };
+        obDateEl.addEventListener('input', syncObNote);
+        obDateEl.addEventListener('change', syncObNote);
+      }
       const btnObPos = container.querySelector('#btn-ob-pos');
       const btnObNeg = container.querySelector('#btn-ob-neg');
       const obSignSymbol = container.querySelector('#ob-sign-symbol');
@@ -9234,14 +9383,29 @@ Object.assign(window.Views, {
                   title: window.I18n.t('openingDate.accountTitle'),
                   bodyHtml: [window.I18n.t('openingDate.accountBody', { count: imp.count, amount: esc(amount), date: esc(ODS.fmtDate(obDate)) })],
                   primaryHtml: window.I18n.t('openingDate.useEarliest', { date: esc(ODS.fmtDate(imp.earliest)) }),
-                  onPrimary: () => { dateEl.value = imp.earliest; saveAccount({ skipOpening: true }); },
+                  onPrimary: () => { dateEl.value = imp.earliest; saveAccount({ ...opts, skipOpening: true }); },
                   anywayHtml: window.I18n.t('openingDate.changeAnyway'),
-                  onAnyway: () => saveAccount({ skipOpening: true })
+                  onAnyway: () => saveAccount({ ...opts, skipOpening: true })
                 });
                 return;
               }
             }
             const ccyValue = document.getElementById('edit-acc-currency').value;
+            // 1.5.0 (BUG-48): a new currency relabels every amount and may take
+            // the account out of the totals — said once, before the save.
+            const rowCount = window.Store.getState().transactions.filter(t => t.accountId === account.id).length;
+            const oldCcy = account.currency || window.Store.getState().currency;
+            if (ccyValue !== oldCcy && rowCount > 0 && !opts.ccyOk) {
+              const base = window.Store.getState().currency;
+              window.Components.Modal.show({
+                title: window.I18n.t('account.ccyChange.title'),
+                content: `<p style="margin: 0 0 var(--space-3);">${window.I18n.t('account.ccyChange.body', { count: rowCount, from: esc(oldCcy), to: esc(ccyValue) })}</p>`
+                  + (ccyValue !== base && oldCcy === base ? `<p style="margin: 0;">${window.I18n.t('account.ccyChange.out', { base: esc(base) })}</p>` : ''),
+                saveText: window.I18n.t('openingDate.changeAnyway'),
+                onSave: (close) => { close(); saveAccount({ ...opts, ccyOk: true }); }
+              });
+              return;
+            }
             window.Store.dispatch('UPDATE_ACCOUNT', {
               id: account.id,
               name,
@@ -9370,7 +9534,7 @@ Object.assign(window.Views, {
     // included, is NaN, so the engine reports E_RATE instead of a 0% loan.
     parseRate(raw) {
       const s = String(raw == null ? '' : raw).trim().replace(/\s*%$/, '');
-      return /^\d+([.,]\d+)?$/.test(s) ? Number(s.replace(',', '.')) : NaN;
+      return /^(\d+([.,]\d*)?|[.,]\d+)$/.test(s) ? /* 1.5.0 (BUG-212): ".5" and "5." too */ Number(s.replace(',', '.')) : NaN;
     },
 
     newDraft(type, loan) {
@@ -9455,7 +9619,7 @@ Object.assign(window.Views, {
       window.Store.dispatch('SET_PENDING_LOAN_LINK', { loanId: loan.id, seriesId });
       window._draftTxFormState = {
         type: 'expense',
-        amount: (next.amountC / 100).toFixed(2),
+        amount: window.Store.amountInputText(next.amountC / 100), // 1.5.0 (BUG-158)
         account: state.defaultAccountId || '',
         category: 'cat_debt',
         date: next.date,
@@ -9661,7 +9825,10 @@ Object.assign(window.Views, {
       const S = window.Views._DebtShared;
       const params = window.Router.getParams();
       const key = params.id ? 'id:' + params.id : 'type:' + (params.type || 'personal');
-      if (!S.draft || S.draft.key !== key) {
+      // 1.5.0 (BUG-70): Calculate moves the address on before this form's last
+      // render — the results' parameters never rebuild the draft.
+      const leaving = String((window.location && window.location.hash) || '').split('?')[0] === '#debt-results';
+      if (!S.draft || (!leaving && S.draft.key !== key)) {
         const loan = params.id ? (state.loans || []).find(l => l.id === params.id) : null;
         S.draft = S.newDraft(params.type, loan);
       }
@@ -9739,7 +9906,7 @@ Object.assign(window.Views, {
               </div>
               <div id="dsim-io-extend-row" style="display: ${d.firstInstallmentInterestOnly ? 'flex' : 'none'}; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) 0;">
                 <span style="font-size: var(--text-sm); font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">${window.I18n.t('debt.ioNoExtend')}
-                  <i data-lucide="info" id="dsim-io-info" style="width: 16px; height: 16px; color: var(--text-tertiary); cursor: pointer;" role="button" tabindex="0" aria-label="${window.I18n.t('debt.ioInfoAria')}"></i>
+                  <button type="button" id="dsim-io-info" class="hit-target" aria-haspopup="dialog" aria-label="${window.I18n.t('debt.ioInfoAria')}" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: -8px 0; padding: 0; border: none; background: none; color: var(--text-secondary); cursor: pointer; flex-shrink: 0;"><i data-lucide="info" aria-hidden="true" style="width: 16px; height: 16px;"></i></button>
                 </span>
                 <label class="toggle-switch"><input type="checkbox" id="dsim-io-noextend" ${d.interestOnlyExtendsDuration ? '' : 'checked'}><span class="slider"></span></label>
               </div>
@@ -9883,7 +10050,7 @@ Object.assign(window.Views, {
           ${d.rateChanges.map((rc, i) => listRow(window.I18n.t('debt.rateChangeRow', { rate: rc.annualRate, date: S.fmtDate(rc.effectiveFrom) }), 'rateChanges', i)).join('')}
           ${addBtn('rate', window.I18n.t('debt.addRateChange'))}
           <div class="form-label" style="margin-top: var(--space-4);">${window.I18n.t('debt.earlyRepayments')}</div>
-          ${d.earlyRepayments.map((er, i) => listRow(window.I18n.t(er.frequency === 'monthly' ? 'debt.erRowMonthly' : 'debt.erRowOnce', { amount: window.Store.formatCurrency(er.amount), date: S.fmtDate(er.date), mode: ER_MODE_LABEL[er.mode] }), 'earlyRepayments', i)).join('')}
+          ${d.earlyRepayments.map((er, i) => listRow(window.I18n.t(er.frequency === 'monthly' ? (er.endDate ? 'debt.erRowMonthlyUntil' : 'debt.erRowMonthly') : 'debt.erRowOnce', { amount: window.Store.formatCurrency(er.amount), date: S.fmtDate(er.date), end: er.endDate ? S.fmtDate(er.endDate) : '', mode: ER_MODE_LABEL[er.mode] }), 'earlyRepayments', i)).join('')}
           ${addBtn('er', window.I18n.t('debt.addEarlyRepayment'))}
           <div class="form-label" style="margin-top: var(--space-4);">${window.I18n.t('debt.extraCosts')}</div>
           ${d.additionalExpenses.map((ex, i) => listRow(window.I18n.t(ex.frequency === 'monthly' ? 'debt.exRowMonthly' : 'debt.exRowOnce', { name: S.esc(ex.name), amount: window.Store.formatCurrency(ex.amount), date: S.fmtDate(ex.date) }), 'additionalExpenses', i)).join('')}
@@ -9959,6 +10126,7 @@ Object.assign(window.Views, {
               if (Number.isNaN(amount)) return sheetReject('dsim-er-amount', 'form.amountInvalid', amountInvalid());
               if (amount === null || amount <= 0) return sheetReject('dsim-er-amount', 'form.amountRequired');
               if (!date) return sheetReject('dsim-er-date', 'form.dateRequired');
+              if (frequency === 'monthly' && endDate && endDate < date) return sheetReject('dsim-er-end', 'debt.err.untilBeforeStart'); // 1.5.0 (BUG-211)
               const er = { amount, frequency, date, mode };
               if (frequency === 'monthly' && endDate) er.endDate = endDate;
               d.earlyRepayments.push(er);
@@ -9994,6 +10162,7 @@ Object.assign(window.Views, {
               if (!name) return sheetReject('dsim-ex-name', 'debt.err.costName');
               if (Number.isNaN(amount)) return sheetReject('dsim-ex-amount', 'form.amountInvalid', amountInvalid());
               if (amount === null || amount < 0) return sheetReject('dsim-ex-amount', 'debt.err.costAmount');
+              if (frequency === 'once' && !date) return sheetReject('dsim-ex-date', 'form.dateRequired'); // 1.5.0 (BUG-213)
               const ex = { name, amount, frequency };
               if (frequency === 'once' && date) ex.date = date;
               d.additionalExpenses.push(ex);
@@ -10895,7 +11064,7 @@ Object.assign(window.Views, {
         const res = window.StackdImport.buildBankTransactions(d.analysis.rowsRaw.slice(0, 3), m, d.accountId, d.factor);
         box.innerHTML = res.items.map(it => it.tx ? `
           <div class="import-preview-row">
-            <span style="color: var(--text-tertiary); flex-shrink: 0;">${it.tx.date}</span>
+            <span style="color: var(--text-tertiary); flex-shrink: 0;">${fmtRowDate(it.tx.date)}</span>
             <span class="import-ellipsis" style="flex: 1;">${esc(it.tx.comment) || '—'}</span>
             <span class="${it.tx.type === 'income' ? 'text-income' : 'text-expense'}" style="font-weight: 700; flex-shrink: 0;">${S.signedAmount(it.tx)}</span>
           </div>` : `
@@ -10967,7 +11136,7 @@ Object.assign(window.Views, {
         const res = window.StackdImport.buildStatementTransactions(slice, d.accountId);
         box.innerHTML = res.items.map(it => it.tx ? `
           <div class="import-preview-row">
-            <span style="color: var(--text-tertiary); flex-shrink: 0;">${it.tx.date}</span>
+            <span style="color: var(--text-tertiary); flex-shrink: 0;">${fmtRowDate(it.tx.date)}</span>
             <span class="import-ellipsis" style="flex: 1;">${esc(it.tx.comment) || '—'}</span>
             <span class="${it.tx.type === 'income' ? 'text-income' : 'text-expense'}" style="font-weight: 700; flex-shrink: 0;">${S.signedAmount(it.tx)}</span>
           </div>` : `
@@ -11066,13 +11235,13 @@ Object.assign(window.Views, {
               <input type="checkbox" class="import-check import-row-check" data-i="${i}" ${it.include ? 'checked' : ''}>
               <div class="import-row-main">
                 <div class="import-ellipsis" style="font-weight: 600; font-size: var(--text-sm);">${esc(it.tx.comment) || '—'}</div>
-                <div style="font-size: var(--text-xs); color: var(--text-tertiary);">${it.tx.date}</div>
+                <div style="font-size: var(--text-xs); color: var(--text-tertiary);">${fmtRowDate(it.tx.date)}</div>
                 <button type="button" class="import-row-cat" data-i="${i}" style="display: ${(it.match && it.matchAction === 'link') || (it.transfer && it.transferAction === 'pair') ? 'none' : ''};">${S.catChipInner(it.tx)}</button>
                 ${it.match ? `
-                <div class="import-row-suggest">${window.I18n.t('bankImport.matchNote', { desc: esc(it.match.comment) || '—', date: it.match.date })}</div>
+                <div class="import-row-suggest">${window.I18n.t('bankImport.matchNote', { desc: esc(it.match.comment) || '—', date: fmtRowDate(it.match.date) })}</div>
                 <button type="button" class="import-row-rule import-row-action" data-i="${i}" data-kind="match">${window.I18n.t(it.matchAction === 'link' ? 'bankImport.actionLink' : 'bankImport.actionNew')}</button>` : ''}
                 ${!it.match && it.transfer ? `
-                <div class="import-row-suggest">${window.I18n.t('bankImport.transferNote', { account: esc(it.transfer.accountName), date: it.transfer.date })}</div>
+                <div class="import-row-suggest">${window.I18n.t('bankImport.transferNote', { account: esc(it.transfer.accountName), date: fmtRowDate(it.transfer.date) })}</div>
                 <button type="button" class="import-row-rule import-row-action" data-i="${i}" data-kind="transfer">${window.I18n.t(it.transferAction === 'pair' ? 'bankImport.actionPair' : 'bankImport.actionNew')}</button>` : ''}
               </div>
               <div class="${it.tx.type === 'income' ? 'text-income' : 'text-expense'}" style="font-weight: 700; font-size: var(--text-sm); flex-shrink: 0;">${S.signedAmount(it.tx)}</div>
@@ -11083,7 +11252,7 @@ Object.assign(window.Views, {
             <div class="import-row import-row-muted">
               <div class="import-row-main">
                 <div class="import-ellipsis" style="font-weight: 600; font-size: var(--text-sm);">${esc(it.tx.comment) || '—'}</div>
-                <div style="font-size: var(--text-xs); color: var(--text-tertiary);">${it.tx.date}</div>
+                <div style="font-size: var(--text-xs); color: var(--text-tertiary);">${fmtRowDate(it.tx.date)}</div>
               </div>
               <span class="import-row-badge">${window.I18n.t('bankImport.duplicateBadge')}</span>
               <div class="${it.tx.type === 'income' ? 'text-income' : 'text-expense'}" style="font-weight: 700; font-size: var(--text-sm); flex-shrink: 0;">${S.signedAmount(it.tx)}</div>
@@ -12159,7 +12328,10 @@ Object.assign(window.Views, {
     if (!card) return false;
     const cta = container.querySelector('#pro-locked-cta');
     const back = container.querySelector('#pro-locked-back');
-    if (cta) cta.addEventListener('click', () => window.Router.navigate('#purchases'));
+    if (cta) cta.addEventListener('click', () => {
+      window.Views.PurchasesView._backHref = window.location.hash || null; // 1.5.0 (BUG-155): ✕ comes back here
+      window.Router.navigate('#purchases');
+    });
     if (back) back.addEventListener('click', () => leaveTo(backHref)); // 1.0.2 (BUG-87): Back never reopens the lock card
     if (window.StackdHydrateIcons) window.StackdHydrateIcons();
     return true;
@@ -12167,6 +12339,7 @@ Object.assign(window.Views, {
 
   PurchasesView: {
     _tab: 'once', // survives re-renders (a purchase re-renders the view)
+    _backHref: null, // 1.5.0 (BUG-155): the screen a Pro lock was opened from
 
     render(state) {
       const t = (k, p) => window.I18n.t(k, p);
@@ -12196,7 +12369,7 @@ Object.assign(window.Views, {
       const chip = (text, on) => `<span style="margin-left: auto; flex-shrink: 0; font-size: var(--text-xs); font-weight: 700; padding: 4px 10px; border-radius: 999px; background: ${on ? 'var(--color-income)' : 'var(--bg-surface-sunken)'}; color: ${on ? 'white' : 'var(--text-secondary)'};">${esc(text)}</span>`;
       const segBtn = (id, key) => `
         <button type="button" class="btn purchases-tab" data-tab="${id}" role="tab" aria-selected="${tab === id ? 'true' : 'false'}"
-          style="flex: 1; white-space: nowrap; padding: 8px 12px; font-size: var(--text-sm); min-height: 0; height: 36px; border-radius: 18px; ${tab === id ? 'background: var(--color-accent); color: white;' : 'background: transparent; color: var(--text-secondary);'}">${t(key)}</button>`;
+          style="flex: 1; white-space: nowrap; padding: 8px 12px; font-size: var(--text-sm); min-height: 0; height: 36px; border-radius: 18px; ${tab === id ? 'background: var(--color-accent); color: var(--text-on-accent);' : 'background: transparent; color: var(--text-secondary);'}">${t(key)}</button>`;
       const note = (id, text) => `<p id="${id}" style="font-size: var(--text-sm); color: var(--text-secondary); margin: 0 0 var(--space-4); line-height: 1.5;">${text}</p>`;
       const small = (text) => `<p style="font-size: 0.68rem; color: var(--text-tertiary); text-align: center; line-height: 1.5; margin: var(--space-4) 0 0;">${text}</p>`;
       const stack = (inner) => `<div style="display: flex; flex-direction: column; gap: var(--space-3);">${inner}</div>`;
@@ -12281,7 +12454,7 @@ Object.assign(window.Views, {
         <div class="container" style="padding-bottom: 100px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4); margin-bottom: var(--space-6);">
             <h1 class="header-title" style="margin: 0;">${t('others.purchases')}</h1>
-            <a href="#settings" aria-label="${t('common.close')}" class="page-close"><i data-lucide="x" aria-hidden="true"></i></a>
+            <a href="${escapeAttr(this._backHref || '#settings')}" data-router-leave id="purchases-close" aria-label="${t('common.close')}" class="page-close"><i data-lucide="x" aria-hidden="true"></i></a>
           </div>
           ${bankShipped ? `
           <div id="purchases-tabs" role="tablist" style="display: flex; background: var(--bg-surface-sunken); border-radius: 22px; padding: 3px; margin-bottom: var(--space-6);">

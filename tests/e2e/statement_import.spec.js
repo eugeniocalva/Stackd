@@ -89,7 +89,7 @@ test.describe('MT940 statement import E2E flow', () => {
 
     // Live preview shows parsed entries with MT940 narratives.
     await expect(page.locator('#imap-preview')).toContainText('SUPERMERCATO ROSSI — Spesa settimanale');
-    await expect(page.locator('#imap-preview')).toContainText('2026-01-03');
+    await expect(page.locator('#imap-preview')).toContainText('Jan 3, 2026');
 
     // ── Preview + confirm ──────────────────────────────────────────────────
     await page.click('#btn-imap-continue');

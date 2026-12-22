@@ -112,7 +112,8 @@ window.Insights = {
       const mo = tx.date.slice(0, 7);
       const amount = Number(tx.amount) || 0;
       if (isExp && tx.categoryId && mo === ym) {
-        const b = budget[tx.categoryId] || (budget[tx.categoryId] = { fixed: 0, linear: 0 });
+        const b = budget[tx.categoryId] || (budget[tx.categoryId] = { fixed: 0, linear: 0, later: 0 });
+        if (tx.date > today) b.later += amount; // 1.5.0 (BUG-205)
         if (tx.recurrence || tx.date > today) b.fixed += amount;
         else b.linear += amount;
       }
@@ -164,6 +165,23 @@ window.Insights = {
   // projection for the month's end: what is already fixed (recurring and
   // future rows) plus the one-off spend so far run on at its daily pace.
   // A rent paid on the 1st is not "6× over by the 5th". Memoized per facts.
+  // The highest end-of-day balance on any earlier day (base currency, the
+  // aggregate rule) — one running sum over the rows.
+  _highestBefore(today) {
+    const S = window.Store;
+    const inScope = S.aggregatePredicate([]);
+    const rows = (S.getState().transactions || []).filter(t =>
+      t.isPaid !== false && t.date < today && inScope(t.accountId) && !S._isTxBeforeOpeningDate(t))
+      .sort((a, b) => (a.date < b.date ? -1 : (a.date > b.date ? 1 : 0)));
+    let sum = 0;
+    let top = -Infinity;
+    rows.forEach((t, i) => {
+      sum += S._isPositiveTx(t) ? t.amount : -t.amount;
+      if (i === rows.length - 1 || rows[i + 1].date !== t.date) top = Math.max(top, Math.round(sum * 100) / 100);
+    });
+    return top;
+  },
+
   _budgetStatus(facts, state) {
     if (facts._budgetStatus) return facts._budgetStatus;
     const S = window.Store;
@@ -181,7 +199,7 @@ window.Insights = {
       const limit = r.finalLimit;
       const over = r.spent > limit;
       out.push({
-        id: b.categoryId, name: cat.name, spent: r.spent, limit, projected, over,
+        id: b.categoryId, name: cat.name, spent: r.spent, limit, projected, over, later: part.later || 0,
         risk: !over && facts.day >= 5 && limit > 0 && projected >= limit * 1.05,
         onTrack: !over && projected <= limit
       });
@@ -216,8 +234,9 @@ window.Insights = {
 
   _pct(p) { return window.Store.formatPercent(p, { digits: 0 }); },
 
-  _money(amount, signed) {
-    const s = window.Store.formatCurrency(amount, null, { whole: true });
+  // 1.5.0 (BUG-229): `g` = a goal, its figures are in its own currency
+  _money(amount, signed, g) {
+    const s = window.Store.formatCurrency(amount, g ? window.Store.goalCurrency(g) : null, { whole: true });
     return signed && amount > 0 ? '+' + s : s;
   },
 
@@ -497,8 +516,11 @@ window.Insights = {
           score: 85,
           figure: I._money(top.spent - top.limit),
           tone: 'bad',
-          head: I._t('insight.budgetOver.head', { name: top.name }),
-          body: I._t('insight.budgetOver.body', { spent: I._money(top.spent), limit: I._money(top.limit) })
+          // 1.5.0 (BUG-205): "spent" is never money that has not left yet
+          head: I._t(top.spent - top.later > top.limit ? 'insight.budgetOver.head' : 'insight.budgetOver.headLater', { name: top.name }),
+          body: (top.later > 0
+            ? I._t('insight.budgetOver.bodyLater', { spent: I._money(top.spent - top.later), later: I._money(top.later), limit: I._money(top.limit) })
+            : I._t('insight.budgetOver.body', { spent: I._money(top.spent), limit: I._money(top.limit) }))
             + (more ? ' ' + window.I18n.t('insight.budgetOver.more', { count: more }) : ''),
           href: '#budget',
           actions: I._goals(facts),
@@ -866,7 +888,8 @@ window.Insights = {
         const delta = now - before;
         if (Math.abs(delta) < 1) return null;
         const points = (S.computeBalanceSeries({ range: 'max' }).points || []).slice(0, -1);
-        const high = points.length >= 3 && delta > 0 && points.every(p => now > p.balance);
+        // 1.5.0 (BUG-184): every day's balance, not only the month ends
+        const high = points.length >= 3 && delta > 0 && now > I._highestBefore(facts.today);
         const rel = before !== 0 ? Math.abs(delta / before) : 1;
         if (!high && rel < 0.05) return null;
         const up = delta > 0;
@@ -1004,8 +1027,8 @@ window.Insights = {
         if (!list.length) return null;
         const { g, p } = list[0];
         return {
-          score: 80, tone: 'bad', figure: I._money(-p.diff),
-          head: I._t('insight.goalBehind.head', { name: g.name, amount: I._money(-p.diff) }),
+          score: 80, tone: 'bad', figure: I._money(-p.diff, false, g),
+          head: I._t('insight.goalBehind.head', { name: g.name, amount: I._money(-p.diff, false, g) }),
           body: window.I18n.t('insight.goalBehind.body'),
           href: '#goal?id=' + encodeURIComponent(g.id),
           params: { id: g.id, behind: -p.diff }
@@ -1058,8 +1081,8 @@ window.Insights = {
         const ahead = list.filter(x => x.p.diff > 0.004).sort((a, b) => b.p.diff - a.p.diff)[0];
         if (ahead) {
           return {
-            score: 35, tone: 'good', figure: I._money(ahead.p.diff),
-            head: I._t('insight.goalAhead.head', { name: ahead.g.name, amount: I._money(ahead.p.diff) }),
+            score: 35, tone: 'good', figure: I._money(ahead.p.diff, false, ahead.g),
+            head: I._t('insight.goalAhead.head', { name: ahead.g.name, amount: I._money(ahead.p.diff, false, ahead.g) }),
             body: window.I18n.t('insight.goalAhead.body'),
             href: '#goal?id=' + encodeURIComponent(ahead.g.id),
             params: { id: ahead.g.id, ahead: ahead.p.diff }

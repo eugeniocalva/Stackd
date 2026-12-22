@@ -614,6 +614,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         // falls back to the period name). Only keyed controls are touched.
         const focused = !isEntry && document.activeElement && routerView.contains(document.activeElement)
           ? document.activeElement.getAttribute('data-focus-key') : null;
+        // 1.5.0 (BUG-244): and the caret in it, or typing went in at the start
+        let caret = null;
+        try { caret = focused && typeof document.activeElement.selectionStart === 'number' ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null; } catch (e) { caret = null; }
         routerView.innerHTML = viewModule.render(state);
         if (viewModule.attachEvents) {
           viewModule.attachEvents(routerView, state, isEntry);
@@ -622,7 +625,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           const keyed = [...routerView.querySelectorAll('[data-focus-key]')];
           const again = keyed.find(el => el.getAttribute('data-focus-key') === focused)
             || (focused.indexOf('period-') === 0 ? keyed.find(el => /^period-label-/.test(el.getAttribute('data-focus-key'))) : null);
-          if (again) again.focus({ preventScroll: true });
+          if (again) {
+            again.focus({ preventScroll: true });
+            if (caret && again.setSelectionRange) {
+              const end = again.value.length;
+              const fresh = caret[0] === 0 && caret[1] === 0; // a field just entered: write on from its end
+              try { again.setSelectionRange(fresh ? end : Math.min(caret[0], end), fresh ? end : Math.min(caret[1], end)); } catch (e) { /* a type without a caret */ }
+            }
+          }
         }
         if (preservedScrollTop !== null) {
           // The browser clamps to the new scrollHeight if content shrank.

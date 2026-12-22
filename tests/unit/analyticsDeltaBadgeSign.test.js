@@ -42,8 +42,9 @@ const renderWith = (transactions) => {
 
 /** The percentage as printed inside the badge, e.g. "-2.5%". */
 const badgePct = (html) => {
-  const m = html.match(/data-lucide="(trending-up|trending-down|minus)"[^>]*><\/i>\s*<span[^>]*>([^<]*)<\/span>/);
-  return m ? { arrow: m[1], text: m[2].trim() } : null;
+  // 1.5.0 (BUG-209): no arrow when there is nothing to compare with
+  const m = html.match(/(?:data-lucide="(trending-up|trending-down|minus)"[^>]*><\/i>\s*)?<span id="analytics-pct-value"[^>]*>([^<]*)<\/span>/);
+  return m ? { arrow: m[1] || null, text: m[2].trim() } : null;
 };
 
 /** The NET CHANGE tile value (the first stat tile after its label). */
@@ -131,7 +132,7 @@ describe('Analytics delta badge sign', () => {
 
     const badge = badgePct(html);
     expect(badge.text).toBe('—');
-    expect(badge.arrow).toBe('minus');
+    expect(badge.arrow).toBeNull();
     expect(html).toContain('background: var(--bg-surface-sunken); color: var(--text-secondary)');
     expect(html).not.toContain('-100.0%');
     expect(html).toContain('aria-label="No comparison available"');
@@ -147,7 +148,7 @@ describe('Analytics delta badge sign', () => {
     ]);
     const badge = badgePct(html);
     expect(badge.text).toBe('—');
-    expect(badge.arrow).toBe('minus');
+    expect(badge.arrow).toBeNull();
   });
 
   it('agrees on sign, arrow and colour in every case', () => {
@@ -226,7 +227,7 @@ describe('Analytics delta badge on the 1st of the month', () => {
     ]);
     const badge = badgePct(html);
     expect(badge.text).toBe('—');
-    expect(badge.arrow).toBe('minus');
+    expect(badge.arrow).toBeNull();
     expect(netChangeTile(html)).toBe('-€105.40');
   });
 });

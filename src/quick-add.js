@@ -63,10 +63,10 @@
       repeat: { every: ['chaque', 'tous', 'toutes'], units: { jour: 'days', jours: 'days', semaine: 'weeks', semaines: 'weeks', mois: 'months', an: 'years', ans: 'years', annee: 'years', annees: 'years' }, words: { quotidien: 'days', hebdomadaire: 'weeks', mensuel: 'months', mensuelle: 'months', annuel: 'years', annuelle: 'years' } }
     },
     it: {
-      stop: ['aggiungi', 'aggiungere', 'per', 'a', 'da', 'dal', 'dalla', 'di', 'del', 'della', 'il', 'lo', 'la', 'i', 'gli', 'le', 'l', 'un', 'uno', 'una', 'con', 'su', 'sul', 'sulla', 'in', 'e', 'al', 'alla', 'mio', 'mia', 'euro', 'speso', 'spesi', 'pagato', 'pagati', 'pago', 'comprato', 'sposta', 'spostato', 'trasferisci', 'trasferito', 'trasferimento', 'giroconto', 'metti', 'messo'],
+      stop: ['aggiungi', 'aggiungere', 'per', 'a', 'da', 'dal', 'dalla', 'di', 'del', 'della', 'il', 'lo', 'la', 'i', 'gli', 'le', 'l', 'un', 'uno', 'una', 'con', 'su', 'sul', 'sulla', 'in', 'e', 'al', 'alla', 'mio', 'mia', 'euro', 'speso', 'spesi', 'pagato', 'pagati', 'pago', 'comprato', 'sposta', 'spostare', 'spostato', 'trasferire', 'trasferisci', 'trasferito', 'trasferimento', 'giroconto', 'metti', 'messo'],
       from: ['da', 'dal', 'dalla', 'dallo'],
       to: ['a', 'al', 'alla', 'allo', 'su', 'sul', 'sulla', 'verso', 'in'],
-      move: ['sposta', 'spostato', 'trasferisci', 'trasferito', 'trasferimento', 'giroconto', 'metti', 'messo'],
+      move: ['sposta', 'spostare', 'spostato', 'trasferire', 'trasferisci', 'trasferito', 'trasferimento', 'giroconto', 'metti', 'messo'],
       income: ['ricevuto', 'ricevuti', 'rimborso', 'rimborsato', 'entrata', 'incasso', 'incassato', 'guadagnato'],
       tagCue: ['tag', 'etichetta'],
       today: ['oggi'], yesterday: ['ieri'], dayBefore: ["l'altro ieri", 'altro ieri', "l'altroieri", 'altroieri'],
@@ -77,10 +77,10 @@
       repeat: { every: ['ogni', 'tutti', 'tutte'], units: { giorno: 'days', giorni: 'days', settimana: 'weeks', settimane: 'weeks', mese: 'months', mesi: 'months', anno: 'years', anni: 'years' }, words: { giornaliero: 'days', quotidiano: 'days', settimanale: 'weeks', mensile: 'months', annuale: 'years' } }
     },
     es: {
-      stop: ['anade', 'anadir', 'agrega', 'agregar', 'por', 'para', 'a', 'de', 'del', 'el', 'la', 'los', 'las', 'un', 'una', 'con', 'en', 'y', 'al', 'mi', 'mis', 'euro', 'euros', 'gaste', 'gastado', 'gasto', 'pague', 'pagado', 'compre', 'comprado', 'mueve', 'movi', 'transfiere', 'transferi', 'transferencia', 'pasa', 'pase', 'pon', 'puse'],
+      stop: ['anade', 'anadir', 'agrega', 'agregar', 'por', 'para', 'a', 'de', 'del', 'el', 'la', 'los', 'las', 'un', 'una', 'con', 'en', 'y', 'al', 'mi', 'mis', 'euro', 'euros', 'gaste', 'gastado', 'gasto', 'pague', 'pagado', 'compre', 'comprado', 'mueve', 'movi', 'transfiere', 'transferir', 'transferi', 'transferencia', 'pasar', 'pasa', 'pase', 'mover', 'pon', 'puse'],
       from: ['de', 'desde', 'del'],
       to: ['a', 'al', 'hacia', 'en'],
-      move: ['mueve', 'movi', 'transfiere', 'transferi', 'transferencia', 'pasa', 'pase', 'pon', 'puse'],
+      move: ['mueve', 'movi', 'transfiere', 'transferir', 'transferi', 'transferencia', 'pasar', 'pasa', 'pase', 'mover', 'pon', 'puse'],
       income: ['recibi', 'recibido', 'reembolso', 'devolucion', 'ingreso', 'cobre', 'cobrado', 'gane'],
       tagCue: ['tag', 'etiqueta'],
       today: ['hoy'], yesterday: ['ayer'], dayBefore: ['anteayer', 'antes de ayer'],
@@ -91,10 +91,10 @@
       repeat: { every: ['cada', 'todos', 'todas'], units: { dia: 'days', dias: 'days', semana: 'weeks', semanas: 'weeks', mes: 'months', meses: 'months', ano: 'years', anos: 'years' }, words: { diario: 'days', semanal: 'weeks', mensual: 'months', anual: 'years' } }
     },
     pt: {
-      stop: ['adiciona', 'adicionar', 'por', 'para', 'pra', 'a', 'de', 'do', 'da', 'dos', 'das', 'o', 'os', 'as', 'um', 'uma', 'com', 'em', 'e', 'ao', 'no', 'na', 'meu', 'minha', 'euro', 'euros', 'gastei', 'gasto', 'paguei', 'pago', 'comprei', 'comprado', 'move', 'movi', 'transfere', 'transferi', 'transferencia', 'passa', 'passei', 'poe', 'pus'],
+      stop: ['adiciona', 'adicionar', 'por', 'para', 'pra', 'a', 'de', 'do', 'da', 'dos', 'das', 'o', 'os', 'as', 'um', 'uma', 'com', 'em', 'e', 'ao', 'no', 'na', 'meu', 'minha', 'euro', 'euros', 'gastei', 'gasto', 'paguei', 'pago', 'comprei', 'comprado', 'move', 'movi', 'transfere', 'transferir', 'transferi', 'transferencia', 'passar', 'passa', 'passei', 'mover', 'poe', 'pus'],
       from: ['de', 'do', 'da', 'desde'],
       to: ['para', 'pra', 'ao', 'a', 'no', 'na', 'em'],
-      move: ['move', 'movi', 'transfere', 'transferi', 'transferencia', 'passa', 'passei', 'poe', 'pus'],
+      move: ['move', 'movi', 'transfere', 'transferir', 'transferi', 'transferencia', 'passar', 'passa', 'passei', 'mover', 'poe', 'pus'],
       income: ['recebi', 'recebido', 'reembolso', 'devolucao', 'receita', 'ganhei', 'entrada'],
       tagCue: ['tag', 'etiqueta'],
       today: ['hoje'], yesterday: ['ontem'], dayBefore: ['anteontem'],
@@ -185,7 +185,20 @@
   // Never matched: the opening-balance bucket and the catch-all.
   const NO_MATCH_CATS = ['cat_balance'];
 
-  const AMOUNT_TOKEN = /^[-+−]?(?:[€$£¥])?\d[\d.,'’]*(?:[:]\d{2})?(?:[€$£¥])?$/;
+  const AMOUNT_TOKEN = /^[-+−]?(?:[€$£¥¤])?\d[\d.,'’]*(?:[:]\d{2})?(?:[€$£¥¤])?$/;
+
+  // 1.5.0 (BUG-242): "3 days ago", "il y a 2 semaines", "tre giorni fa" — the
+  // number counts days, it is not the amount. before = the words in front,
+  // after = the word behind; folded
+  const AGO = {
+    en: { day: ['day', 'days'], week: ['week', 'weeks'], after: ['ago'], one: ['a', 'one'] },
+    fr: { day: ['jour', 'jours'], week: ['semaine', 'semaines'], before: ['il y a'], one: ['un', 'une'] },
+    it: { day: ['giorno', 'giorni'], week: ['settimana', 'settimane'], after: ['fa'], one: ['un', 'una'] },
+    es: { day: ['dia', 'dias'], week: ['semana', 'semanas'], before: ['hace'], after: ['atras'], one: ['un', 'una'] },
+    pt: { day: ['dia', 'dias'], week: ['semana', 'semanas'], before: ['ha'], after: ['atras'], one: ['um', 'uma'] }
+  };
+  // "last monday", "lunedì scorso": the word next to a weekday
+  const LAST = ['last', 'dernier', 'derniere', 'scorso', 'scorsa', 'pasado', 'pasada', 'passado', 'passada'];
 
   const QuickAdd = {
     W,
@@ -220,7 +233,67 @@
       return first ? first.id : null;
     },
 
+    // ---- money signs (1.5.0, BUG-231/243) ---------------------------------------
+    // Every amount with a currency sign or code becomes "¤amount", whatever the
+    // currency: "3000zł", "₹ 300", "CHF 20", "30 pln". Letter-only signs ("kr",
+    // "R", "K") count only for the currencies in use here, codes in capitals
+    // always, so a plain word is never taken for money.
+    _isMoneySign(x) {
+      const S = window.Store;
+      const w = String(x).replace(/\u00a0/g, '');
+      if (/^\p{L}{0,3}\p{Sc}$/u.test(w)) return true;
+      const st = S.getState();
+      const used = [st.currency].concat((st.accounts || []).map(a => a && a.currency)).filter(c => c && S.isCurrencyCode && S.isCurrencyCode(c));
+      if (used.some(c => { const g = S.getCurrencySymbol(c); return w === g || (w.length > 1 && (w.toLowerCase() === g.toLowerCase() || w.toUpperCase() === c)); })) return true;
+      // a sign no English word can be ("zł", "Kč") counts for every currency
+      if (/[^\x00-\x7f]/.test(w)) {
+        if (!this._letterSigns) this._letterSigns = new Set((S.CURRENCY_CODES || []).map(c => S.getCurrencySymbol(c)).filter(g => /[^\x00-\x7f]/.test(g) && /\p{L}/u.test(g)));
+        return this._letterSigns.has(w);
+      }
+      return /^[A-Z]{3}$/.test(w) && (S.CURRENCY_CODES || []).indexOf(w) >= 0;
+    },
+    _markMoney(raw) {
+      const SP = '[ \\u00a0\\u202f]?';
+      const after = new RegExp('(^|\\s)([-+−]?)(\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+(?:[.,]\\d{1,2})?|\\d[\\d.,\'’]*?)' + SP + '([^\\s\\d,;!?¤]{1,5})(?=$|[\\s,;!?])', 'gu');
+      const before = new RegExp('(^|\\s)([-+−]?)([^\\s\\d,;!?¤+−-]{1,5})' + SP + '(\\d[\\d.,\'’]*)(?=$|[\\s;!?])', 'gu');
+      return String(raw)
+        .replace(after, (m, a, neg, n, sign) => (this._isMoneySign(sign) ? `${a}${neg}¤${n.replace(/[ \u00a0\u202f]/g, '')}` : m))
+        .replace(before, (m, a, neg, sign, n) => (this._isMoneySign(sign) ? `${a}${neg}¤${n}` : m));
+    },
+    // "1 200,50": one number, written the way French, Spanish or Polish do.
+    // English writes no plain space there, so it needs the cents or a no-break
+    // space; a day in front ("il 5 200 affitto") is never glued on.
+    _joinThousands(raw, lang) {
+      const cues = this._words(lang, 'dayAfter').concat(['on', 'the']);
+      return String(raw).replace(/(^|[^\d.,])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?![\d])([.,]\d{1,2}(?!\d))?/g, (m, a, n, dec, at, all) => {
+        if (lang === 'en' && !dec && / /.test(n)) return m;
+        const word = fold((all.slice(0, at + a.length).trim().split(/\s+/).pop()) || '');
+        if (cues.indexOf(word) >= 0 || /^0/.test(n)) return m;
+        return a + n.replace(/[ \u00a0\u202f]/g, '') + (dec || '');
+      });
+    },
+
     // ---- dates ---------------------------------------------------------------
+    // month names, folded and cached: the app language, then English
+    _monthOf(lang, word) {
+      const w = String(word || '').replace(/\.$/, '');
+      if (w.length < 3) return 0;
+      this._mn = this._mn || {};
+      for (const l of lang === 'en' ? ['en'] : [lang, 'en']) {
+        if (!this._mn[l]) {
+          this._mn[l] = [];
+          for (let m = 0; m < 12; m++) {
+            const d = new Date(2026, m, 15, 12);
+            const get = month => { try { return fold(new Intl.DateTimeFormat(l, { month }).format(d)).replace(/\.$/, ''); } catch (e) { return ''; } };
+            const full = get('long');
+            this._mn[l].push([full, get('short'), full.slice(0, 3)]);
+          }
+        }
+        const i = this._mn[l].findIndex(f => f.indexOf(w) >= 0);
+        if (i >= 0) return i + 1;
+      }
+      return 0;
+    },
     _ymd(y, m, d) { return window.Store._localYMD(new Date(y, m - 1, d, 12)); },
     _parts(ymd) { const p = String(ymd).split('-').map(Number); return { y: p[0], m: p[1], d: p[2] }; },
     _addDays(ymd, n) { const p = this._parts(ymd); return this._ymd(p.y, p.m, p.d + n); },
@@ -326,7 +399,7 @@
       if (!raw) return draft;
 
       // tokens keep their original text (the note) and a folded form (matching)
-      const toks = raw.split(/\s+/).map(t => ({ raw: t, f: clean(t), used: false }));
+      const toks = this._markMoney(this._joinThousands(raw, lang)).split(/\s+/).map(t => ({ raw: t, f: clean(t), used: false }));
       const free = (i) => i >= 0 && i < toks.length && !toks[i].used;
       const use = (i, n) => { for (let k = i; k < i + (n || 1); k++) if (toks[k]) toks[k].used = true; };
       const phrase = (i, n) => toks.slice(i, i + n).map(t => t.f).join(' ');
@@ -441,6 +514,21 @@
         const hit = findPhrase(L(key));
         if (hit) { use(hit.i, hit.n); draft.date = this._addDays(today, n); draft.dateSaid = true; }
       }
+      // BUG-242: "3 days ago", "il y a 2 semaines"
+      for (const l of lang === 'en' ? ['en'] : [lang, 'en']) {
+        const g = AGO[l];
+        for (let i = 0; i < toks.length - 1 && !draft.dateSaid; i++) {
+          const n = /^\d{1,3}$/.test(toks[i].f) ? Number(toks[i].f) : (g.one.indexOf(toks[i].f) >= 0 ? 1 : 0);
+          const per = g.day.indexOf(toks[i + 1].f) >= 0 ? 1 : g.week.indexOf(toks[i + 1].f) >= 0 ? 7 : 0;
+          if (!n || !per || !allFree(i, 2)) continue;
+          const lead = (g.before || []).find(p => { const c = p.split(' ').length; return i >= c && allFree(i - c, c) && phrase(i - c, c) === p; });
+          const tail = (g.after || []).indexOf((toks[i + 2] || {}).f) >= 0 && free(i + 2);
+          if (!lead && !tail) continue;
+          const c = lead ? lead.split(' ').length : 0;
+          use(i - c, c + 2 + (tail ? 1 : 0));
+          draft.date = this._addDays(today, -n * per); draft.dateSaid = true;
+        }
+      }
       const todayHit = findPhrase(L('today'));
       if (todayHit) { use(todayHit.i, todayHit.n); draft.dateSaid = true; }
       if (!draft.dateSaid) {
@@ -454,9 +542,38 @@
               const nextW = L('next');
               draft.date = (free(i - 1) && nextW.indexOf(toks[i - 1].f) >= 0) || (free(i + 1) && nextW.indexOf(toks[i + 1].f) >= 0)
                 ? this._addDays(this._recentWeekday(today, wd), 7) : this._recentWeekday(today, wd);
+              // BUG-242: "last monday" said on a Monday is a week ago
+              for (const k of [i - 1, i + 1]) {
+                if (!free(k) || LAST.indexOf(toks[k].f) < 0) continue;
+                use(k);
+                if (draft.date === today) draft.date = this._addDays(today, -7);
+                break;
+              }
               draft.dateSaid = true; use(i); break;
             }
           }
+        }
+      }
+      // BUG-242: "1 dec", "le 3 mars", "1 de diciembre", "Dec 1st"
+      if (!draft.dateSaid) {
+        const dayNo = (k) => { const m = free(k) ? /^(\d{1,2})(?:st|nd|rd|th|er|º|°)?$/.exec(toks[k].f) : null; const d = m ? Number(m[1]) : 0; return d >= 1 && d <= 31 ? d : 0; };
+        for (let i = 0; i < toks.length && !draft.dateSaid; i++) {
+          const mo = free(i) ? this._monthOf(lang, toks[i].f) : 0;
+          if (!mo) continue;
+          let from = i, to = i, d = 0;
+          const link = free(i - 1) && /^(de|of)$/.test(toks[i - 1].f) ? 2 : 1;
+          if (dayNo(i - link)) { d = dayNo(i - link); from = i - link; }
+          else if (dayNo(i + 1)) { d = dayNo(i + 1); to = i + 1; }
+          if (!d) continue;
+          const t = this._parts(today);
+          let y = 0;
+          const yAt = free(to + 1) && /^(de|del)$/.test(toks[to + 1].f) ? to + 2 : to + 1;
+          if (free(yAt) && /^20\d\d$/.test(toks[yAt].f) && Math.abs(Number(toks[yAt].f) - t.y) <= 1) { y = Number(toks[yAt].f); to = yAt; }
+          if (free(from - 1) && (/^(on|the)$/.test(toks[from - 1].f) || (W[lang].dayAfter || []).map(fold).indexOf(toks[from - 1].f) >= 0)) from--;
+          const at = (yy) => this._ymd(yy, mo, Math.min(d, this._daysIn(yy, mo)));
+          draft.date = y ? at(y) : at(t.y) > today ? at(t.y - 1) : at(t.y);
+          draft.dateSaid = true;
+          use(from, to - from + 1);
         }
       }
       if (!draft.dateSaid) {
@@ -474,9 +591,17 @@
             day = Number(toks[i].f); use(i - 1, 2);
           } else {
             const m = /^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2}|\d{4}))?$/.exec(toks[i].f);
-            if (m && !/^\d+\.\d{2}$/.test(toks[i].f)) {
+            // 1.5.0 (BUG-239): "12.5" is an amount ("12.5 taxi" was the 5th of
+            // December). A dotted date needs its year, a closing dot ("12.5.")
+            // or a word that says a day ("il 12.5"); a slash is always a date.
+            const dotted = /^\d+\.\d{1,2}$/.test(toks[i].f);
+            const said = free(i - 1) && (after.indexOf(toks[i - 1].f) >= 0 || /^(on|the)$/.test(toks[i - 1].f));
+            if (m && (!dotted || said || (/^\d+\.\d\.$/.test(toks[i].raw)))) {
               const a = Number(m[1]), b = Number(m[2]);
-              const d = this._dayFirst() ? a : b, mo = this._dayFirst() ? b : a;
+              // the app language's order; the other one when that can't be a date ("15/11")
+              const dayFirst = this._dayFirst() ? !(b > 12 && a <= 12) : (a > 12 && b <= 12);
+              const d = dayFirst ? a : b, mo = dayFirst ? b : a;
+              if (dotted && said) use(i - 1);
               if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
                 const t = this._parts(today);
                 let y = m[3] ? Number(m[3].length === 2 ? '20' + m[3] : m[3]) : t.y;
@@ -551,7 +676,7 @@
 
       // 9) the note: what is left, minus the little words
       const stop = new Set([].concat(L('stop'), L('from'), L('to'), L('move'), L('income'), L('next'), L('today')));
-      draft.note = toks.filter(t => !t.used && t.f && !stop.has(t.f) && !/^[-–—·,.;:!?]+$/.test(t.raw))
+      draft.note = toks.filter(t => !t.used && t.f && t.raw !== '¤' && !stop.has(t.f) && !/^[-–—·,.;:!?]+$/.test(t.raw))
         .map(t => t.raw.replace(/^[,.;:]+|[,.;:]+$/g, '')).filter(Boolean).join(' ');
       if (draft.note) draft.note = draft.note.charAt(0).toUpperCase() + draft.note.slice(1);
       return draft;
@@ -562,12 +687,14 @@
     // thousands when the language's reading refuses them.
     _amount(token) {
       let s = String(token).replace(/[;!?]+$/, '').replace(/[.,]$/, '').replace(/^[-+−]/, '');
-      s = s.replace(/^(\d+):(\d{2})$/, '$1.$2');
+      s = s.replace(/¤/g, '').replace(/^(\d+):(\d{2})$/, '$1.$2');
       let v = window.Store.parseAmount(s);
       if (v == null || isNaN(v)) {
         const bare = s.replace(/[€$£¥]/g, '');
         if (/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(bare)) v = Number(bare.replace(/[.,]/g, ''));
         else if (/^\d+[.,]\d{1,2}$/.test(bare)) v = Number(bare.replace(',', '.'));
+        // 1.5.0 (BUG-243): "1,20,000" — thousands, then pairs (India)
+        else if (/^\d{1,2}(,\d{2})+,\d{3}(\.\d{1,2})?$/.test(bare)) v = Number(bare.replace(/,/g, ''));
       }
       if (v == null || isNaN(v) || !isFinite(v)) return null;
       v = Math.abs(v);

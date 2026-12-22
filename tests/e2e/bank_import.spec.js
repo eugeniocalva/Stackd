@@ -82,7 +82,7 @@ test.describe('Bank statement import E2E flow', () => {
     await expect(page.locator('#imap-preview')).toContainText('SUPERMERCATO ROSSI');
     await expect(page.locator('#imap-preview')).toContainText('-$45.90');
     await expect(page.locator('#imap-preview')).toContainText('+$1,850.00');
-    await expect(page.locator('#imap-preview')).toContainText('2026-01-03');
+    await expect(page.locator('#imap-preview')).toContainText('Jan 3, 2026');
 
     // ── First pass: preview ────────────────────────────────────────────────
     await page.click('#btn-imap-continue');
@@ -95,10 +95,10 @@ test.describe('Bank statement import E2E flow', () => {
 
     const rows = page.locator('.import-row');
     await expect(rows.nth(0)).toContainText('SUPERMERCATO ROSSI');
-    await expect(rows.nth(0)).toContainText('2026-01-03');
+    await expect(rows.nth(0)).toContainText('Jan 3, 2026');
     await expect(rows.nth(0)).toContainText('-$45.90');
     await expect(rows.nth(1)).toContainText('STIPENDIO');
-    await expect(rows.nth(1)).toContainText('2026-01-05');
+    await expect(rows.nth(1)).toContainText('Jan 5, 2026');
     await expect(rows.nth(1)).toContainText('+$1,850.00');
 
     // ── First pass: confirm ────────────────────────────────────────────────

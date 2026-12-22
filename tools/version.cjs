@@ -37,10 +37,11 @@ function versions() {
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(pkg.version || '');
   if (!m) throw new Error(`package.json version must be MAJOR.MINOR.PATCH, got ${pkg.version}`);
   const [major, minor, patch] = m.slice(1).map(Number);
+  const name = patch === 0 ? `${major}.${minor}` : `${major}.${minor}.${patch}`;
   return {
     semver: `${major}.${minor}.${patch}`,
-    name: patch === 0 ? `${major}.${minor}` : `${major}.${minor}.${patch}`,
-    title: `Stack'd v${major}.${minor}`,
+    name,
+    title: `Stack'd v${name}`, // 1.5.0 (BUG-96): the footer names a patch release too
     code: major * 10000 + minor * 100 + patch
   };
 }

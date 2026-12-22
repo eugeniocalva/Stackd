@@ -904,7 +904,10 @@ describe('batch 2 rules (P4)', () => {
     expect(c).toMatchObject({ variant: 'up', figure: '+$3,200', tone: 'good', dir: 'up', sheet: true });
     expect(c.head).toBe('Your balance grew since March');
     expect(c.body).toBe('$2,600 on March 15, $5,800 today.');
+    // 1.5.0 (BUG-184): $6,200 stood here on June 1, so $5,900 is no high
     addTx({ type: 'income', categoryId: 'cat_salary', amount: 100, accountId: id, date: june(2) });
+    expect(item('balanceTrend')).toMatchObject({ variant: 'up' });
+    addTx({ type: 'income', categoryId: 'cat_salary', amount: 900, accountId: id, date: june(15) });
     c = item('balanceTrend');
     expect(c).toMatchObject({ variant: 'high', score: 55 });
     expect(c.head).toBe('Your highest balance yet');

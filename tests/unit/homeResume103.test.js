@@ -98,8 +98,8 @@ describe('Home re-renders after a resume on a new day (1.0.3 BUG-142)', () => {
     expect(emits).toBe(0);
   });
 
-  it('a form or Goals stays put on a new day', async () => {
-    for (const view of ['add', 'edit', 'budget', 'others']) {
+  it('a form stays put on a new day', async () => {
+    for (const view of ['add', 'edit', 'others']) {
       boot('2026-10-31T23:45:00+01:00', view);
       at('2026-11-01T00:05:00+01:00');
       Store.dispatch('ROLL_PERIODS');

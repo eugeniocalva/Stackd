@@ -1274,16 +1274,20 @@ window.StackdImport = {
   // the squashed (lowercase, alphanumeric-only) header label; the very short
   // tokens ('af', 'bij', 'ref', 'id') match only as whole squashed labels or
   // whole words, or they'd fire on half the alphabet.
-  _BANK_DEBIT_HINTS: ['debit', 'dare', 'addebito', 'uscite', 'soll', 'debito', 'cargo', 'af'],
-  _BANK_CREDIT_HINTS: ['credit', 'avere', 'accredito', 'entrate', 'haben', 'credito', 'abono', 'bij'],
+  _BANK_DEBIT_HINTS: ['debit', 'dare', 'addebito', 'uscite', 'soll', 'debito', 'cargo', 'af',
+    'belastung', 'lastschrift', 'ausgang', 'ausgabe'], // 1.5.0 (BUG-218)
+  _BANK_CREDIT_HINTS: ['credit', 'avere', 'accredito', 'entrate', 'haben', 'credito', 'abono', 'bij',
+    'gutschrift', 'eingang', 'einnahme'],
   _BANK_DESC_HINTS: ['description', 'descrizione', 'causale', 'libelle', 'concepto',
     'descripcion', 'beschreibung', 'omschrijving', 'details', 'narrative', 'memo',
     'oggetto', 'payee', 'beneficiario'],
   _BANK_REF_HINTS: ['reference', 'riferimento', 'referencia', 'ref', 'transactionid', 'operazione', 'id'],
 
   _headerHasHint(label, hints) {
-    const squashed = String(label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const words = String(label || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    // 1.5.0 (BUG-218): accents folded, not dropped ("Débit" → debit)
+    const plain = String(label || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const squashed = plain.replace(/[^a-z0-9]/g, '');
+    const words = plain.split(/[^a-z0-9]+/).filter(Boolean);
     return hints.some(h => h.length <= 3
       ? (squashed === h || words.indexOf(h) !== -1)
       : squashed.includes(h));
@@ -2254,6 +2258,9 @@ window.StackdImport = {
         const v = String(row[k] || '').trim();
         if (v) fields[k] = v;
       });
+      // 1.5.0 (BUG-175): one of our types in any case or in the app language;
+      // other text is kept (Edit Account lists it, so a save never rewrites it).
+      if (fields.type) fields.type = this._accountType(fields.type);
 
       // 1.0.2 (BUG-30): by id first; an id-less row has its own key, so two
       // file rows never fold into one account.
@@ -2306,6 +2313,13 @@ window.StackdImport = {
     return String(name || '').trim().toLowerCase();
   },
 
+  _accountType(raw) {
+    const S = window.Store;
+    const key = (x) => String(x || '').trim().toLowerCase();
+    return S.ACCOUNT_TYPES.find(t => key(t) === key(raw)) ||
+      S.ACCOUNT_TYPES.find(t => key(S.accountTypeLabel(t)) === key(raw)) || raw;
+  },
+
   buildCategories(rows) {
     const stats = { importedCount: 0, skippedCount: 0, skipped: {}, created: 0, updated: 0 };
     const skip = (reason) => {
@@ -2349,7 +2363,17 @@ window.StackdImport = {
       // install already holds same-named categories.
       const cats = window.Store.getState().categories;
       const sameName = (c) => nameKey(c.name) === key;
-      const existing = (id && cats.find(c => c.id === id && sameName(c))) || cats.find(sameName);
+      let existing = (id && cats.find(c => c.id === id && sameName(c))) || cats.find(sameName);
+      // 1.5.0 (BUG-172): a default the user renamed is still that default —
+      // its new name lands on it (unless the file also has a category of the
+      // name it holds here), instead of a copy beside an empty original.
+      if (!existing && /^cat_/.test(id)) {
+        const own = cats.find(c => c.id === id && c.isDefault);
+        if (own && !keepRow.has(nameKey(own.name))) {
+          window.Store.dispatch('UPDATE_CATEGORY', { id: own.id, name });
+          existing = own;
+        }
+      }
       if (existing) {
         const upd = { id: existing.id };
         if (icon) upd.icon = icon;
@@ -3477,6 +3501,8 @@ window.StackdImport = {
         // a bundle is always a restore. A file that fails part-way lands
         // nothing (the batch below rolls the whole change back).
         const bundle = this._parseBundle(csvText);
+        // 1.5.0 (BUG-215): a JSON file that is no backup of ours says so
+        if (!bundle && /^\s*\{\s*["}]/.test(String(csvText || ''))) throw new Error(window.I18n.t('backup.badBundle'));
         if (bundle) {
           // 1.3.1 (BUG-188): opts.replace = "Replace everything" — the ledger
           // is emptied first, inside this same change (a failure rolls both

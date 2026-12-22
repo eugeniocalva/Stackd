@@ -121,7 +121,7 @@ test.describe('Journey · Lea (power user)', () => {
     await page.selectOption('#imap-account', mainId);
     // the live preview follows the mapping
     await expect(page.locator('#imap-preview')).toContainText('ESSELUNGA');
-    await expect(page.locator('#imap-preview')).toContainText('2026-11-02');
+    await expect(page.locator('#imap-preview')).toContainText('Nov 2, 2026');
     await expect(page.locator('#imap-preview')).toContainText('-€54.30');
     await expect(page.locator('#imap-preview')).toContainText('+€850.00');
     await page.click('#btn-imap-continue');

@@ -955,6 +955,32 @@ Comment tag `// 1.5.0 (GL-N)`. Since 1.5.0 the old "Goals" tab (budgets) is
   `goalsBackup` (unit); `goals_manage`, `goals_create`, `goals_suggestions`,
   `goals_new_month`, `tab_bar_scroll` (e2e).
 
+## 1.5.0 deep test and fix round (2026-12-22)
+
+`docs/deep-test-fixes-1.5.0-plan.md` is the reference (27 new bugs BUG-222–248,
+59 carried ones fixed, 38 left open). Comment tag `// 1.5.0 (BUG-NN)`; next bug
+id BUG-249.
+
+- **A goal's transfer is dated through `Store._goalOpenDate`** (never before
+  either account opened, BUG-222). An unpaid transfer stays linked but counts
+  nothing (`_goalPaidSum`, BUG-232); one sent to another account in History
+  leaves the goal (BUG-238); a copied series member never inherits `goalId`
+  (BUG-246).
+- **A plan always adds up to the target:** a past part-paid month closes at what
+  was paid; the current month keeps its paid part; Resume plans up to the
+  current target; `Store.goalPlannedEnd` is where a paused goal would end.
+- **Goal money is shown in `Store.goalCurrency(goal)`** (its Saved-in account),
+  never the base currency.
+- `DELETE_ACCOUNT` marks converted transfer legs `wasTransfer`: they are never
+  income for `Goals.irregular`.
+- **Readers** (`QuickAdd`, `Goals.read`) take their money signs from the
+  currency list; a number 1900–2100 is a year only where a year can stand.
+- An amount put back into a field goes through `Store.amountInputText`
+  (decimal sign of the language, BUG-158).
+- Any text that lists what a backup holds or Replace removes must name goals.
+- The software-rendered emulator (`-gpu swiftshader_indirect`) shows false "not
+  responding" dialogs on cold start; use `-gpu host` to judge start-up.
+
 ## User journey (UJ, 2026-11-08)
 
 `docs/user-journey-plan.md` is the reference. `docs/user-journey/inventory.md`

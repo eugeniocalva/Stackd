@@ -182,6 +182,7 @@ describe('50/30/20 widget (v0.82 static splitter)', () => {
       const listeners = {};
       const fakeInput = (dataset) => ({
         dataset, value: '',
+        setAttribute: () => {},
         addEventListener: (ev, fn) => { listeners[dataset.fiftyPct || 'income'] = fn; }
       });
       const incomeEl = fakeInput({});

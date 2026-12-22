@@ -39,6 +39,9 @@ window.Goals = {
   _counted(t, S) {
     return !!t && !!t.date && (t.type === 'income' || t.type === 'expense') && !t.transferRef &&
       t.isPaid !== false && t.categoryId !== S.SYSTEM_CATEGORY &&
+      // 1.5.0 (BUG-241): what is left of a transfer whose other account was
+      // deleted is money that only moved, until the user files it somewhere
+      !t.goalId && !(t.wasTransfer && !t.categoryId) &&
       S._isPrimaryAccount(t.accountId) && !S._isTxBeforeOpeningDate(t);
   },
   _byMonth(state) {
@@ -279,7 +282,7 @@ window.Goals = {
   others(state, exceptId, opts) {
     const S = this._S();
     const ym = this._today(opts).slice(0, 7);
-    return this._round((state.goals || []).filter(g => g.status === 'active' && g.id !== exceptId).reduce((s, g) => {
+    return this._round((state.goals || []).filter(g => g.status === 'active' && g.id !== exceptId && S.goalCurrency(g) === state.currency).reduce((s, g) => {
       const next = S.goalProgress(g, ym).next;
       return s + (next ? Math.max(0, next.amount - S.goalLinePaid(next)) : 0);
     }, 0));
@@ -307,9 +310,14 @@ window.Goals = {
   },
 
   // monthly lines: n months from firstYm, the last one carrying the rounding
-  lines(firstYm, n, monthly, need) {
+  // `skip` = months already paid early: never planned again (1.5.0, BUG-225)
+  lines(firstYm, n, monthly, need, skip) {
     const out = [];
-    for (let i = 0; i < n; i++) out.push({ ym: this._ymAdd(firstYm, i), amount: monthly });
+    for (let i = 0, ym = firstYm; i < n; ym = this._ymAdd(ym, 1)) {
+      if (skip && skip.has(ym)) continue;
+      out.push({ ym, amount: monthly });
+      i++;
+    }
     if (n) out[n - 1].amount = this._round(need - monthly * (n - 1));
     return out.filter(l => l.amount > 0);
   },
@@ -323,7 +331,7 @@ window.Goals = {
     const d = draft || {};
     const room = ctx.room;
     const base = this._round(d.base || 0);
-    const target = d.kind === 'emergency' ? Math.round((Number(d.months) || 0) * (ctx.fixed || 0)) : this._round(d.target);
+    const target = d.kind === 'emergency' ? (d.target > 0 ? this._round(d.target) : Math.round((Number(d.months) || 0) * (ctx.fixed || 0))) : this._round(d.target);
     const need = Math.max(0, this._round(target - base));
     const step = this.step(room);
     let n, monthly, lastYm;
@@ -332,7 +340,7 @@ window.Goals = {
       n = need > 0 ? Math.min(this.MAX_MONTHS * 2, Math.ceil(need / monthly)) : 0;
       lastYm = n ? this._ymAdd(d.firstYm, n - 1) : d.firstYm;
     } else {
-      lastYm = d.lastYm < d.firstYm ? d.firstYm : d.lastYm;
+      lastYm = !d.lastYm || d.lastYm < d.firstYm ? d.firstYm : d.lastYm;
       n = this._monthsBetween(d.firstYm, lastYm) + 1;
       monthly = need > 0 ? Math.ceil(need / n) : 0;
       if (!need) n = 0;
@@ -366,6 +374,7 @@ window.Goals = {
   recheck(goal, state, opts) {
     if (!goal || goal.status !== 'active') return null;
     const S = this._S();
+    if (S.goalCurrency(goal) !== S.getState().currency) return null; // BUG-229: the typical month is in the main currency
     const ym = this._today(opts).slice(0, 7);
     const ahead = goal.plan.filter(l => l.kind === 'month' && !l.paid && l.ym >= ym);
     if (!ahead.length) return null;
@@ -378,13 +387,15 @@ window.Goals = {
     const need = Math.max(0, this._round(goal.target - saved));
     const firstYm = ahead[0].ym, n = ahead.length;
     const step = this.step(room);
+    const skip = new Set(goal.plan.filter(l => l.kind === 'month' && l.paid).map(l => l.ym));
     let move = null;
     if (room > 0 && need > 0) {
       for (let k = 1; k <= this.MAX_MONTHS; k++) {
         const m = Math.ceil(need / k);
         if (this.level(m, room) === 'ok') {
-          const lastYm = this._ymAdd(firstYm, k - 1);
-          if (lastYm !== ahead[n - 1].ym) move = { lastYm, monthly: m, n: k, lines: this.lines(firstYm, k, m, need) };
+          const lines = this.lines(firstYm, k, m, need, skip);
+          const lastYm = lines[lines.length - 1].ym;
+          if (lastYm !== ahead[n - 1].ym) move = { lastYm, monthly: m, n: k, lines };
           break;
         }
       }
@@ -394,7 +405,7 @@ window.Goals = {
       const a = Math.floor((Math.floor(room * (1 - this.COMFORT_OK)) * n + saved) / step) * step;
       if (a > saved && a < goal.target) {
         const m = Math.ceil((a - saved) / n);
-        lower = { target: a, monthly: m, lines: this.lines(firstYm, n, m, this._round(a - saved)) };
+        lower = { target: a, monthly: m, lines: this.lines(firstYm, n, m, this._round(a - saved), skip) };
       }
     }
     return {
@@ -656,40 +667,59 @@ window.Goals = {
     return best;
   },
 
-  // the amount: the first number that is not a count of months/years nor a
-  // year, with "k"/"thousand"/"mila"/"mil" multiplying it
-  _readAmount(raw, lang) {
+  // the amount: the first number that is not a count of months/years, a day of
+  // a month ("15 Aug"), a year or a model ("iPhone 17"), with "k"/"thousand"/
+  // "mila"/"mil" multiplying it. 1.5.0 (BUG-230/231/236): signs and codes of
+  // any currency are read by Quick add's own marker ("¤"), and 1900–2100 is a
+  // year only where a year can stand.
+  _readAmount(raw, lang, today) {
     const QA = window.QuickAdd;
+    const marked0 = QA && QA._markMoney ? QA._markMoney(raw) : raw;
     // "3 000" (fr), "3 000" with a no-break space: one number
-    const toks = raw.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, '$1').split(/\s+/).filter(Boolean);
+    const toks = marked0.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, '$1').split(/\s+/).filter(Boolean);
     const thousand = this._gw(lang, 'thousand');
     const units = this._gw(lang, 'monthUnits').concat(this._gw(lang, 'yearUnits'));
     const currency = this._gw(lang, 'currency');
+    const fors = this._gw(lang, 'forCue');
+    const thisYear = Number(String(today || this._today()).slice(0, 4));
+    const months = [];
+    [lang, 'en'].forEach(l => this._monthNames(l).forEach(m => { if (m.full) months.push(m.full, m.short); }));
+    const purposes = [];
+    [lang, 'en'].forEach(l => Object.values(this.GW[l].purposes || {}).forEach(ws => ws.forEach(w => purposes.push(this._fold(w)))));
+    const word = i => this._fold(toks[i] || '').replace(/^[^a-z0-9]+|[,.;:!?]+$/g, '');
+    let spare = null;
     for (let i = 0; i < toks.length; i++) {
-      const tok = toks[i];
-      const m = /^([€$£¥]|r\$)?(\d[\d.,]*)(k)?([€$£¥])?[,.;:!?]?$/i.exec(tok);
+      const m = /^([€$£¥¤]|r\$)?(\d[\d.,]*)(k)?([€$£¥¤])?[,.;:!?]?$/i.exec(toks[i]);
       if (!m) continue;
-      const next = this._fold(toks[i + 1] || '').replace(/[,.;:!?]+$/, '');
+      const next = word(i + 1), prev = word(i - 1);
       if (units.indexOf(next) !== -1) continue;
       // a goal is never in thousandths: "5.000" / "3,000" are thousands in every language
       let v = /^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(m[2]) ? Number(m[2].replace(/[.,]/g, ''))
         : (QA && QA._amount ? QA._amount(m[2]) : Number(String(m[2]).replace(',', '.')));
       if (!(v > 0)) continue;
-      const marked = !!(m[1] || m[4] || currency.indexOf(next) !== -1 || currency.indexOf(this._fold(toks[i - 1] || '')) !== -1);
-      if (!marked && Number.isInteger(v) && v >= 1900 && v <= 2100 && !m[3]) continue; // a year
+      const marked = !!(m[1] || m[4] || currency.indexOf(next) !== -1 || currency.indexOf(prev) !== -1);
       let k = !!m[3];
       if (!k && thousand.indexOf(next) !== -1) k = true;
+      if (!marked && !k && Number.isInteger(v)) {
+        const byMonth = months.indexOf(prev) !== -1 || (/^(de|del|do)$/.test(prev) && months.indexOf(word(i - 2)) !== -1);
+        if (v >= 1900 && v <= 2100 && (byMonth || (v >= thisYear && v <= thisYear + 15 && i > 0 && fors.indexOf(next) === -1))) continue; // a year
+        if (v <= 31 && (byMonth || months.indexOf(next) !== -1 || (/^(de|di)$/.test(next) && months.indexOf(word(i + 2)) !== -1))) continue; // a day
+      }
       if (k) v = v * 1000;
       if (!marked && !k && v < 10) continue; // "in 3", "2 bikes"…
-      return Math.round(v * 100) / 100;
+      v = Math.round(v * 100) / 100;
+      if (!marked && !k && v < 100 && purposes.indexOf(prev) !== -1) { if (spare == null) spare = v; continue; } // "iPhone 17"
+      return v;
     }
-    return null;
+    return spare;
   },
 
   // the time: a month ("by May", "in March 2028"), "in N months", a season
   // (asks which month), "next year", Christmas, or nothing (asks)
   _readTime(t, lang, today, opts) {
     const cur = today.slice(0, 7);
+    // 1.5.0 (BUG-236): a month that is over (or this one) can't end a goal: ask
+    const month = (lastYm, said) => (lastYm > cur ? { kind: 'month', lastYm, said } : { kind: 'none' });
     const nextOcc = (m, y) => {
       if (y) return `${y}-${String(m + 1).padStart(2, '0')}`;
       const thisYear = `${cur.slice(0, 4)}-${String(m + 1).padStart(2, '0')}`;
@@ -722,13 +752,13 @@ window.Goals = {
           const mm = rx.exec(t);
           if (!mm) continue;
           if (amb.indexOf(f) !== -1 && !mm[2] && !mm[3]) continue; // "may" alone is not May
-          return { kind: 'month', lastYm: nextOcc(m, mm[3] ? Number(mm[3]) : null), said: 'month' };
+          return month(nextOcc(m, mm[3] ? Number(mm[3]) : null), 'month');
         }
         // a short form only after a cue: "by Aug", "entro ago"
         if (short && short.length >= 3) {
           const rx = new RegExp(`(^|[^a-z0-9])(?:${cues.map(c => this._esc(c)).join('|')})\\s+${this._esc(short)}\\.?(?:\\s+(20\\d\\d))?($|[^a-z0-9])`);
           const mm = rx.exec(t);
-          if (mm) return { kind: 'month', lastYm: nextOcc(m, mm[2] ? Number(mm[2]) : null), said: 'month' };
+          if (mm) return month(nextOcc(m, mm[2] ? Number(mm[2]) : null), 'month');
         }
       }
     }
@@ -781,7 +811,7 @@ window.Goals = {
     const tr = (k) => (I ? I.t(k) : k);
     const out = { text: raw, lang, amount: null, kind: 'date', purpose: null, name: null, icon: 'goal', nameFrom: null, time: { kind: 'none' } };
     if (!raw) return out;
-    out.amount = this._readAmount(raw, lang);
+    out.amount = this._readAmount(raw, lang, today);
     if (this._has(t, this._gw(lang, 'emergency'))) {
       out.kind = 'emergency';
       out.purpose = 'emergency';

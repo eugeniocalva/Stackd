@@ -31,6 +31,8 @@ const I18n = {
 
   setLang(code) {
     this.lang = Object.prototype.hasOwnProperty.call(this._LOCALES, code) ? code : 'en';
+    // 1.5.0 (BUG-83): screen readers pick their voice from the page's language
+    if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = this.lang;
   },
 
   // Intl.PluralRules instances are cached per locale — t() runs on every

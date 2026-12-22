@@ -276,6 +276,11 @@ describe('Account form: unlisted currency and names (1.0.3 BUG-154 / BUG-153)', 
     $('edit-acc-currency').value = 'EUR';
     $('edit-acc-currency').dispatchEvent(new Event('change'));
     $('btn-edit-acc-save').click();
+    // 1.5.0 (BUG-48): with amounts on the account, the change is confirmed once
+    if (S().getState().transactions.some(t => t.accountId === 'a_cad')) {
+      expect(S().getState().accounts.find(a => a.id === 'a_cad').currency).toBe('CAD');
+      $('modal-save-btn').click();
+    }
     expect(S().getState().accounts.find(a => a.id === 'a_cad').currency).toBe('EUR');
   });
 

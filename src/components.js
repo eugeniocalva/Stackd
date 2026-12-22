@@ -703,12 +703,11 @@ window.Components = {
       
       if (window.StackdHydrateIcons) window.StackdHydrateIcons();
 
-      requestAnimationFrame(() => {
-        const backdrop = document.getElementById('active-modal');
-        if (backdrop) backdrop.classList.add('open');
-      });
-
       const backdrop = document.getElementById('active-modal');
+      // 1.5.0: a sheet closed before its first frame must not open again
+      requestAnimationFrame(() => {
+        if (backdrop && !backdrop._closed) backdrop.classList.add('open');
+      });
       const modalContent = backdrop.querySelector('.modal-content');
 
       // Swipe-to-dismiss Logic
@@ -779,6 +778,7 @@ window.Components = {
     hide() {
       const backdrop = document.getElementById('active-modal');
       if (backdrop) {
+        backdrop._closed = true;
         backdrop.classList.remove('open');
         // v0.71: the teardown must only clear ITS OWN modal. A modal opened
         // during the 300ms exit animation (e.g. one flow handing off to the
@@ -995,7 +995,7 @@ window.Components = {
       let idx = lower.indexOf(q, i);
       while (idx !== -1) {
         out += this._esc(text.slice(i, idx))
-          + `<mark style="background: var(--color-accent); color: white; border-radius: 3px; padding: 0 2px;">${this._esc(text.slice(idx, idx + q.length))}</mark>`;
+          + `<mark style="background: var(--color-accent); color: var(--text-on-accent); border-radius: 3px; padding: 0 2px;">${this._esc(text.slice(idx, idx + q.length))}</mark>`;
         i = idx + q.length;
         idx = lower.indexOf(q, i);
       }
@@ -1111,7 +1111,7 @@ window.Components = {
               ${clauses('privacy', this.PRIVACY_IDS)}
             </div>
             <div style="margin-top: var(--space-4); flex-shrink: 0;">
-              <button class="btn btn-secondary" id="modal-cancel-btn" style="width: 100%;" aria-label="${window.I18n.t('others.openTermsAria')}">${window.I18n.t('common.close')}</button>
+              <button class="btn btn-secondary" id="modal-cancel-btn" style="width: 100%;">${window.I18n.t('common.close')}</button>
             </div>
           </div>
         </div>`;
@@ -1159,23 +1159,23 @@ window.Components = {
     // lucide@0.400.0 AND have an EMERGENCY_ICONS fallback in main.js so it
     // renders on native/file:// where the CDN script is unavailable.
     ACCOUNT_GROUPS: [
-      { label: 'Banking', icons: ['wallet', 'wallet-cards', 'wallet-2', 'landmark', 'banknote', 'credit-card', 'coins', 'piggy-bank', 'vault', 'building', 'building-2'] },
-      { label: 'Savings & Goals', icons: ['lock', 'shield-check', 'umbrella', 'sprout', 'goal', 'rocket', 'trophy'] },
-      { label: 'Investments', icons: ['line-chart', 'candlestick-chart', 'area-chart', 'bitcoin', 'diamond'] },
-      { label: 'Currencies', icons: ['dollar-sign', 'euro', 'pound-sterling', 'japanese-yen', 'swiss-franc', 'indian-rupee', 'russian-ruble', 'currency', 'badge-dollar-sign', 'badge-percent'] }
+      { key: 'banking', icons: ['wallet', 'wallet-cards', 'wallet-2', 'landmark', 'banknote', 'credit-card', 'coins', 'piggy-bank', 'vault', 'building', 'building-2'] },
+      { key: 'savings', icons: ['lock', 'shield-check', 'umbrella', 'sprout', 'goal', 'rocket', 'trophy'] },
+      { key: 'investments', icons: ['line-chart', 'candlestick-chart', 'area-chart', 'bitcoin', 'diamond'] },
+      { key: 'currencies', icons: ['dollar-sign', 'euro', 'pound-sterling', 'japanese-yen', 'swiss-franc', 'indian-rupee', 'russian-ruble', 'currency', 'badge-dollar-sign', 'badge-percent'] }
     ],
     CATEGORY_GROUPS: [
-      { label: 'Money', icons: ['trending-up', 'trending-down', 'receipt', 'receipt-text', 'percent', 'circle-dollar-sign', 'hand-coins', 'bar-chart-3', 'scale', 'heart-handshake'] },
-      { label: 'Food & Drink', icons: ['utensils', 'coffee', 'pizza', 'glass-water', 'beer', 'cup-soda', 'cake', 'leaf', 'ice-cream', 'wine', 'sandwich', 'salad', 'milk', 'soup', 'cooking-pot', 'apple', 'egg', 'cherry', 'grape'] },
-      { label: 'Transport', icons: ['car', 'bus', 'plane', 'bike', 'fuel', 'train', 'ship', 'map-pin', 'truck', 'cable-car', 'anchor', 'parking-square', 'navigation'] },
-      { label: 'Shopping', icons: ['shopping-bag', 'shopping-cart', 'tag', 'gift', 'shirt', 'watch', 'gem', 'store', 'barcode', 'layers', 'sparkles', 'package'] },
-      { label: 'Leisure', icons: ['clapperboard', 'film', 'popcorn', 'music', 'guitar', 'gamepad-2', 'dices', 'party-popper', 'camera', 'ticket', 'tent', 'mountain', 'palmtree', 'ferris-wheel'] },
-      { label: 'Home', icons: ['home', 'zap', 'droplets', 'wifi', 'tv', 'refrigerator', 'sofa', 'lamp', 'bath', 'door-closed', 'key', 'plug', 'paint-bucket', 'armchair', 'trash-2'] },
-      { label: 'Tech & Work', icons: ['laptop', 'smartphone', 'briefcase', 'book', 'palette', 'globe', 'monitor', 'keyboard', 'headphones', 'printer', 'cpu', 'cloud', 'hard-drive', 'code'] },
-      { label: 'Education', icons: ['school', 'graduation-cap', 'book-open', 'pencil', 'library', 'microscope', 'flask-conical', 'telescope', 'calculator', 'backpack', 'presentation', 'compass'] },
-      { label: 'Health', icons: ['hospital', 'heart', 'pill', 'activity', 'dumbbell', 'baby', 'stethoscope', 'syringe', 'thermometer', 'brain', 'weight'] },
-      { label: 'Pets', icons: ['dog', 'cat', 'bird', 'fish', 'rabbit', 'paw-print', 'bone', 'shell', 'bug'] },
-      { label: 'Symbols', icons: ['hash', 'star', 'pin', 'bookmark', 'flag', 'check', 'x', 'plus', 'minus', 'help-circle', 'info', 'alert-circle', 'clock', 'settings', 'search', 'bell', 'share-2'] }
+      { key: 'money', icons: ['trending-up', 'trending-down', 'receipt', 'receipt-text', 'percent', 'circle-dollar-sign', 'hand-coins', 'bar-chart-3', 'scale', 'heart-handshake'] },
+      { key: 'food', icons: ['utensils', 'coffee', 'pizza', 'glass-water', 'beer', 'cup-soda', 'cake', 'leaf', 'ice-cream', 'wine', 'sandwich', 'salad', 'milk', 'soup', 'cooking-pot', 'apple', 'egg', 'cherry', 'grape'] },
+      { key: 'transport', icons: ['car', 'bus', 'plane', 'bike', 'fuel', 'train', 'ship', 'map-pin', 'truck', 'cable-car', 'anchor', 'parking-square', 'navigation'] },
+      { key: 'shopping', icons: ['shopping-bag', 'shopping-cart', 'tag', 'gift', 'shirt', 'watch', 'gem', 'store', 'barcode', 'layers', 'sparkles', 'package'] },
+      { key: 'leisure', icons: ['clapperboard', 'film', 'popcorn', 'music', 'guitar', 'gamepad-2', 'dices', 'party-popper', 'camera', 'ticket', 'tent', 'mountain', 'palmtree', 'ferris-wheel'] },
+      { key: 'home', icons: ['home', 'zap', 'droplets', 'wifi', 'tv', 'refrigerator', 'sofa', 'lamp', 'bath', 'door-closed', 'key', 'plug', 'paint-bucket', 'armchair', 'trash-2'] },
+      { key: 'tech', icons: ['laptop', 'smartphone', 'briefcase', 'book', 'palette', 'globe', 'monitor', 'keyboard', 'headphones', 'printer', 'cpu', 'cloud', 'hard-drive', 'code'] },
+      { key: 'education', icons: ['school', 'graduation-cap', 'book-open', 'pencil', 'library', 'microscope', 'flask-conical', 'telescope', 'calculator', 'backpack', 'presentation', 'compass'] },
+      { key: 'health', icons: ['hospital', 'heart', 'pill', 'activity', 'dumbbell', 'baby', 'stethoscope', 'syringe', 'thermometer', 'brain', 'weight'] },
+      { key: 'pets', icons: ['dog', 'cat', 'bird', 'fish', 'rabbit', 'paw-print', 'bone', 'shell', 'bug'] },
+      { key: 'symbols', icons: ['hash', 'star', 'pin', 'bookmark', 'flag', 'check', 'x', 'plus', 'minus', 'help-circle', 'info', 'alert-circle', 'clock', 'settings', 'search', 'bell', 'share-2'] }
     ],
 
     render(selectedIcon = 'pin', groups = this.CATEGORY_GROUPS) {
@@ -1189,10 +1189,20 @@ window.Components = {
         </div>`;
     },
 
+    // 1.5.0 (BUG-81/126): group names come from the dictionaries (a group may
+    // carry its own label); a search matches the group's name too, and one that
+    // finds nothing says so.
+    _groupLabel(group) {
+      return group.key ? window.I18n.t('iconPicker.group.' + group.key) : group.label;
+    },
+
     _renderGroups(groups, filter = '') {
-      return groups.map(group => {
-        const filtered = filter
-          ? group.icons.filter(i => i.includes(filter.toLowerCase()))
+      const fold = (s) => window.Components.CurrencyList._fold(s);
+      const q = fold(filter).trim();
+      const html = groups.map(source => {
+        const group = { icons: source.icons, label: this._groupLabel(source) };
+        const filtered = q && !fold(group.label).includes(q)
+          ? group.icons.filter(i => i.includes(q))
           : group.icons;
         if (!filtered.length) return '';
         return `<div style="margin-bottom: var(--space-3);">
@@ -1203,6 +1213,7 @@ window.Components = {
             </button>`).join('')}
           </div></div>`;
       }).join('');
+      return html || `<p class="text-secondary" role="status" style="text-align: center; padding: var(--space-6) var(--space-3); margin: 0;">${window.I18n.t('iconPicker.noResults')}</p>`;
     },
 
     attachEvents(container, onSelect, groups = this.CATEGORY_GROUPS) {
@@ -1257,7 +1268,7 @@ window.Components = {
       // Icons picked before the account/category split may not be in the active
       // set — surface them in a leading group so they stay re-selectable.
       if (initialIcon && !groups.some(g => g.icons.includes(initialIcon))) {
-        groups = [{ label: 'Current', icons: [initialIcon] }, ...groups];
+        groups = [{ key: 'current', icons: [initialIcon] }, ...groups];
       }
       const container = document.getElementById('modal-container');
       
@@ -1931,7 +1942,13 @@ window.Components = {
 
       container.appendChild(wrapper);
       paint();
-      requestAnimationFrame(() => wrapper.classList.add('open'));
+      // 1.5.0 (BUG-208): the sheet is display:none until .open, so the focus
+      // paint() asks for lands only now
+      requestAnimationFrame(() => {
+        if (!wrapper.isConnected) return;
+        wrapper.classList.add('open');
+        if (!wrapper.contains(document.activeElement)) paint();
+      });
     }
   },
 
@@ -2077,15 +2094,25 @@ window.Components = {
         // snapshot taken at open would undo a roll that happened meanwhile.
         // 1.2.2 (HG-10 P4) Analytics has no order, so it sends none either.
         const { period: _period, sortOrder: _sort, ...rest } = currentFilters;
+        // 1.5.0 (BUG-195): both types ticked = no type filter (no hidden one)
+        const types = currentFilters.types.includes('income') && currentFilters.types.includes('expense') ? [] : currentFilters.types;
         window.Store.dispatch('UPDATE_FILTERS', {
           page: pageKey,
-          filters: isHistory ? { ...rest, sortOrder: currentFilters.sortOrder } : rest
+          filters: isHistory ? { ...rest, types, sortOrder: currentFilters.sortOrder } : { ...rest, types }
         });
         close();
       };
 
       const onKey = (e) => {
-        if (e.key === 'Escape' && div.isConnected) { e.preventDefault(); e.stopPropagation(); close(); }
+        if (!div.isConnected) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+        if (e.key === 'Tab') { // 1.5.0 (BUG-208): focus stays in the sheet, as in the Period sheet
+          const f = [...div.querySelectorAll('button:not([disabled])')];
+          if (!f.length) return;
+          const i = f.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+        }
       };
       const close = () => {
         div.classList.remove('open');
@@ -2101,9 +2128,12 @@ window.Components = {
       div.addEventListener('click', (e) => { if (e.target === div) close(); });
       document.addEventListener('keydown', onKey, true);
       container.appendChild(div);
-      requestAnimationFrame(() => div.classList.add('open'));
-      const first = div.querySelector('#afm-close');
-      if (first) first.focus({ preventScroll: true });
+      requestAnimationFrame(() => {
+        if (!div.isConnected) return;
+        div.classList.add('open');
+        const first = div.querySelector('#afm-close'); // 1.5.0 (BUG-208): focusable only once open
+        if (first) first.focus({ preventScroll: true });
+      });
     }
   },
 
@@ -2301,8 +2331,8 @@ window.Components = {
                     <div style="font-size: var(--text-xs); color: var(--text-tertiary); margin-top: 2px;">${window.I18n.t('recSettings.enableSub')}</div>
                   </div>
                   <div style="display: flex; background: var(--bg-surface-sunken); border-radius: 20px; padding: 2px;">
-                    <button id="rs-toggle-off" class="btn hit-target" style="padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${!recurrence.enabled ? 'background: var(--color-accent); color: white;' : 'background: transparent; color: var(--text-secondary);'}">OFF</button>
-                    <button id="rs-toggle-on" class="btn hit-target" style="padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${recurrence.enabled ? 'background: var(--color-accent); color: white;' : 'background: transparent; color: var(--text-secondary);'}">ON</button>
+                    <button id="rs-toggle-off" class="btn hit-target" style="padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${!recurrence.enabled ? 'background: var(--color-accent); color: var(--text-on-accent);' : 'background: transparent; color: var(--text-secondary);'}">OFF</button>
+                    <button id="rs-toggle-on" class="btn hit-target" style="padding: 4px 12px; font-size: 11px; min-height: 0; height: 28px; border-radius: 18px; ${recurrence.enabled ? 'background: var(--color-accent); color: var(--text-on-accent);' : 'background: transparent; color: var(--text-secondary);'}">ON</button>
                   </div>
                 </div>
 
@@ -2578,7 +2608,9 @@ window.Components = {
     _rows: null,
     _rowsLocale: null,
     _fold(s) {
-      return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      // 1.5.0 (BUG-194): letters NFD does not split, so 'złoty' finds the zloty
+      return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+        .replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/ø/g, 'o').replace(/ı/g, 'i').replace(/ß/g, 'ss').replace(/æ/g, 'ae');
     },
     _row(code) {
       const S = window.Store;
@@ -4304,7 +4336,10 @@ window.Components = {
       if (slice && readout) {
         const r = host.readout(slice);
         readout.querySelector('.ring-focus-name').textContent = r.name;
-        readout.querySelector('.ring-focus-amount').textContent = r.amount;
+        const amountEl = readout.querySelector('.ring-focus-amount');
+        amountEl.textContent = r.amount;
+        // 1.5.0 (BUG-201): a long figure stays inside the hole
+        amountEl.style.fontSize = !this.bigText() && String(r.amount).length > 9 ? window.Components.fitNumericFontSize([r.amount], 1.15, 0.6, '108px') : '';
         readout.querySelector('.ring-focus-caption').textContent = r.caption;
       }
 
@@ -6486,7 +6521,7 @@ window.Components = {
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                       <div class="filter-section-title" style="margin-bottom: 0;">${window.I18n.t('others.categories')}</div>
                       <button id="egm-toggle-all-categories" style="background: none; border: none; font-size: 0.75rem; font-weight: 700; color: var(--color-primary, #111); cursor: pointer;">
-                        ${window.I18n.t(selectedCategoryIds.length === categories.length || selectedCategoryIds.length === 0 ? 'history.selectAll' : 'history.deselectAll')}
+                        ${window.I18n.t(selectedCategoryIds.length === categories.length || selectedCategoryIds.length === 0 ? 'history.deselectAll' : 'history.selectAll' /* 1.5.0 (BUG-141) */)}
                       </button>
                     </div>
                     <div class="filter-checkbox-grid">
@@ -6762,10 +6797,10 @@ window.Components = {
               x: {
                 type: 'linear',
                 min: 0,
-                max: isQuarter ? 3 : (activeInterval === 'weekly' ? 51 : 11),
+                max: isQuarter ? 3 : 11, // 1.5.0 (BUG-183): weekly points run 0–11 too
                 grid: { display: false },
                 ticks: {
-                  stepSize: isQuarter ? 1 : (activeInterval === 'weekly' ? 4 : 1),
+                  stepSize: 1,
                   autoSkip: true,
                   autoSkipPadding: 6,
                   maxRotation: 45,
@@ -7621,6 +7656,9 @@ Object.assign(window.Components, {
         // The router never clears #modal-container, so drop this sheet
         // outright (no fade) before leaving.
         backdrop.remove();
+        // 1.5.0 (BUG-178): the half-filled form comes back with the user
+        if (!isAcc && window._draftTxFormState && window.Views && window.Views.AddTransactionView) window.Views.AddTransactionView._keepDraft = true;
+        if (window.Views && window.Views.PurchasesView) window.Views.PurchasesView._backHref = window.location.hash || null; // 1.5.0 (BUG-155)
         window.Router.navigate('#purchases');
       });
     }

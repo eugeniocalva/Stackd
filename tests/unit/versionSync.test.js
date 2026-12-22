@@ -17,7 +17,7 @@ describe('version sync (v1.14)', () => {
     expect(v.semver).toMatch(/^\d+\.\d+\.\d+$/);
     expect(v.semver).toBe(JSON.parse(read('package.json')).version);
     const [major, minor, patch] = v.semver.split('.').map(Number);
-    expect(v.title).toBe(`Stack'd v${major}.${minor}`);
+    expect(v.title).toBe(`Stack'd v${v.name}`);
     // major*10000 + minor*100 + patch — monotonic as long as the version is.
     expect(v.code).toBe(major * 10000 + minor * 100 + patch);
   });

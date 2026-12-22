@@ -273,6 +273,9 @@ test.describe('Goals list and goal page', () => {
     expect(o.doc).toBeLessThanOrEqual(1);
     await page.locator('.goal-card', { hasText: 'New laptop' }).click();
     await page.waitForSelector('#goal-page');
+    // 1.5.0 (BUG-247): the saved amount stays on one line
+    const lines = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('goal-saved')); return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size; });
+    expect(lines).toBe(1);
     o = await overflow('#goal-page');
     expect(o.el).toBeLessThanOrEqual(1);
     expect(o.doc).toBeLessThanOrEqual(1);
