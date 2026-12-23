@@ -978,6 +978,9 @@ id BUG-249.
 - An amount put back into a field goes through `Store.amountInputText`
   (decimal sign of the language, BUG-158).
 - Any text that lists what a backup holds or Replace removes must name goals.
+- **Goals markup guard:** `tests/unit/escapeGuardGoals.test.js` crawls every Goals
+  screen and sheet with hostile text (`escapeGuard.test.js` sweeps the rest). A new
+  Goals screen or free-text field needs a row in its `SCREENS` / `REACHED`.
 - The software-rendered emulator (`-gpu swiftshader_indirect`) shows false "not
   responding" dialogs on cold start; use `-gpu host` to judge start-up.
 

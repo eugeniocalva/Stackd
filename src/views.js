@@ -9500,8 +9500,10 @@ Object.assign(window.Views, {
 
     fmtDate(ymd) {
       if (!ymd) return '';
-      const p = ymd.split('-');
-      return `${p[2]}/${p[1]}/${p[0].slice(2)}`;
+      const p = String(ymd).split('-');
+      // 1.5.0 (security review): escaped here — a loan's dates come from its
+      // Config JSON, and every caller prints this into markup
+      return this.esc(`${p[2]}/${p[1]}/${p[0].slice(2)}`);
     },
 
     durationLabel(config) {

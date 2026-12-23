@@ -1248,7 +1248,8 @@ window.Store = {
   _goalIcon(v, emoji) {
     if (typeof v === 'string' && this.GOAL_ICONS.includes(v)) return v;
     const e = String(emoji == null ? '' : emoji).trim();
-    return this.GOAL_EMOJI_ICON[e] || 'goal';
+    // 1.5.0 (security review): own keys only — a file's "constructor" is no icon
+    return Object.prototype.hasOwnProperty.call(this.GOAL_EMOJI_ICON, e) ? this.GOAL_EMOJI_ICON[e] : 'goal';
   },
   _goalColor(v) {
     const c = this.normalizeAccountColor(v);
