@@ -92,6 +92,8 @@ const boot = () => {
     rows.push(tx('e' + ym, { amount: 300, date: ym + '-03', comment: P('buynote') }));
   });
   rows.push(tx('bonus', { type: 'income', amount: 700, categoryId: 'inccat', date: '2026-10-12', comment: P('bonusnote') }));
+  // GL-10: transfers the payment sheet offers to count
+  [['mv1', 1000], ['mv2', 30]].forEach(([ref, amount]) => ['expense', 'income'].forEach(type => rows.push(tx(ref + type, { type, amount, transferRef: ref, accountId: type === 'expense' ? 'cur' : 'sav', categoryId: '', date: '2026-11-03', comment: P('movenote') }))));
   const ls = {
     accounts: [
       { id: 'cur', name: P('accname'), type: 'Bank', color: '#0075EB', icon: 'wallet', currency: 'EUR', createdAt: '2026-01-01T00:00:00.000Z', openingDate: '2026-01-01' },
@@ -147,6 +149,7 @@ const reset = () => {
   S()._goalLegIdx = null;
   V().GoalFlowView.d = null;
   V().GoalsView.tab = 'active';
+  V().GoalsView._suggOpen = null;
   V().GoalView._open = null;
 };
 const open = async (active, mod, params, prepare) => {
@@ -169,6 +172,7 @@ const typeLine = (text) => () => {
 };
 const SCREENS = () => [
   ['Goals', 'goals', 'GoalsView'],
+  ['Goals, suggestions open', 'goals', 'GoalsView', {}, () => { V().GoalsView._suggOpen = { leftover: true, irregular: true }; }],
   ['Goals finished', 'goals', 'GoalsView', {}, () => { V().GoalsView.tab = 'done'; }],
   ['goal typed', 'goal', 'GoalView', { id: typedId }],
   ['goal from a file', 'goal', 'GoalView', { id: fileGoalId }],
@@ -288,5 +292,6 @@ describe('Escape guard: Savings Goals (1.5.0 security review)', () => {
     expect(REACHED.filter(f => !reached.has(f))).toEqual([]);
     expect(SCREENS().map(s => s[0]).concat('new month').filter(s => !ran().has(s))).toEqual([]);
     expect(sheets).toBeGreaterThan(10);
+    expect([...ran()].some(s => /data-pay|goal-pay/.test(s))).toBe(true); // the payment sheet was crawled
   }, 60000);
 });

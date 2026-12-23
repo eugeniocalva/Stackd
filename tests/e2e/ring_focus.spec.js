@@ -274,7 +274,8 @@ test.describe('Goals ring: tap to focus', () => {
     await page.locator('#analytics-ring-box .ring-arc-btn[data-arc-id="cat_rent"]').evaluate(e => e.click());
     expect(Math.round((await page.locator('#analytics-ring-box').boundingBox()).width)).toBe(280);
     await page.setViewportSize({ width: 320, height: 720 });
-    await expect.poll(async () => Math.round((await page.locator('#analytics-ring-box').boundingBox()).width)).toBe(240);
+    // the resize swaps the card, so a read can land between the old box and the new one
+    await expect.poll(async () => Math.round(((await page.locator('#analytics-ring-box').boundingBox()) || { width: 0 }).width)).toBe(240);
     await expect(page.locator('#analytics-ring-box')).toHaveClass(/is-focused/);
     const fits = await page.evaluate(() => {
       const r = document.getElementById('analytics-ring-box').getBoundingClientRect();

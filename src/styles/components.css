@@ -6261,6 +6261,17 @@ button.goal-line { cursor: pointer; }
 
 /* ── 1.5.0 (GL-5c): suggestions, catch-up and re-check ─────────────────── */
 .goal-sugg-text { color: var(--text-primary); margin-bottom: 0; }
+/* GL-10: one row to tap until it is opened */
+.goal-sugg--fold { padding: 0 var(--space-4); }
+.goal-sugg--fold.is-open { padding-bottom: var(--space-4); }
+.goal-sugg-toggle { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 60px; padding: var(--space-3) 0; border: 0; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.goal-sugg-toggle svg, .goal-sugg-toggle [data-lucide] { width: 20px; height: 20px; flex-shrink: 0; color: var(--text-secondary); }
+.goal-sugg-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.goal-sugg-what small { font-size: var(--text-xs); color: var(--text-secondary); }
+.goal-sugg-what b { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.goal-sugg-chev { transition: transform 0.2s ease; }
+.goal-sugg--fold.is-open .goal-sugg-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .goal-sugg-chev { transition: none; } }
 .goal-chip[aria-pressed="true"] { background: var(--color-primary); color: var(--text-on-primary); border-color: var(--color-primary); }
 .goal-change { list-style: none; margin: 0; padding: var(--space-3); background: var(--bg-surface); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); font-weight: 600; }
 .goal-sugg-actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-1); }
@@ -6320,14 +6331,22 @@ button.goal-line { cursor: pointer; }
 .goal-row > svg, .goal-row > [data-lucide] { width: 20px; height: 20px; color: var(--text-tertiary); flex-shrink: 0; margin-left: auto; }
 .goal-row .goal-card-name small { color: var(--text-tertiary); }
 .goal-row.is-cancelled .goal-icon { opacity: 0.7; }
-.gp-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 44px; gap: var(--space-2); align-items: end; }
-.gp-row .form-group { margin-bottom: var(--space-2); min-width: 0; }
+.gp-row { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: flex-end; }
+/* GL-10: one height for both fields (iOS draws a select shorter than an input);
+   a single row has no remove button, so the fields take its room. Widths in
+   rem: on a narrow phone or with large text the two fields stack */
+.gp-row .form-control { height: auto; min-height: max(48px, 2.75rem); padding-top: 0; padding-bottom: 0; line-height: 1.5; box-sizing: border-box; }
+.gp-row .form-group:first-child { flex: 1.3 1 9rem; }
+.gp-row .form-group { flex: 1 1 7rem; }
+.gp-sum { margin: 0 0 var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg-surface-sunken); color: var(--text-primary); font-size: var(--text-sm); font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.gp-sum:empty { margin: 0; padding: 0; }
+.gf-src:has(input:disabled) { opacity: 0.45; cursor: default; }
+.gp-row .form-group, .gp-row .form-group:last-child { margin-bottom: var(--space-2); min-width: 0; }
 .gp-remove { width: 44px; height: 44px; margin-bottom: var(--space-2); border: 0; border-radius: var(--radius-full); background: var(--bg-surface-sunken); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.gp-remove[hidden] { display: inline-flex; visibility: hidden; }
+.gp-remove[hidden], .gp-add[hidden] { display: none; }
 .gp-remove svg, .gp-remove [data-lucide] { width: 18px; height: 18px; }
 .gp-add { display: inline-flex; align-items: center; gap: var(--space-1); text-decoration: none; }
 .gp-add svg, .gp-add [data-lucide] { width: 16px; height: 16px; }
-@media (max-width: 359px) { .gp-row { grid-template-columns: minmax(0, 1fr) 44px; } .gp-row .form-group:first-child { grid-column: 1 / -1; } }
 .gf-ask[tabindex="-1"]:focus { outline: none; }
 .gf-ask[tabindex="-1"]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: 4px; }
 

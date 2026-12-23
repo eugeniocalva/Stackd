@@ -141,8 +141,10 @@ test.describe('Goals list and goal page', () => {
     const all = () => page.evaluate(() => window.Store.getState().transactions.length);
     const n0 = await all();
     await page.locator('[data-pay]').first().click();
-    await page.locator('#gp-amt-0').fill('');
+    // GL-10: nothing to empty by hand — the ticked transfer is the payment
+    await expect(page.locator('#gp-amt-0')).toHaveValue('200');
     await page.locator(`[data-gp-link="${ref}"]`).check();
+    await expect(page.locator('[data-gp-row]')).toHaveCount(0);
     await page.locator('#modal-save-btn').click();
     await expect(page.locator('#goal-status')).toHaveText('On track');
     expect(await all()).toBe(n0); // nothing new in History
@@ -152,6 +154,51 @@ test.describe('Goals list and goal page', () => {
     await page.locator('#modal-delete-btn').click();
     expect(await all()).toBe(n0);
     expect(await page.evaluate((r) => window.Store.getState().transactions.filter(t => t.transferRef === r).some(t => t.goalId), ref)).toBe(false);
+  });
+
+  // GL-10 (owner 2026-12-23): a ticked transfer larger than the month is split
+  test('a larger transfer is split: the month is paid, the rest stays plain, and Undo makes it whole', async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const S = window.Store;
+      const id = n => S.getState().accounts.find(a => a.name === n).id;
+      [[1000, 0], [120, -1]].forEach(([amount, d]) => {
+        const day = new Date(); day.setDate(day.getDate() + d);
+        S.dispatch('ADD_TRANSFER', { amount, expenseAccountId: id('Revolut'), incomeAccountId: id('Savings'), date: S._localYMD(day), note: 'Moved by hand', tags: [] });
+      });
+    });
+    const hand = () => page.evaluate(() => window.Store.getState().transactions.filter(t => t.type === 'expense' && t.comment === 'Moved by hand').map(t => [t.amount, !!t.goalId]).sort((a, b) => b[0] - a[0]));
+    const money = () => page.evaluate(() => window.Store.getState().accounts.map(a => Math.round(window.Store.getAccountBalance(a.id) * 100)));
+    const m0 = await money();
+    await page.locator('.goal-card', { hasText: 'New laptop' }).click();
+    await page.locator('[data-pay]').first().click();
+    const from = await page.locator('#gp-from-0').boundingBox();
+    const amt = await page.locator('#gp-amt-0').boundingBox();
+    expect([amt.y, amt.height]).toEqual([from.y, from.height]);
+    const big = page.locator('.gf-src', { hasText: '$1,000.00' }).locator('input');
+    const small = page.locator('.gf-src', { hasText: '$120.00' }).locator('input');
+    // a smaller one: what is missing is offered, never added by itself
+    const y = (await small.boundingBox()).y;
+    await small.check();
+    expect(Math.abs((await small.boundingBox()).y - y)).toBeLessThan(1);
+    await expect(page.locator('#gp-sum')).toContainText('$80.00 is still missing.');
+    await expect(page.locator('[data-gp-row]')).toHaveCount(0);
+    await page.locator('#gp-add').click();
+    await expect(page.locator('[data-gp-amt]')).toHaveValue('80');
+    await small.uncheck();
+    await expect(page.locator('#gp-sum')).toBeEmpty();
+    await expect(page.locator('[data-gp-amt]')).toHaveValue('200');
+    await big.check();
+    await expect(page.locator('#gp-sum')).toContainText('$800.00 stays a plain transfer.');
+    await expect(page.locator('#gp-add')).toBeHidden();
+    await expect(small).toBeDisabled();
+    await page.locator('#modal-save-btn').click();
+    await expect(page.locator('#app-toast')).toContainText('$200.00 marked paid');
+    expect(await hand()).toEqual([[800, false], [200, true], [120, false]]);
+    expect(await money()).toEqual(m0);
+    await page.locator('#app-toast .app-toast-action').click();
+    expect(await hand()).toEqual([[1000, false], [120, false]]);
+    expect(await money()).toEqual(m0);
   });
 
   test('Pause removes the months ahead, Resume adds them back from next month', async ({ page }) => {

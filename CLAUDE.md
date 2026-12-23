@@ -951,6 +951,16 @@ Comment tag `// 1.5.0 (GL-N)`. Since 1.5.0 the old "Goals" tab (budgets) is
   History) and `UNMARK_GOAL_PAID {partIds?}`. Cancel/Delete leave to `#goals`;
   a cancelled goal is a short row with Restart (`#goal-new?edit=…&restart=1`,
   `UPDATE_GOAL {restart}`). Leaving the flow drops its draft (`destroy`).
+- **Phone review round 3 (GL-10, 2026-12-23).** A transfer counted for a month
+  (`MARK_GOAL_PAID {link}`) **is** the payment: links run before `parts`, only fill
+  what the month still needs, and a larger one is split in History
+  (`_goalSplitTransfer`: the original keeps its ids, bank key, receipts and series
+  as the goal's payment; the rest is a plain copy). The part remembers `restRef` +
+  `whole`; `UNMARK_GOAL_PAID` joins them again (`_goalJoinTransfer`) unless a half
+  was changed, deleted or used by a goal (`_goalCanJoin`). In the sheet a ticked
+  transfer replaces the account rows; what is missing is offered, never added.
+  Last month's suggestions on `#goals` are one row (`G.sugg(…, fold)`) that opens
+  in place; `GoalsView._suggOpen` is per visit.
 - Tests: `goals.store`, `goalsEngine`, `goalsRead`, `goalsInsights`,
   `goalsBackup` (unit); `goals_manage`, `goals_create`, `goals_suggestions`,
   `goals_new_month`, `tab_bar_scroll` (e2e).

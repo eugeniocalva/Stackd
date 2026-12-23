@@ -140,6 +140,14 @@ test.describe('Goals suggestions and the free plan', () => {
     const id = await addGoal(page, { name: 'Summer holiday', icon: 'plane', n: 8, monthly: 375 });
     await page.evaluate(() => { window.location.hash = '#goals'; });
     const lo = page.locator('#goal-sugg-leftover');
+    // GL-10: one small row until it is tapped
+    await expect(lo).toContainText('$84.00 under your budgets');
+    await expect(lo.locator('[data-sg-see]')).toHaveCount(0);
+    expect((await lo.boundingBox()).height).toBeLessThan(90);
+    await lo.locator('.goal-sugg-toggle').click();
+    await expect(lo.locator('.goal-sugg-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(lo.locator('.goal-sugg-toggle')).toBeFocused();
+    await expect(page.locator('#goal-sugg-irregular [data-sg-see]')).toHaveCount(0);
     await expect(lo).toContainText('You stayed $84.00 under your budgets in November 2026.');
     await lo.locator('summary').click();
     await expect(lo).toContainText('Only a month that has ended counts');
@@ -156,11 +164,22 @@ test.describe('Goals suggestions and the free plan', () => {
     await expect(page.locator('.goal-card', { hasText: 'Summer holiday' })).toContainText('$0.00 of $3,000.00');
     // irregular income: Half, then Not now hides it for this month
     const ir = page.locator('#goal-sugg-irregular');
+    await expect(ir).toContainText('$750.00 of irregular income');
+    await ir.locator('.goal-sugg-toggle').click();
     await expect(ir).toContainText('In November 2026, $750.00 of irregular income came in.');
     await ir.getByRole('button', { name: 'Half · $375.00' }).click();
     await ir.locator('[data-sg-see]').click();
     await expect(page.locator('#goal-sugg-irregular .goal-change')).toContainText('$0.00 → $375.00');
     await page.locator('#goal-sugg-irregular [data-sg-close]').click();
+    // closed again by its header, and small again on the next visit
+    await ir.locator('.goal-sugg-toggle').click();
+    await expect(ir.locator('[data-sg-dismiss]')).toHaveCount(0);
+    await ir.locator('.goal-sugg-toggle').click();
+    await page.evaluate(() => { window.location.hash = '#settings'; });
+    await expect(page.locator('#goals-page')).toHaveCount(0);
+    await page.evaluate(() => { window.location.hash = '#goals'; });
+    await expect(ir.locator('.goal-sugg-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await ir.locator('.goal-sugg-toggle').click();
     await page.locator('#goal-sugg-irregular [data-sg-dismiss]').click();
     await expect(page.locator('#goal-sugg-irregular')).toHaveCount(0);
   });

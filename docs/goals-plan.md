@@ -568,3 +568,22 @@ a steady hand-logged one, ended and weekly series), `goals.store`/`goalsBackup`
 already in History, Cancel back to the list, Restart with the free-plan gate),
 `goals_create` (a pot in Main Bank, the draft dropped, focus on the question),
 `journey_daily` M19.
+
+## GL-10: phone review round 3 (owner, 2026-12-23) — as built
+
+| # | Owner's remark (build 10503) | As built |
+|---|---|---|
+| T1 | The "Suggested · last month" card is far too big before it is asked for | One row (label + "€750.00 of irregular income" + chevron) that opens the same card in place; the header closes it; small again on the next visit. Both suggestions (leftover, irregular). Catch-up and re-check on a goal's own page are unchanged. |
+| T2 | Counting a €1,000 transfer for an €800 month gave €1,800 and a new €800 transfer | The ticked transfer is the payment. It is split in History: €800 for the goal, €200 a plain transfer of the same day and accounts. Balances never move. |
+
+Rules:
+
+1. Cause of T2: the prefilled account row and the ticked transfers were independent, so both were saved. A ticked transfer now replaces the rows (the list does not move under the finger).
+2. Ticked transfers fill the month in the order ticked; only the last can be split. Once the month is covered the other boxes are off.
+3. A smaller transfer leaves the month part-paid; "Add the missing €200.00 from an account" opens a row with that amount.
+4. Undo and "Mark as not paid" make the two halves one transfer again, unless a half was changed, deleted or used by a goal since.
+5. The original row stays the goal's payment (ids, `importKey`, receipts, series); the rest is a new plain transfer without them.
+6. A month linked before GL-10 keeps the figure it had until it is marked as not paid.
+7. The list offers transfers that have already moved first (newest first), then the ones still to come (soonest first). A repeating transfer used to fill it with payments years ahead.
+
+Tests: `goalsLinkTransfer.test.js`, `goals_manage.spec.js`, `goals_suggestions.spec.js`, `escapeGuardGoals.test.js`.

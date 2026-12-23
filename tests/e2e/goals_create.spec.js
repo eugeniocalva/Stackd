@@ -249,6 +249,9 @@ test.describe('New goal flow', () => {
     await page.locator('[data-gf-into]').first().click();
     await page.locator('#gf-setup').click();
     await page.locator('#gf-r-name').fill('');
+    // the page scrolls a focused field into view after 300 ms: let it, or it
+    // moves Approve away in the middle of the click
+    await page.clock.runFor(400);
     await page.locator('#gf-approve').click();
     await expect(page.locator('#gf-r-name-error')).toHaveText('Give the goal a name.');
     await page.locator('#goal-flow a.page-close').click();

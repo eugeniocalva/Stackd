@@ -85,10 +85,17 @@ test.describe('Attachments (UX-10)', () => {
     await boot(page);
     await page.evaluate(() => window.Router.navigate('#add'));
     await page.waitForSelector('#btn-save-tx');
+    // New Log focuses the amount after 320 ms; from there on a file is an
+    // unsaved change and ✕ asks first (always so for a person)
+    await expect(page.locator('#tx-amount')).toBeFocused();
     await page.setInputFiles('#tx-att-pdf', { name: 'bill.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') });
     await expect(page.locator('#tx-attachments-strip .tx-attachment')).toHaveCount(1);
     expect((await page.evaluate(() => window.Attachments.usage())).count).toBe(1);
     await page.click('a[data-router-leave]');
+    await expect(page.locator('#active-modal')).toContainText('Discard changes?');
+    expect((await page.evaluate(() => window.Attachments.usage())).count).toBe(1); // nothing is dropped before the answer
+    await page.click('#modal-save-btn');
+    await expect(page.locator('#btn-save-tx')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.Attachments.usage().then(u => u.count))).toBe(0);
     expect(w.errors).toEqual([]);
   });

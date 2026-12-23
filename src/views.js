@@ -4333,7 +4333,17 @@ Object.assign(window.Views, {
       return `<ul class="goal-change">${rows.map(r => `<li>${esc(this.t('goals.change.row', { label: r[0], from: r[1], to: r[2] }))}</li>`).join('')}</ul>`;
     },
     // the recessed Suggested card (a suggestion, never an action by itself)
-    sugg(id, label, body) {
+    // GL-10 (owner 2026-12-23): `fold` = {open, line, attr} makes it one row to
+    // tap — the label and what it is about — that opens the card in place
+    sugg(id, label, body, fold) {
+      if (fold) {
+        return `<section class="gf-suggested goal-sugg goal-sugg--fold${fold.open ? ' is-open' : ''}" id="${id}" aria-labelledby="${id}-h">
+          <button type="button" class="goal-sugg-toggle" id="${id}-h" ${fold.attr} aria-expanded="${!!fold.open}" data-focus-key="${id}-h">
+            <i data-lucide="sparkles" aria-hidden="true"></i>
+            <span class="goal-sugg-what"><small>${esc(label)}</small>${fold.open ? '' : `<b>${esc(fold.line)}</b>`}</span>
+            <i data-lucide="chevron-down" class="goal-sugg-chev" aria-hidden="true"></i>
+          </button>${fold.open ? body : ''}</section>`;
+      }
       return `<section class="gf-suggested goal-sugg" id="${id}" aria-labelledby="${id}-h"><div class="gf-sugg-head" id="${id}-h"><i data-lucide="sparkles" aria-hidden="true"></i>${esc(label)}</div>${body}</section>`;
     },
     actions(confirmAttr, closeAttr) {
@@ -4479,6 +4489,7 @@ Object.assign(window.Views, {
     // offered to a goal. Only a month that has ended counts; the change is shown
     // before Confirm and the result keeps Undo. Smart Insights only points here.
     _sugg: null, // {what, goalId, amount, open} (session only)
+    _suggOpen: null, // GL-10: {leftover?, irregular?} cards opened on this visit
     _suggestions(act) {
       const W = window.Goals;
       const G = window.Views._Goals;
@@ -4529,7 +4540,11 @@ Object.assign(window.Views, {
       } else {
         body += `<div class="goal-sugg-actions"><button type="button" class="btn btn-primary" data-sg-see="${what}">${t('goals.see')}</button><button type="button" class="gf-link" data-sg-dismiss="${what}" data-sg-ym="${esc(data.ym)}">${t('goals.notNow')}</button></div>`;
       }
-      return G.sugg('goal-sugg-' + what, t('goals.sugg.lastMonth'), body);
+      return G.sugg('goal-sugg-' + what, t('goals.sugg.lastMonth'), body, {
+        open: !!(this._suggOpen && this._suggOpen[what]),
+        line: t(what === 'leftover' ? 'goals.left.short' : 'goals.irr.short', { amount: G.money(data.total) }),
+        attr: `data-sg-toggle="${what}"`
+      });
     },
     _confirmSugg(what) {
       const G = window.Views._Goals;
@@ -4583,6 +4598,13 @@ Object.assign(window.Views, {
       // 1.5.0 (GL-5c): the last-month suggestions
       const sg = (what) => { if (!this._sugg || this._sugg.what !== what) this._sugg = { what }; return this._sugg; };
       const each = (sel, fn) => root.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+      each('[data-sg-toggle]', b => {
+        const what = b.dataset.sgToggle;
+        const on = !(this._suggOpen && this._suggOpen[what]);
+        this._suggOpen = Object.assign({}, this._suggOpen, { [what]: on });
+        if (!on && this._sugg && this._sugg.what === what) this._sugg = null; // closed = nothing half chosen
+        window.Store.emit();
+      });
       each('[data-sg-goal]', b => { sg(b.dataset.sgWhat).goalId = b.dataset.sgGoal; window.Store.emit(); });
       each('[data-sg-amount]', b => { sg(b.dataset.sgWhat).amount = Number(b.dataset.sgAmount); window.Store.emit(); });
       each('[data-sg-see]', b => { sg(b.dataset.sgSee).open = true; window.Store.emit(); });
@@ -4590,7 +4612,8 @@ Object.assign(window.Views, {
       each('[data-sg-dismiss]', b => { this._sugg = null; window.Store.dispatch('SET_GOAL_PREFS', { dismiss: { ym: b.dataset.sgYm, what: b.dataset.sgDismiss } }); });
       each('[data-sg-confirm]', b => this._confirmSugg(b.dataset.sgConfirm));
       if (window.StackdHydrateIcons) window.StackdHydrateIcons(root);
-    }
+    },
+    destroy() { this._suggOpen = null; this._sugg = null; } // GL-10: every visit starts with the small rows
   },
 
   // 1.5.0 (GL-5): one goal (#goal?id=…): progress, its months, Mark paid with
@@ -4905,14 +4928,16 @@ Object.assign(window.Views, {
         </div>`;
       };
       const links = S.goalLinkable(id, 6);
+      const ticked = []; // refs, in the order they were ticked
       const linkHtml = links.length
-        ? `<div class="gf-label gf-label--sp">${esc(t('goals.pay.linkTitle'))}</div><div class="gf-srcs">${links.map(x => `<label class="gf-src"><input type="checkbox" data-gp-link="${esc(x.txRef)}">
+        ? `<div class="gf-label gf-label--sp">${esc(t('goals.pay.linkTitle'))}</div><div class="gf-srcs" id="gp-links">${links.map(x => `<label class="gf-src"><input type="checkbox" data-gp-link="${esc(x.txRef)}">
             <span class="gf-src-name"><b>${esc(M(x.amount))}</b><small>${esc(t('goals.pay.linkRow', { date: G.dayLabel(x.date), account: G.accountName(x.fromAccountId) }))}</small></span></label>`).join('')}</div>` : '';
       const intro = paidSoFar > 0 ? t('goals.pay.left', { amount: M(rest), paid: M(paidSoFar) }) : t('goals.pay.hint');
       window.Components.Modal.show({
         title: esc(t('goals.pay.title', { month: G.ymLabel(line.ym) })),
-        content: `<div id="goal-pay-sheet"><p class="goals-sheet-p">${esc(intro)}</p><div id="gp-rows">${row(first, rest)}</div>
-          <button type="button" class="gf-link gp-add" id="gp-add"><i data-lucide="plus" aria-hidden="true"></i>${esc(t('goals.pay.add'))}</button>${linkHtml}</div>`,
+        content: `<div id="goal-pay-sheet"><p class="goals-sheet-p">${esc(intro)}</p>
+          <div id="gp-top"><p class="gp-sum" id="gp-sum" role="status"></p><div id="gp-rows">${row(first, rest)}</div>
+          <button type="button" class="gf-link gp-add" id="gp-add"><i data-lucide="plus" aria-hidden="true"></i><span>${esc(t('goals.pay.add'))}</span></button></div>${linkHtml}</div>`,
         saveText: esc(t('goals.line.markPaid')),
         saveClass: 'btn-primary',
         showCancel: true,
@@ -4930,7 +4955,7 @@ Object.assign(window.Views, {
             if (!(v > 0)) { if (!bad) bad = amt; return; }
             parts.push({ fromAccountId: r.querySelector('[data-gp-from]').value, amount: Math.round(v * 100) / 100 });
           });
-          const link = Array.from(sheet.querySelectorAll('[data-gp-link]:checked')).map(x => x.dataset.gpLink);
+          const link = ticked.slice();
           if (bad) { showFieldError(bad, t('goals.review.amountInvalid')); return; }
           if (!parts.length && !link.length) { showFieldError(sheet.querySelector('[data-gp-amt]'), t('goals.pay.empty')); return; }
           const g0 = S.getGoal(id);
@@ -4949,16 +4974,56 @@ Object.assign(window.Views, {
       });
       const box = document.getElementById('goal-pay-sheet');
       if (!box) return;
+      // 1.5.0 (GL-10, owner 2026-12-23): a ticked transfer IS the payment. It
+      // takes the place of the account rows, so nothing is added on top of it;
+      // a line says what it pays and what stays a plain transfer. What it
+      // leaves missing is asked for only when the user taps for it.
+      const top = box.querySelector('#gp-top');
+      const rowsBox = box.querySelector('#gp-rows');
+      const sum = box.querySelector('#gp-sum');
+      const addBtn = box.querySelector('#gp-add');
+      let missing = rest;
+      const refresh = () => {
+        missing = rest;
+        let over = 0;
+        ticked.forEach(ref => {
+          const x = links.find(l => l.txRef === ref);
+          const take = Math.min(x.amount, missing);
+          over = Math.round((x.amount - take) * 100) / 100;
+          missing = Math.round((missing - take) * 100) / 100;
+        });
+        const on = ticked.length > 0;
+        // the list keeps its place under the finger
+        if (on && !top.style.minHeight) top.style.minHeight = `${top.offsetHeight}px`;
+        const p = { amount: M(rest - missing), month: G.ymLabel(line.ym) };
+        sum.textContent = !on ? ''
+          : missing > 0 ? t('goals.pay.short', { ...p, rest: M(missing) })
+          : over > 0 ? t('goals.pay.split', { ...p, rest: M(over) }) : t('goals.pay.covers', p);
+        rowsBox.innerHTML = on ? '' : row(first, rest);
+        addBtn.hidden = on && !(missing > 0);
+        addBtn.querySelector('span').textContent = on ? t('goals.pay.addRest', { amount: M(missing) }) : t('goals.pay.add');
+        box.querySelectorAll('[data-gp-link]').forEach(c => { c.disabled = on && !(missing > 0) && !c.checked; });
+        if (window.StackdHydrateIcons) window.StackdHydrateIcons(rowsBox);
+        wireRemove();
+      };
+      box.querySelectorAll('[data-gp-link]').forEach(c => c.addEventListener('change', () => {
+        const ref = c.dataset.gpLink;
+        const at = ticked.indexOf(ref);
+        if (at >= 0) ticked.splice(at, 1);
+        if (c.checked) ticked.push(ref);
+        refresh();
+      }));
       const wireRemove = () => box.querySelectorAll('[data-gp-remove]').forEach(b => {
         b.hidden = box.querySelectorAll('[data-gp-row]').length < 2;
         b.onclick = () => { b.closest('[data-gp-row]').remove(); wireRemove(); };
       });
       wireRemove();
-      const add = box.querySelector('#gp-add');
-      if (add) add.addEventListener('click', () => {
+      addBtn.addEventListener('click', () => {
         const used = Array.from(box.querySelectorAll('[data-gp-from]')).map(x => x.value);
         const next = accs.find(a => a.id !== into && !used.includes(a.id));
-        box.querySelector('#gp-rows').insertAdjacentHTML('beforeend', row(next ? next.id : into, ''));
+        const fill = ticked.length && !used.length; // GL-10: the first row carries what the ticked transfers leave missing
+        rowsBox.insertAdjacentHTML('beforeend', fill ? row(first, missing) : row(next ? next.id : into, ''));
+        addBtn.querySelector('span').textContent = t('goals.pay.add');
         if (window.StackdHydrateIcons) window.StackdHydrateIcons(box);
         wireRemove();
         const sel = box.querySelectorAll('[data-gp-from]');
@@ -4984,7 +5049,7 @@ Object.assign(window.Views, {
         ? `<ul class="goal-change">${parts.map(x => `<li>${esc(t('goals.unpay.part', { amount: M(S._goalPartAmount(x)), account: x.fromAccountId === g.intoAccountId ? t('goals.pay.here', { account: G.accountName(g.intoAccountId) }) : G.accountName(x.fromAccountId) }))}</li>`).join('')}</ul>` : '';
       window.Components.Modal.show({
         title: esc(title),
-        content: `<div id="goal-unpay-sheet"><p class="goals-sheet-p">${esc(body)}</p>${list}<p class="goals-sheet-p"><b>${esc(t('goals.unpay.change', { name: g.name, from: M(saved), to: M(saved - amount) }))}</b></p></div>`,
+        content: `<div id="goal-unpay-sheet"><p class="goals-sheet-p">${esc(body)}</p>${parts.filter(x => S._goalCanJoin(x)).map(x => `<p class="goals-sheet-p">${esc(t('goals.unpay.join', { amount: M(x.whole) }))}</p>`).join('')}${list}<p class="goals-sheet-p"><b>${esc(t('goals.unpay.change', { name: g.name, from: M(saved), to: M(saved - amount) }))}</b></p></div>`,
         showDelete: true,
         deleteText: esc(line.kind === 'month' ? t('goals.unpay.cta') : t('goals.unpay.removeCta')),
         saveText: esc(t('goals.keep')),

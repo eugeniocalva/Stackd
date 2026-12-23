@@ -1279,7 +1279,13 @@ window.Store = {
     if (ref) out.txRef = ref;
     const from = p.fromAccountId ? this.safeId(p.fromAccountId) : null;
     if (from) out.fromAccountId = from;
-    if (ref && p.linked === true) out.linked = true;
+    if (ref && p.linked === true) {
+      out.linked = true;
+      // GL-10: the plain transfer split off this one, and what both were before
+      const rest = p.restRef ? this.safeId(p.restRef) : null;
+      const whole = this._goalMoney(p.whole);
+      if (rest && whole) { out.restRef = rest; out.whole = whole; }
+    }
     return out;
   },
   _goalPartsSum(parts) { return Math.round((parts || []).reduce((s, x) => s + x.amount, 0) * 100) / 100; },
@@ -1598,7 +1604,7 @@ window.Store = {
     return this._lastTransferRef;
   },
   // GL-9: transfers already in History that a month of this goal can count:
-  // into the goal's account, from a main-currency account, no goal yet, newest first
+  // into the goal's account, from a main-currency account, no goal yet
   goalLinkable(goalId, limit) {
     const g = this.getGoal(goalId);
     if (!g || !g.intoAccountId) return [];
@@ -1616,7 +1622,16 @@ window.Store = {
       if (!leg || leg.accountId !== g.intoAccountId || live.has(leg.goalId) || !this._sameCurrency(t.accountId, g.intoAccountId)) return;
       out.push({ txRef: t.transferRef, amount: Number(t.amount) || 0, date: t.date, fromAccountId: t.accountId });
     });
-    out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    // GL-10: what has already moved first (newest first), then what is still to
+    // come (soonest first) — a repeating transfer is in History years ahead and
+    // its last payments used to fill the list
+    const today = this._todayYMD();
+    out.sort((a, b) => {
+      const later = a.date > today;
+      if (later !== (b.date > today)) return later ? 1 : -1;
+      if (a.date === b.date) return 0;
+      return (a.date < b.date) === later ? -1 : 1;
+    });
     return out.slice(0, limit || 8);
   },
   // put (or take) a goal's mark on both legs of a transfer already in History
@@ -1629,6 +1644,65 @@ window.Store = {
     });
     if (hit) window.StackdDB.save('transactions', this.state.transactions);
     return hit;
+  },
+  // 1.5.0 (GL-10, owner 2026-12-23): a transfer larger than what a month still
+  // needs is split in History: the transfer itself (its ids, series, receipts
+  // and bank identity) becomes the goal's payment of `amount`, the rest a plain
+  // transfer of the same day, accounts, note and tags. Returns the rest's ref.
+  _goalSplitTransfer(ref, amount) {
+    const legsOf = r => ({
+      out: this.state.transactions.find(t => t.transferRef === r && t.type === 'expense'),
+      into: this.state.transactions.find(t => t.transferRef === r && t.type === 'income')
+    });
+    const a = legsOf(ref);
+    if (!a.out || !a.into) return null;
+    const rest = Math.round((Number(a.out.amount) - amount) * 100) / 100;
+    if (!(rest > 0)) return null;
+    this._lastTransferRef = null;
+    this._reduce('ADD_TRANSFER', {
+      amount: rest, expenseAccountId: a.out.accountId, incomeAccountId: a.into.accountId,
+      date: a.out.date, time: a.out.time, note: a.out.comment, tags: (a.out.tags || []).slice()
+    });
+    const restRef = this._lastTransferRef;
+    if (!restRef) return null;
+    const b = legsOf(restRef);
+    b.out.createdAt = a.out.createdAt;
+    b.into.createdAt = a.into.createdAt;
+    b.into.comment = a.into.comment;
+    b.out.tags = (a.out.tags || []).slice();
+    b.into.tags = (a.into.tags || []).slice();
+    a.out.amount = amount;
+    a.into.amount = amount;
+    this._goalLegIdx = null;
+    window.StackdDB.save('transactions', this.state.transactions);
+    return restRef;
+  },
+  // the two halves of a split can be one transfer again: both still there,
+  // adding up to what they were, the rest untouched and in no goal
+  _goalCanJoin(part) {
+    if (!part || !part.restRef || !part.whole) return false;
+    const legs = r => this.state.transactions.filter(t => t.transferRef === r);
+    const a = legs(part.txRef), b = legs(part.restRef);
+    if (a.length !== 2 || b.length !== 2) return false;
+    const same = b.every(y => {
+      const x = a.find(z => z.type === y.type);
+      return x && x.accountId === y.accountId && x.date === y.date && (x.comment || '') === (y.comment || '') &&
+        JSON.stringify(x.tags || []) === JSON.stringify(y.tags || []) && x.isPaid !== false && y.isPaid !== false &&
+        !y.importKey && !y.recurrence && !(y.attachments || []).length &&
+        Math.abs(Number(x.amount) + Number(y.amount) - part.whole) < 0.005;
+    });
+    if (!same) return false;
+    const live = new Set((this.state.goals || []).map(g => g.id));
+    return !b.some(y => live.has(y.goalId));
+  },
+  _goalJoinTransfer(part) {
+    if (!this._goalCanJoin(part)) return false;
+    const rest = this.state.transactions.find(t => t.transferRef === part.restRef);
+    this._reduce('DELETE_TRANSACTION', { id: rest.id });
+    this.state.transactions.forEach(t => { if (t.transferRef === part.txRef) t.amount = part.whole; });
+    this._goalLegIdx = null;
+    window.StackdDB.save('transactions', this.state.transactions);
+    return true;
   },
   _goalSave(goals) {
     goals = this._goalFillColors(goals);
@@ -4566,6 +4640,9 @@ window.Store = {
       // (no transfer); `link` counts transfers already in History
       // (goalLinkable). Less than the month's amount leaves it part-paid. No
       // parts and no link = the rest of the month from the account last used.
+      // GL-10 (owner 2026-12-23): linked transfers come first and only fill what
+      // the month still needs, in the order given; the one that is larger is
+      // split (_goalSplitTransfer), so a linked transfer never overpays.
       // this.lastGoalPartIds = the payments added (the toast's Undo).
       case 'MARK_GOAL_PAID': {
         const p = payload || {};
@@ -4583,6 +4660,20 @@ window.Store = {
         }
         const added = [];
         let lastFrom = null;
+        if (links.length) {
+          const ok = new Map(this.goalLinkable(g.id, 1000).map(x => [x.txRef, x]));
+          let need = Math.round((line.amount - this._goalPaidSum(line.parts)) * 100) / 100;
+          links.slice(0, 12).forEach(ref => {
+            const x = ok.get(ref);
+            if (!x || !(need > 0) || !(x.amount > 0)) return;
+            const amount = Math.min(x.amount, need);
+            const restRef = x.amount > amount ? this._goalSplitTransfer(ref, amount) : null;
+            if ((x.amount > amount && !restRef) || !this._goalTagLegs(ref, g.id)) return;
+            ok.delete(ref);
+            need = Math.round((need - amount) * 100) / 100;
+            added.push(this._goalPart(Object.assign({ amount, fromAccountId: x.fromAccountId, txRef: ref, linked: true }, restRef ? { restRef, whole: x.amount } : {})));
+          });
+        }
         asked.slice(0, 12).forEach(x => {
           const amount = this._goalMoney(x && x.amount);
           const from = x && accs.some(a => a.id === x.fromAccountId) ? x.fromAccountId : null;
@@ -4593,15 +4684,6 @@ window.Store = {
           added.push(this._goalPart({ amount, fromAccountId: from, txRef: ref }));
           lastFrom = from;
         });
-        if (links.length) {
-          const ok = new Map(this.goalLinkable(g.id, 1000).map(x => [x.txRef, x]));
-          links.slice(0, 12).forEach(ref => {
-            const x = ok.get(ref);
-            if (!x || !this._goalTagLegs(ref, g.id)) return;
-            ok.delete(ref);
-            added.push(this._goalPart({ amount: x.amount, fromAccountId: x.fromAccountId, txRef: ref, linked: true }));
-          });
-        }
         const parts = added.filter(Boolean);
         if (!parts.length) break;
         this.lastGoalPartIds = parts.map(x => x.id);
@@ -4619,8 +4701,8 @@ window.Store = {
 
       // UNMARK_GOAL_PAID {goalId, lineId, partIds?}: a month's payments (all, or
       // the ones named) leave it: a transfer the goal made leaves History, one
-      // that was already there only loses the goal; a one-off or the start line
-      // leaves the plan
+      // that was already there only loses the goal, and one split for the month is
+      // whole again (GL-10); a one-off or the start line leaves the plan
       case 'UNMARK_GOAL_PAID': {
         const p = payload || {};
         const g = this.getGoal(p.goalId);
@@ -4635,7 +4717,7 @@ window.Store = {
           const leg = (this.state.transactions || []).find(t => t.transferRef === ref);
           if (leg) this._reduce('DELETE_TRANSACTION', { id: leg.id });
         };
-        if (line.kind === 'month') drop.forEach(x => { if (x.linked) this._goalTagLegs(x.txRef, null); else if (x.txRef) legOut(x.txRef); });
+        if (line.kind === 'month') drop.forEach(x => { if (x.linked) { this._goalTagLegs(x.txRef, null); this._goalJoinTransfer(x); } else if (x.txRef) legOut(x.txRef); });
         else if (line.txRef) legOut(line.txRef);
         const cur = this.getGoal(g.id) || g;
         const gone = new Set(drop.map(x => x.id));
@@ -4856,7 +4938,8 @@ window.Store = {
           g.plan = g.plan.map(l => {
             if (l.kind === 'month') {
               if (!(l.parts || []).some(x => x.txRef)) return l;
-              return Object.assign({}, l, { parts: l.parts.map(x => (x.txRef ? Object.assign({}, x, { txRef: relink(x.txRef, x.amount, l.ym) }) : x)) });
+              return Object.assign({}, l, { parts: l.parts.map(x => (x.txRef ? Object.assign({}, x, { txRef: relink(x.txRef, x.amount, l.ym) },
+                x.restRef && typeof map[x.restRef] === 'string' ? { restRef: map[x.restRef] } : {}) : x)) }); // GL-10: the split's other half follows its transfer
             }
             return l.txRef ? Object.assign({}, l, { txRef: relink(l.txRef, l.amount, l.ym) }) : l;
           });
