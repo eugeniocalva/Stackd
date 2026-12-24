@@ -46,10 +46,10 @@ describe('StackdWidgets snapshot (HG-15 WG-1)', () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('an install with no accounts writes an empty snapshot the widgets show as "Open Stack\'d"', () => {
+  it('an install with no accounts writes an empty snapshot the widgets show as "Open Finance"', () => {
     const snap = N().buildSnapshot();
     expect(snap).toMatchObject({ v: 1, empty: true, day: '2026-11-09', masked: false });
-    expect(snap.labels.open).toBe("Open Stack'd");
+    expect(snap.labels.open).toBe('Open Finance');
   });
 
   describe('with data', () => {

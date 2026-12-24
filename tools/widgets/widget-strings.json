@@ -1,6 +1,6 @@
 {
   "en": {
-    "open": "Open Stack'd",
+    "open": "Open Finance",
     "balances_name": "Account balances",
     "balances_desc": "Your total and each account's balance.",
     "flow_name": "Income vs Expenses",
@@ -20,7 +20,7 @@
     "transfer": "Transfer"
   },
   "fr": {
-    "open": "Ouvrir Stack'd",
+    "open": "Ouvrir Finance",
     "balances_name": "Soldes des comptes",
     "balances_desc": "Votre total et le solde de chaque compte.",
     "flow_name": "Revenus et dépenses",
@@ -40,7 +40,7 @@
     "transfer": "Virement"
   },
   "it": {
-    "open": "Apri Stack'd",
+    "open": "Apri Finance",
     "balances_name": "Saldi dei conti",
     "balances_desc": "Il totale e il saldo di ogni conto.",
     "flow_name": "Entrate e uscite",
@@ -60,7 +60,7 @@
     "transfer": "Trasferimento"
   },
   "es": {
-    "open": "Abrir Stack'd",
+    "open": "Abrir Finance",
     "balances_name": "Saldos de las cuentas",
     "balances_desc": "Tu total y el saldo de cada cuenta.",
     "flow_name": "Ingresos y gastos",
@@ -80,7 +80,7 @@
     "transfer": "Transferencia"
   },
   "pt": {
-    "open": "Abrir o Stack'd",
+    "open": "Abrir o Finance",
     "balances_name": "Saldos das contas",
     "balances_desc": "O seu total e o saldo de cada conta.",
     "flow_name": "Receitas e despesas",

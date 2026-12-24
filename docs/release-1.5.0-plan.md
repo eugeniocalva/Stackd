@@ -34,20 +34,20 @@ user's own entries; nothing is sent anywhere.
 Under Play's 500 characters each. Feature names are the app's own
 (`nav.goals`, `nav.budget`, `insights.title`).
 
-**English (en-US, en-GB)** (436)
-> New Goals tab: write a goal in one line, like “3,000 for a holiday next summer”, and Stack'd plans a monthly amount from your own spending and says how comfortable it is. Mark each month paid when you move the money, pause or catch up anytime. Add last month's budget leftover to a goal, and get a short check at the start of each month. Your budgets now live in the Budget tab. Goals are in your backup. Everything stays on your phone.
+**English (en-US, en-GB)** (487)
+> New Goals tab: write a goal in one line, like “3,000 for a holiday next summer”, and Stack'd plans a monthly amount from your own spending and says how comfortable it is. Mark each month paid when you move the money, pause or catch up anytime. Add last month's budget leftover to a goal, and get a short check at the start of each month. Your budgets now live in the Budget tab. Goals are in your backup. Everything stays on your phone. On your home screen the app is now called Finance.
 
 **Français (fr-FR)**
-> Nouvel onglet Objectifs : écrivez un objectif en une ligne, comme « 3 000 pour des vacances l'été prochain », et Stack'd prévoit un montant mensuel d'après vos propres dépenses en indiquant s'il est confortable. Marquez chaque mois payé quand vous déplacez l'argent, mettez en pause ou rattrapez à tout moment. Ajoutez le reste des budgets du mois dernier à un objectif. Vos budgets sont dans l'onglet Budget. Tout reste sur votre téléphone.
+> Nouvel onglet Objectifs : écrivez un objectif en une ligne, comme « 3 000 pour des vacances l'été prochain », et Stack'd prévoit un montant mensuel d'après vos propres dépenses en indiquant s'il est confortable. Marquez chaque mois payé quand vous déplacez l'argent, mettez en pause ou rattrapez à tout moment. Ajoutez le reste des budgets du mois dernier à un objectif. Vos budgets sont dans l'onglet Budget. Tout reste sur votre téléphone. Sur l'écran d'accueil, l'app s'appelle désormais Finance.
 
 **Italiano (it-IT)**
-> Nuova scheda Obiettivi: scrivi un obiettivo in una riga, come “3.000 per una vacanza la prossima estate”, e Stack'd pianifica un importo mensile dalle tue spese e ti dice quanto è sostenibile. Segna ogni mese pagato quando sposti i soldi, metti in pausa o recupera quando vuoi. Aggiungi a un obiettivo l'avanzo dei budget del mese scorso. I budget ora sono nella scheda Budget. Tutto resta sul tuo telefono.
+> Nuova scheda Obiettivi: scrivi un obiettivo in una riga, come “3.000 per una vacanza la prossima estate”, e Stack'd pianifica un importo mensile dalle tue spese e ti dice quanto è sostenibile. Segna ogni mese pagato quando sposti i soldi, metti in pausa o recupera quando vuoi. Aggiungi a un obiettivo l'avanzo dei budget del mese scorso. I budget ora sono nella scheda Budget. Tutto resta sul tuo telefono. Nella schermata Home l'app ora si chiama Finance.
 
 **Español (es-ES)**
-> Nueva pestaña Objetivos: escribe un objetivo en una línea, como «3.000 para unas vacaciones el próximo verano», y Stack'd planifica un importe mensual a partir de tus gastos y te dice si es cómodo. Marca cada mes como pagado cuando muevas el dinero, pausa o ponte al día cuando quieras. Añade a un objetivo el sobrante de presupuestos del mes pasado. Tus presupuestos están ahora en la pestaña Presupuesto. Todo se queda en tu teléfono.
+> Nueva pestaña Objetivos: escribe un objetivo en una línea, como «3.000 para unas vacaciones el próximo verano», y Stack'd planifica un importe mensual a partir de tus gastos y te dice si es cómodo. Marca cada mes como pagado cuando muevas el dinero, pausa o ponte al día cuando quieras. Añade a un objetivo el sobrante de presupuestos del mes pasado. Tus presupuestos están ahora en la pestaña Presupuesto. Todo se queda en tu teléfono. En tu pantalla de inicio, la app ahora se llama Finance.
 
 **Português (pt-PT)**
-> Novo separador Objetivos: escreva um objetivo numa linha, como «3.000 para umas férias no próximo verão», e o Stack'd planeia um valor mensal a partir das suas despesas e diz se é confortável. Marque cada mês como pago quando mover o dinheiro, pause ou recupere quando quiser. Junte a um objetivo a sobra dos orçamentos do mês passado. Os orçamentos estão agora no separador Orçamento. Tudo fica no seu telemóvel.
+> Novo separador Objetivos: escreva um objetivo numa linha, como «3.000 para umas férias no próximo verão», e o Stack'd planeia um valor mensal a partir das suas despesas e diz se é confortável. Marque cada mês como pago quando mover o dinheiro, pause ou recupere quando quiser. Junte a um objetivo a sobra dos orçamentos do mês passado. Os orçamentos estão agora no separador Orçamento. Tudo fica no seu telemóvel. No ecrã principal, a app chama-se agora Finance.
 
 **Play format** — one box: wrap each text in its tag, `<en-GB>…</en-GB>`,
 `<fr-FR>…</fr-FR>`, `<it-IT>…</it-IT>`, `<es-ES>…</es-ES>`, `<pt-PT>…</pt-PT>`.

@@ -1,6 +1,6 @@
 {
   "appId": "com.stackd.finance",
-  "appName": "Stack'd",
+  "appName": "Finance",
   "webDir": "dist",
   "plugins": {
     "SplashScreen": {

@@ -840,6 +840,19 @@ only, today's tick. Rollover budgets (`isCumulative && startDate`) wear ↻ and
 a line "base + carried over" / "Rollover · nothing carried yet"; monthly
 budgets have neither. The Home Budgets widget is unchanged.
 
+## Name on the phone (1.5.0)
+
+Under its icon the app is called **Finance** on iPhone and Android (owner,
+2026-12-24): `CFBundleDisplayName` in `ios/App/App/Info.plist` and
+`ios/App/StackdWidgets/Info.plist`, `app_name` + `title_activity_main` in
+`android/app/src/main/res/values/strings.xml`, `appName` in
+`capacitor.config.json`. The same in every language. The store name stays
+"Stack'd Finance", the brand on the app's own screens stays "Stack'd", and so
+does the iCloud Drive folder (`NSUbiquitousContainerName`). A text that sends
+someone to the phone's own lists (remove the app, phone settings, a widget's
+placeholder) says "Finance" or "this app", never "Stack'd":
+`nativeWiring.test.js` checks both.
+
 ## App icon (1.4.0)
 
 `docs/app-icon-plan.md` is the reference. Comment tag `// 1.4.0 (AI-N)`.

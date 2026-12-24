@@ -120,11 +120,11 @@ Two consequences, both still open:
   it — the Play name is independent and "Stack'd" may well be free there —
   but one product under two names splits reviews, search and word of mouth,
   and the website has to link both. Align unless you have a reason not to.
-- **The device name stays "Stack'd"** (`capacitor.config.json` `appName`).
-  That is deliberate: a home-screen label truncates at roughly 12 characters,
-  and a store name that extends the device name is ordinary practice rather
-  than the mismatch Apple's 2.3.8 metadata rule is aimed at. Change it only
-  if you would rather both read identically.
+- **The device name is "Finance" since 1.5.0** (owner, 2026-12-24; it was
+  "Stack'd" until 1.4.0). A home-screen label truncates at roughly 12
+  characters, and "Finance" is part of the store name, so the two stay similar
+  as Apple's 2.3.8 metadata rule asks. The store name does not change. Where
+  the label lives: CLAUDE.md, "Name on the phone".
 
 The two legal URLs are NOT part of the description for this release: they go
 in the consoles' own fields (Play: Privacy policy; App Store Connect: Privacy

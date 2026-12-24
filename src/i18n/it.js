@@ -348,7 +348,7 @@ window.I18n.dicts.it = {
   'privacy.hiddenBody': 'Gli importi nella Home sono nascosti. Tocca Mostra per rivederli.',
   'privacy.shownAnnounce': 'Saldi visibili', // 1.2.2 (HG-13)
   'privacy.show': 'Mostra',
-  'privacy.motionDenied': "L'accesso al movimento è disattivato, quindi scuotere non può nascondere i saldi. Attivalo nelle impostazioni del telefono per Stack'd.",
+  'privacy.motionDenied': "L'accesso al movimento è disattivato, quindi scuotere non può nascondere i saldi. Attivalo per questa app nelle impostazioni del telefono.",
   // 1.3.0 (PL-3): App lock; (PL-2): the currency picker
   'lock.title': 'Blocco app',
   'lock.desc': "Chiedi un PIN all'apertura di Stack'd",
@@ -388,7 +388,7 @@ window.I18n.dicts.it = {
   'lock.forgotBody': 'Conferma con il blocco schermo del telefono per disattivare il blocco app. I tuoi dati restano come sono.',
   'lock.forgotUse': 'Usa il blocco schermo del telefono',
   'lock.forgotReason': "Disattiva il blocco app di Stack'd",
-  'lock.forgotNoReset': "Quando hai creato il PIN questo telefono non aveva un blocco schermo, quindi il PIN non può essere reimpostato. Per rientrare, rimuovi Stack'd, installalo di nuovo e ripristina un backup. Ciò che non è in un backup va perso.",
+  'lock.forgotNoReset': "Quando hai creato il PIN questo telefono non aveva un blocco schermo, quindi il PIN non può essere reimpostato. Per rientrare, rimuovi l'app Finance da questo telefono, installa di nuovo Stack'd Finance e ripristina un backup. Ciò che non è in un backup va perso.",
   'lock.forgotFailed': 'Il blocco schermo del telefono non è stato confermato.',
   'lock.backToPin': 'Torna al PIN',
   'lock.offTitle': 'Il blocco app è disattivato',
@@ -2125,7 +2125,7 @@ window.I18n.dicts.it = {
   'widget.native.net': "Netto",
   'widget.native.balance': "Saldo",
   'widget.native.tomorrow': "Domani",
-  'widget.native.open': "Apri Stack'd",
+  'widget.native.open': "Apri Finance",
   'widget.native.updated': "Aggiornato {time}",
   'widget.native.more.one': "+{count} altro",
   'widget.native.more.other': "+{count} altri",

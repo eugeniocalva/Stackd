@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { existsSync, readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 
 // v1.12 Bank Connect, phase B8 (docs/bank-connect-ux-plan.md §16.7): the
@@ -437,6 +437,47 @@ describe('1.3.0 (PL-4) — stackd-privacy plugin wiring', () => {
     const plist = read('ios/App/App/Info.plist');
     expect(plist).toMatch(/<key>NSFaceIDUsageDescription<\/key>\s*<string>Stack'd uses Face ID to unlock the app when App lock is on\.<\/string>/);
     expect(plist).not.toContain('NSMotionUsageDescription');
+  });
+});
+
+// 1.5.0: under its icon the phone shows the app as "Finance". The stores keep
+// "Stack'd Finance" and the screens of the app keep "Stack'd".
+describe('1.5.0 — the app is called Finance on the home screen', () => {
+  const NAME = 'Finance';
+  const plistString = (file, key) => (read(file).match(new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`)) || [])[1];
+
+  it('Android: the app and its launcher activity, with no language that overrides it', () => {
+    const strings = read('android/app/src/main/res/values/strings.xml');
+    expect(strings).toContain(`<string name="app_name">${NAME}</string>`);
+    expect(strings).toContain(`<string name="title_activity_main">${NAME}</string>`);
+    const manifest = read('android/app/src/main/AndroidManifest.xml');
+    expect(manifest.match(/android:label="[^"]*"/g)).toEqual(['android:label="@string/app_name"', 'android:label="@string/title_activity_main"']);
+    const others = readdirSync(resolve(root, 'android/app/src/main/res')).filter(d => /^values-/.test(d) && existsSync(resolve(root, 'android/app/src/main/res', d, 'strings.xml')));
+    expect(others).toEqual([]);
+  });
+
+  it('iPhone: the app and its widgets, and the name the Capacitor project is generated with', () => {
+    expect(plistString('ios/App/App/Info.plist', 'CFBundleDisplayName')).toBe(NAME);
+    expect(plistString('ios/App/StackdWidgets/Info.plist', 'CFBundleDisplayName')).toBe(NAME);
+    expect(read('ios/App/App.xcodeproj/project.pbxproj')).not.toContain('INFOPLIST_KEY_CFBundleDisplayName');
+    expect(JSON.parse(read('capacitor.config.json')).appName).toBe(NAME);
+  });
+
+  // A text that sends someone to the phone's own lists (remove the app, its
+  // settings, the widget on the home screen) must use the name shown there.
+  it('texts that point at the phone never say to look for "Stack\'d", in all five languages', () => {
+    global.window = { localStorage: {}, crypto: {} };
+    const langs = ['en', 'fr', 'it', 'es', 'pt'];
+    ['i18n.js', ...langs.map(l => `i18n/${l}.js`)].forEach(executeFile);
+    const widgets = JSON.parse(read('tools/widgets/widget-strings.json'));
+    langs.forEach(l => {
+      const d = global.window.I18n.dicts[l];
+      expect(d['lock.forgotNoReset'], l).toMatch(/(app|application) Finance|Finance app/);
+      expect(d['lock.forgotNoReset'], l).not.toMatch(/Stack'd(?! Finance)/);
+      expect(d['privacy.motionDenied'], l).not.toContain("Stack'd");
+      expect(d['widget.native.open'], l).toContain(NAME);
+      expect(widgets[l].open, l).toBe(d['widget.native.open']); // the phone's own copy, used before the first snapshot
+    });
   });
 });
 

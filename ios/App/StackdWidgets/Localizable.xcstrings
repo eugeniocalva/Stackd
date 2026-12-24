@@ -427,31 +427,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Stack'd"
+            "value": "Open Finance"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir Stack'd"
+            "value": "Ouvrir Finance"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri Stack'd"
+            "value": "Apri Finance"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir Stack'd"
+            "value": "Abrir Finance"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir o Stack'd"
+            "value": "Abrir o Finance"
           }
         }
       }

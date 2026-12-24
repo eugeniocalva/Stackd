@@ -348,7 +348,7 @@ window.I18n.dicts.es = {
   'privacy.hiddenBody': 'Los importes de Inicio están ocultos. Toca Mostrar para verlos de nuevo.',
   'privacy.shownAnnounce': 'Saldos visibles', // 1.2.2 (HG-13)
   'privacy.show': 'Mostrar',
-  'privacy.motionDenied': "El acceso al movimiento está desactivado, así que agitar no puede ocultar tus saldos. Actívalo para Stack'd en los ajustes del teléfono.",
+  'privacy.motionDenied': "El acceso al movimiento está desactivado, así que agitar no puede ocultar tus saldos. Actívalo para esta app en los ajustes del teléfono.",
   // 1.3.0 (PL-3): App lock; (PL-2): the currency picker
   'lock.title': 'Bloqueo de la app',
   'lock.desc': "Pedir un PIN al abrir Stack'd",
@@ -388,7 +388,7 @@ window.I18n.dicts.es = {
   'lock.forgotBody': 'Confirma con el bloqueo de pantalla del teléfono para desactivar el bloqueo de la app. Tus datos se quedan como están.',
   'lock.forgotUse': 'Usar el bloqueo de pantalla del teléfono',
   'lock.forgotReason': "Desactivar el bloqueo de la app en Stack'd",
-  'lock.forgotNoReset': "Este teléfono no tenía bloqueo de pantalla cuando se creó el PIN, así que el PIN no se puede restablecer. Para volver a entrar, elimina Stack'd, instálalo de nuevo y restaura una copia de seguridad. Lo que no esté en una copia se pierde.",
+  'lock.forgotNoReset': "Este teléfono no tenía bloqueo de pantalla cuando se creó el PIN, así que el PIN no se puede restablecer. Para volver a entrar, elimina la app Finance de este teléfono, instala de nuevo Stack'd Finance y restaura una copia de seguridad. Lo que no esté en una copia se pierde.",
   'lock.forgotFailed': 'No se ha confirmado el bloqueo de pantalla del teléfono.',
   'lock.backToPin': 'Volver al PIN',
   'lock.offTitle': 'El bloqueo de la app está desactivado',
@@ -2125,7 +2125,7 @@ window.I18n.dicts.es = {
   'widget.native.net': "Neto",
   'widget.native.balance': "Saldo",
   'widget.native.tomorrow': "Mañana",
-  'widget.native.open': "Abrir Stack'd",
+  'widget.native.open': "Abrir Finance",
   'widget.native.updated': "Actualizado {time}",
   'widget.native.more.one': "+{count} más",
   'widget.native.more.other': "+{count} más",

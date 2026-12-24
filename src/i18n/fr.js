@@ -348,7 +348,7 @@ window.I18n.dicts.fr = {
   'privacy.hiddenBody': "Les montants de l'Accueil sont masqués. Touchez Afficher pour les revoir.",
   'privacy.shownAnnounce': 'Soldes affichés', // 1.2.2 (HG-13)
   'privacy.show': 'Afficher',
-  'privacy.motionDenied': "L'accès au mouvement est désactivé : secouer ne peut pas masquer vos soldes. Activez-le pour Stack'd dans les réglages du téléphone.",
+  'privacy.motionDenied': "L'accès au mouvement est désactivé : secouer ne peut pas masquer vos soldes. Activez-le pour cette application dans les réglages du téléphone.",
   // 1.3.0 (PL-3): App lock; (PL-2): the currency picker
   'lock.title': "Verrouillage de l'app",
   'lock.desc': "Demander un code à l'ouverture de Stack'd",
@@ -388,7 +388,7 @@ window.I18n.dicts.fr = {
   'lock.forgotBody': "Confirmez avec le verrouillage d'écran de votre téléphone pour désactiver le verrouillage de l'app. Vos données restent telles quelles.",
   'lock.forgotUse': 'Utiliser le verrouillage du téléphone',
   'lock.forgotReason': "Désactiver le verrouillage de l'app dans Stack'd",
-  'lock.forgotNoReset': "Ce téléphone n'avait pas de verrouillage d'écran à la création du code : le code ne peut donc pas être réinitialisé. Pour retrouver l'accès, supprimez Stack'd, réinstallez-le et restaurez une sauvegarde. Ce qui ne figure dans aucune sauvegarde est perdu.",
+  'lock.forgotNoReset': "Ce téléphone n'avait pas de verrouillage d'écran à la création du code : le code ne peut donc pas être réinitialisé. Pour retrouver l'accès, supprimez l'application Finance de ce téléphone, réinstallez Stack'd Finance et restaurez une sauvegarde. Ce qui ne figure dans aucune sauvegarde est perdu.",
   'lock.forgotFailed': "Le verrouillage d'écran de votre téléphone n'a pas été confirmé.",
   'lock.backToPin': 'Retour au code',
   'lock.offTitle': "Le verrouillage de l'app est désactivé",
@@ -2125,7 +2125,7 @@ window.I18n.dicts.fr = {
   'widget.native.net': "Net",
   'widget.native.balance': "Solde",
   'widget.native.tomorrow': "Demain",
-  'widget.native.open': "Ouvrir Stack'd",
+  'widget.native.open': "Ouvrir Finance",
   'widget.native.updated': "Mis à jour {time}",
   'widget.native.more.one': "+{count} autre",
   'widget.native.more.other': "+{count} autres",

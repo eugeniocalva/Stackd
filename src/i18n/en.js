@@ -347,7 +347,7 @@ window.I18n.dicts.en = {
   'privacy.hiddenBody': 'Amounts on Home are hidden. Tap Show to see them again.',
   'privacy.shownAnnounce': 'Balances shown', // 1.2.2 (HG-13)
   'privacy.show': 'Show',
-  'privacy.motionDenied': "Motion access is off, so a shake can't hide your balances. Turn it on in your phone's settings for Stack'd.",
+  'privacy.motionDenied': "Motion access is off, so a shake can't hide your balances. Turn it on for this app in your phone's settings.",
   // 1.3.0 (PL-3): App lock; (PL-2): the currency picker
   'lock.title': 'App lock',
   'lock.desc': "Ask for a PIN when Stack'd opens",
@@ -387,7 +387,7 @@ window.I18n.dicts.en = {
   'lock.forgotBody': "Confirm with your phone's screen lock to turn App lock off. Your data stays as it is.",
   'lock.forgotUse': "Use the phone's screen lock",
   'lock.forgotReason': "Turn off App lock in Stack'd",
-  'lock.forgotNoReset': "This phone had no screen lock when the PIN was created, so the PIN can't be reset. To get back in, remove Stack'd, install it again and restore a backup. Anything that is not in a backup is lost.",
+  'lock.forgotNoReset': "This phone had no screen lock when the PIN was created, so the PIN can't be reset. To get back in, remove the Finance app from this phone, install Stack'd Finance again and restore a backup. Anything that is not in a backup is lost.",
   'lock.forgotFailed': "Your phone's screen lock was not confirmed.",
   'lock.backToPin': 'Back to the PIN',
   'lock.offTitle': 'App lock is off',
@@ -2146,7 +2146,7 @@ window.I18n.dicts.en = {
   'widget.native.net': "Net",
   'widget.native.balance': "Balance",
   'widget.native.tomorrow': "Tomorrow",
-  'widget.native.open': "Open Stack'd",
+  'widget.native.open': "Open Finance",
   'widget.native.updated': "Updated {time}",
   'widget.native.more.one': "+{count} more",
   'widget.native.more.other': "+{count} more",

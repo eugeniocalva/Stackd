@@ -1,5 +1,5 @@
 // Writes ios/App/StackdWidgets/Localizable.xcstrings (1.2.2 HG-15 WG-5): the
-// widget gallery's names and descriptions, the "Open Stack'd" placeholder and
+// widget gallery's names and descriptions, the "Open Finance" placeholder and
 // Quick add's accessibility labels, in the five app languages.
 // Run: node tools/widgets/ios-strings.cjs ios/App/StackdWidgets/Localizable.xcstrings
 const fs = require('fs');

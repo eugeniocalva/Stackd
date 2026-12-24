@@ -348,7 +348,7 @@ window.I18n.dicts.pt = {
   'privacy.hiddenBody': 'Os valores do Início estão ocultos. Toca em Mostrar para os veres de novo.',
   'privacy.shownAnnounce': 'Saldos visíveis', // 1.2.2 (HG-13)
   'privacy.show': 'Mostrar',
-  'privacy.motionDenied': "O acesso ao movimento está desligado, por isso agitar não pode ocultar os saldos. Liga-o para a Stack'd nas definições do telemóvel.",
+  'privacy.motionDenied': "O acesso ao movimento está desligado, por isso agitar não pode ocultar os saldos. Liga-o para esta app nas definições do telemóvel.",
   // 1.3.0 (PL-3): App lock; (PL-2): the currency picker
   'lock.title': 'Bloqueio da app',
   'lock.desc': "Pedir um PIN ao abrir a Stack'd",
@@ -388,7 +388,7 @@ window.I18n.dicts.pt = {
   'lock.forgotBody': 'Confirma com o bloqueio de ecrã do telemóvel para desligar o bloqueio da app. Os teus dados ficam como estão.',
   'lock.forgotUse': 'Usar o bloqueio de ecrã do telemóvel',
   'lock.forgotReason': "Desligar o bloqueio da app na Stack'd",
-  'lock.forgotNoReset': "Este telemóvel não tinha bloqueio de ecrã quando o PIN foi criado, por isso o PIN não pode ser reposto. Para voltares a entrar, remove a Stack'd, instala-a de novo e restaura uma cópia de segurança. O que não estiver numa cópia perde-se.",
+  'lock.forgotNoReset': "Este telemóvel não tinha bloqueio de ecrã quando o PIN foi criado, por isso o PIN não pode ser reposto. Para voltares a entrar, remove a app Finance deste telemóvel, instala de novo a Stack'd Finance e restaura uma cópia de segurança. O que não estiver numa cópia perde-se.",
   'lock.forgotFailed': 'O bloqueio de ecrã do telemóvel não foi confirmado.',
   'lock.backToPin': 'Voltar ao PIN',
   'lock.offTitle': 'O bloqueio da app está desligado',
@@ -2125,7 +2125,7 @@ window.I18n.dicts.pt = {
   'widget.native.net': "Líquido",
   'widget.native.balance': "Saldo",
   'widget.native.tomorrow': "Amanhã",
-  'widget.native.open': "Abrir o Stack'd",
+  'widget.native.open': "Abrir o Finance",
   'widget.native.updated': "Atualizado {time}",
   'widget.native.more.one': "+{count} outra",
   'widget.native.more.other': "+{count} outras",
